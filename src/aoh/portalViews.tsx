@@ -24,6 +24,7 @@ import {
   Newspaper,
   Smartphone,
   Mail,
+  Bell,
   Activity,
   TrendingUp,
   HeartHandshake,
@@ -59,6 +60,7 @@ const AdminOpportunities = lazy(() => import("./components/AdminOpportunities"))
 const SelfPacedLearning = lazy(() => import("./components/SelfPacedLearning"));
 const NotificationPreferences = lazy(() => import("./components/notifications/NotificationPreferences"));
 const NotificationAdmin = lazy(() => import("./components/notifications/NotificationAdmin"));
+const NotificationCenter = lazy(() => import("./components/notifications/NotificationCenter"));
 const MyStudyMaterials = lazy(() => import("./components/MyStudyMaterials"));
 const AdminSystemSettings = lazy(() => import("./components/AdminSystemSettings"));
 const AdminWebsiteSettings = lazy(() => import("./components/AdminWebsiteSettings"));
@@ -310,6 +312,13 @@ export const PORTAL_VIEWS: PortalView[] = [
     icon: CalendarRange,
     visible: (ctx) => ctx.role === "Student",
     render: () => <StudyPlanner />,
+  },
+  {
+    key: "notifications",
+    label: "Notifications",
+    icon: Bell,
+    visible: (ctx) => ctx.isSignedIn,
+    render: () => <NotificationCenter />,
   },
   {
     key: "notification-settings",
@@ -635,7 +644,7 @@ export function portalViewLabel(view: PortalView, ctx: PortalViewContext): strin
  * Keys must cover every PORTAL_VIEWS key; unknown keys fall into "More".
  */
 export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] = [
-  { id: "overview", label: "Overview", keys: ["dashboard", "messages", "insights"] },
+  { id: "overview", label: "Overview", keys: ["dashboard", "messages", "notifications", "insights"] },
   {
     id: "administration",
     label: "Administration",

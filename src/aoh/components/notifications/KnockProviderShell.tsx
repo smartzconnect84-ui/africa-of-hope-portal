@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore } 
 import type Knock from "@knocklabs/client";
 import { useApp } from "@/aoh/context/AppContext";
 import { getKnockClient, isKnockConfigured, KNOCK_FEED_CHANNEL_ID, resetKnockClient } from "@/aoh/lib/knock";
-import { getKnockUserToken, syncKnockUser } from "@/aoh/lib/notifications";
+import { getKnockUserToken } from "@/aoh/lib/notifications";
 import KnockLiveSync from "@/aoh/components/notifications/KnockLiveSync";
 
 type Feed = ReturnType<Knock["feeds"]["initialize"]>;
@@ -42,6 +42,18 @@ export default function KnockProviderShell({ children }: { children: React.React
       if (cancelled) return;
       const knock = getKnockClient(id, token, getKnockUserToken);
       if (!knock) return;
+      // Align the Knock identity with the Supabase account. This is what lets
+      // workflows target the member by role, programme and department, and what
+      // fills {{ name }} / {{ email }} in templates.
+      void knock.user.identify({
+        name: currentUser?.name ?? "",
+        email: currentUser?.email ?? "",
+        role: currentUser?.role ?? "",
+        avatar_url: currentUser?.avatarUrl ?? "",
+        title: currentUser?.title ?? "",
+        phone: currentUser?.phone ?? "",
+        program_ids: currentUser?.programIds ?? [],
+      }).catch(() => undefined);
       feed = knock.feeds.initialize(KNOCK_FEED_CHANNEL_ID);
       try {
         feed.listenForUpdates();
@@ -54,12 +66,11 @@ export default function KnockProviderShell({ children }: { children: React.React
       setValue(null);
       try { feed?.teardown(); } catch { /* already closed */ }
     };
-  }, [id]);
+  }, [id, signature]);
 
   useEffect(() => {
     if (!id) resetKnockClient();
-    else if (isKnockConfigured()) void syncKnockUser();
-  }, [id, signature]);
+  }, [id]);
 
   return (
     <KnockCtx.Provider value={value}>

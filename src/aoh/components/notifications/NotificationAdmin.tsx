@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass, SectionHeader } from "../Navigation";
 import {
-  getNotificationStatus, sendTestNotification, setNotificationProvider, setupKnockWorkflow, type NotificationStatus,
+  getNotificationStatus, sendTestNotification, setupKnockWorkflow, type NotificationStatus,
 } from "@/aoh/lib/notifications";
 
 function Pill({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -25,15 +25,6 @@ export default function NotificationAdmin() {
     if (res.ok) { setStatus(res); setError(""); } else setError(res.error ?? "Could not load notification status.");
   }, []);
   useEffect(() => { void load(); }, [load]);
-
-  async function switchTo(provider: "knock" | "onesignal") {
-    if (provider === "onesignal" && !window.confirm("Switch ALL notifications to the OneSignal backup provider? Knock will stop sending.")) return;
-    setBusy(true);
-    const res = await setNotificationProvider(provider, provider === "onesignal");
-    setBusy(false);
-    if (res.ok) { toast.success(`Active provider is now ${provider === "knock" ? "Knock" : "OneSignal"}.`); void load(); }
-    else toast.error(res.error ?? "Could not switch provider.");
-  }
 
   async function setupWorkflow() {
     setBusy(true);
@@ -69,11 +60,13 @@ export default function NotificationAdmin() {
               {status.provider === p.id && <Pill ok>Active</Pill>}
             </div>
             <div className="mt-2"><Pill ok={p.configured}>{p.configured ? "Connected" : "Keys not added yet"}</Pill></div>
-            {status.provider !== p.id && (
-              <Button size="sm" variant="outline" className="mt-3" disabled={busy || !p.configured} onClick={() => void switchTo(p.id)}>
-                Make active
-              </Button>
-            )}
+            <p className="mt-3 text-[11px] text-slate-500">
+              {status.provider === p.id
+                ? "Orchestrating every workflow and the in-app feed."
+                : p.configured
+                  ? "Standby delivery provider, managed in the Knock dashboard."
+                  : "Add its keys to enable the standby path."}
+            </p>
           </div>
         ))}
       </div>
@@ -83,6 +76,7 @@ export default function NotificationAdmin() {
           <div className="flex gap-6 text-sm">
             <span><b className="text-emerald-700">{status.stats.sent ?? 0}</b> sent</span>
             <span><b className="text-rose-600">{status.stats.failed ?? 0}</b> failed</span>
+            <span><b className="text-slate-700">{status.devices ?? 0}</b> devices</span>
             <span className="text-slate-500">last 7 days</span>
           </div>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void setupWorkflow()}>
