@@ -1083,8 +1083,13 @@ html { font-size: 115%; }
 .text-\[15px\] { font-size: 17.25px !important; }
 .text-\[16px\] { font-size: 18.4px !important; }
 
-/* Hero: keep headline white over the photo in every mode. */
+/* Hero: the hero is a photographic background slider, so its headline is
+   white; the accent spans inside keep their own gold/pale-green colours. */
 html .aoh-public .aoh-hero-v2 h1 { color: #ffffff !important; }
+
+/* The public `img { height: auto }` reset would shrink the hero photo inside
+   its fixed-ratio frame, so the framed stage pins the image to full height. */
+.aoh-public .aoh-hero-v2 img.aoh-hero-media { height: 100%; }
 
 /* Token text colours that must win over the global heading colour rule. */
 html .aoh-public .aoh-text-bg.aoh-text-bg { color: var(--background) !important; }
