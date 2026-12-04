@@ -73,6 +73,7 @@ const FALLBACK_SLIDES: Slide[] = [
 ];
 
 const AUTOPLAY_MS = 6500;
+const SERIF = 'Georgia, "Times New Roman", serif';
 
 interface HeroSliderProps {
   onOpenApply: () => void;
@@ -102,12 +103,6 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  // Randomly switch the order of the hero CTAs on every slide change.
-  const [ctaOrder, setCtaOrder] = useState<number[]>([0, 1, 2, 3]);
-  useEffect(() => {
-    const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
-    setCtaOrder(order);
-  }, [current]);
   const prefersReducedMotion = useReducedMotion();
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const touchX = useRef<number | null>(null);
@@ -141,15 +136,6 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
     };
   }, [paused, prefersReducedMotion, safeSlides.length, current]);
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [next, prev]);
-
   const firstImage = safeSlides[0]?.image;
   const secondImage = safeSlides[1]?.image;
   useEffect(() => {
@@ -168,32 +154,23 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
     }
   }, [firstImage, secondImage]);
 
-  const slide = safeSlides[current % safeSlides.length];
+  const idx = current % safeSlides.length;
+  const slide = safeSlides[idx];
+  const nextSlide = safeSlides[(idx + 1) % safeSlides.length];
   const copy = state.websiteSettings.publicCopy;
+  const applyLabel = copy["hero.apply"] || "Apply online";
   const donateLabel = copy["hero.donate"] || "Donate";
   const verifyLabel = copy["hero.verify"] || "Verify Certificate";
   const portalLabel = copy["hero.portal"] || "School Portal Login";
 
-  const idx = current % safeSlides.length;
-  // Shared entrance for every CTA; the parent staggers these.
-  const ctaItem = {
-    hidden: prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 },
-    show: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: prefersReducedMotion ? 0.18 : 0.45, ease: "easeOut" as const },
-    },
-  };
-  const ctaSpring = { type: "spring" as const, stiffness: 420, damping: 26, mass: 0.6 };
-  const ctaHover = prefersReducedMotion ? undefined : { y: -3, scale: 1.02 };
-  const ctaTap = prefersReducedMotion ? undefined : { scale: 0.96 };
-  const controlHover = prefersReducedMotion ? undefined : { scale: 1.12 };
-  const controlTap = prefersReducedMotion ? undefined : { scale: 0.9 };
+  const spring = { type: "spring" as const, stiffness: 420, damping: 26, mass: 0.6 };
+  const hoverLift = prefersReducedMotion ? undefined : { y: -2 };
+  const tap = prefersReducedMotion ? undefined : { scale: 0.97 };
   const facts = [
-    { icon: GraduationCap, value: "31", label: "programmes" },
+    { icon: GraduationCap, value: "31", label: "Programmes" },
     { icon: BadgeCheck, value: "100%", label: "Verifiable" },
-    { icon: HeartHandshake, value: "Non-profit", label: "Mission-LED" },
-    { icon: Users, value: "2026/27", label: "IS open!" },
+    { icon: HeartHandshake, value: "Non-profit", label: "Mission-led" },
+    { icon: Users, value: "2026/27", label: "Intake open" },
   ];
 
   return (
@@ -202,8 +179,19 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
       aria-label="Academy highlights"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          prev();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          next();
+        }
+      }}
       onTouchStart={(e) => {
         touchX.current = e.touches[0]?.clientX ?? null;
       }}
@@ -216,286 +204,308 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
         }
         touchX.current = null;
       }}
-      className="aoh-hero-v2 relative isolate overflow-hidden bg-emerald-950 text-white"
+      className="aoh-hero-v2 relative isolate overflow-hidden bg-[#071d15] text-white"
     >
-      {/* Full-bleed photography */}
+      {/* Ground: deep forest, a warm bloom and a quiet dot grid. */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        {safeSlides.map((s, i) => {
-          const active = i === idx;
-          return (
-            <div
-              key={s.image + i}
-              className={cn(
-                "absolute inset-0 transition-opacity duration-[1200ms] ease-out",
-                active ? "opacity-100" : "opacity-0",
-              )}
-            >
-              <img
-                src={s.image}
-                // Only the visible slide is content; the stacked ones stay decorative.
-                alt={active ? `${s.title} ${s.highlight}`.replace(/\s+/g, " ").trim() : ""}
-                aria-hidden={active ? undefined : true}
-                draggable={false}
-                loading={i === 0 ? "eager" : "lazy"}
-                decoding="async"
-                className={cn(
-                  "h-full w-full object-cover object-center",
-                  active && !prefersReducedMotion ? "aoh-hero-kenburns" : "",
-                )}
-              />
-            </div>
-          );
-        })}
-        <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/85 via-emerald-950/35 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/70 via-transparent to-transparent" />
-        <div className="absolute -left-24 bottom-0 h-[26rem] w-[26rem] rounded-full bg-amber-400/10 blur-3xl" />
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-400" />
+        <div className="absolute inset-0 bg-[radial-gradient(125%_120%_at_84%_6%,#1d5a43_0%,#0c2f22_46%,#071d15_100%)]" />
+        <div className="absolute inset-0 opacity-[0.16] [background-image:radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.22)_1px,transparent_0)] [background-size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
+        <div className="absolute -left-40 top-1/3 h-[30rem] w-[30rem] rounded-full bg-[#c9ad76]/10 blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c9ad76]/60 to-transparent" />
       </div>
 
-      <div className="relative mx-auto flex min-h-[calc(100svh-7rem)] w-full max-w-7xl flex-col justify-between px-4 pb-6 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_0.75fr]">
+      <div className="mx-auto flex min-h-[calc(100svh-6.5rem)] w-full max-w-7xl flex-col justify-center px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
           {/* Copy */}
           <div className="aoh-hero-copy min-w-0">
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-950">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-900 opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-900" />
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e6d3a3]/85">
+              <span className="flex items-center gap-2 text-[#e3cd97]">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#e3cd97] opacity-60" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#e3cd97]" />
                 </span>
                 Admissions 2026 / 27
               </span>
+              <span className="h-px w-6 bg-[#c9ad76]/50" aria-hidden="true" />
+              {slide.eyebrow ? <span className="min-w-0 truncate text-emerald-50/55">{slide.eyebrow}</span> : null}
             </div>
 
-            <div aria-live="polite" className="mt-6">
-              <AnimatePresence mode="wait">
-                <motion.div
+            <div aria-live="polite" className="mt-7 min-h-[8rem] min-[430px]:min-h-[9rem] sm:min-h-[11.5rem] lg:min-h-[14rem]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.h1
                   key={current}
-                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 22 }}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
                   animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -14 }}
-                  transition={{ duration: prefersReducedMotion ? 0.2 : 0.5, ease: "easeOut" }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  transition={{ duration: prefersReducedMotion ? 0.18 : 0.45, ease: "easeOut" }}
+                  className="max-w-[13ch] text-balance break-words text-[2.9rem] leading-[0.92] tracking-[-0.025em] text-white min-[430px]:text-[3.3rem] sm:text-[4rem] lg:text-[4.7rem] xl:text-[5.2rem]"
+                  style={{ fontFamily: SERIF, fontWeight: 400 }}
                 >
-                  <h1 className="text-balance break-words text-[2.1rem] font-extrabold leading-[1.02] tracking-[-0.03em] text-white min-[480px]:text-5xl sm:text-6xl lg:text-7xl">
-                    {slide.title}
-                    {false && slide.highlight ? (
-                      <>
-                        <br />
-                        <span className="bg-gradient-to-r from-amber-300 via-amber-400 to-lime-300 bg-clip-text text-transparent">
-                          {slide.highlight}
-                        </span>
-                      </>
-                    ) : null}
-                  </h1>
-                </motion.div>
+                  {slide.title}
+                  {slide.highlight ? (
+                    <>
+                      {" "}
+                      <em className="block italic text-[#e3cd97]">{slide.highlight}</em>
+                    </>
+                  ) : null}
+                </motion.h1>
               </AnimatePresence>
             </div>
 
-            {/* One CTA cluster, three deliberate weights:
-                Apply (solid gold) → Explore (glass) → Donate / Verify (outline).
-                The cluster staggers in once; each button then answers hover, focus
-                and press. All motion is skipped when the OS asks for less. */}
-            <motion.div
-              initial="hidden"
-              animate="show"
-              variants={{
-                hidden: {},
-                show: {
-                  transition: {
-                    staggerChildren: prefersReducedMotion ? 0 : 0.08,
-                    delayChildren: prefersReducedMotion ? 0 : 0.12,
-                  },
-                },
-              }}
-              className="mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3"
-            >
-              <motion.div variants={ctaItem} className="relative">
-                {!prefersReducedMotion && (
-                  <motion.span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1 rounded-full bg-amber-400/25 blur-md"
-                    animate={{ opacity: [0.15, 0.5, 0.15], scale: [1, 1.04, 1] }}
-                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={`desc-${current}`}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0.15 : 0.4, ease: "easeOut" }}
+                className="mt-6 max-w-md text-pretty text-[15px] leading-relaxed text-emerald-50/70 sm:text-base"
+              >
+                {slide.description}
+              </motion.p>
+            </AnimatePresence>
+
+            {/* Apply → explore → give / verify / portal. Fixed, deliberate weights. */}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <motion.button
+                type="button"
+                onClick={onOpenApply}
+                whileHover={prefersReducedMotion ? undefined : { y: -3 }}
+                whileTap={tap}
+                transition={spring}
+                className="btn-sheen group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-[#c9ad76] px-6 text-sm font-extrabold text-[#07231a] shadow-[0_18px_40px_-16px_rgba(201,173,118,0.85)] ring-1 ring-[#e3cd97]/70 transition-colors hover:bg-[#ddc38c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cd97] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c2f22] sm:px-7 sm:text-base"
+              >
+                {applyLabel}
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 sm:h-5 sm:w-5"
+                  aria-hidden="true"
+                />
+              </motion.button>
+
+              <motion.a
+                href="#programmes"
+                whileHover={hoverLift}
+                whileTap={tap}
+                transition={spring}
+                className="group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.06] px-5 text-sm font-bold text-white backdrop-blur transition-colors hover:border-white/45 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c2f22] sm:px-6 sm:text-base"
+              >
+                Explore programmes
+                <ArrowUpRight
+                  className="h-4 w-4 text-[#e3cd97] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </motion.a>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] font-semibold">
+              <a
+                href="/donate"
+                className="group inline-flex items-center gap-2 text-emerald-50/65 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                <HeartHandshake className="h-4 w-4 text-[#e3cd97]" aria-hidden="true" />
+                {donateLabel}
+              </a>
+              <a
+                href="/verify"
+                className="group inline-flex items-center gap-2 text-emerald-50/65 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#e3cd97]" aria-hidden="true" />
+                {verifyLabel}
+              </a>
+              <button
+                type="button"
+                onClick={onEnterPortal}
+                className="group inline-flex items-center gap-2 text-emerald-50/65 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                {portalLabel}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Segmented slide tabs: each carries its own progress. */}
+            <div className="mt-10 flex flex-wrap items-end justify-between gap-5">
+              <div className="flex items-start gap-4" role="group" aria-label="Choose a hero slide">
+                {safeSlides.map((s, i) => {
+                  const active = i === idx;
+                  return (
+                    <button
+                      key={`${s.image}-${i}`}
+                      type="button"
+                      onClick={() => goTo(i)}
+                      aria-current={active ? "true" : undefined}
+                      aria-label={`Go to slide ${i + 1}: ${s.title}`}
+                      className="group flex flex-col gap-2 pt-1 focus-visible:outline-none"
+                    >
+                      <span
+                        className={cn(
+                          "text-[11px] font-extrabold tabular-nums tracking-wider transition-colors",
+                          active ? "text-[#e3cd97]" : "text-white/35 group-hover:text-white/70",
+                        )}
+                      >
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={cn(
+                          "block h-[2px] w-10 overflow-hidden rounded-full transition-colors",
+                          active ? "bg-white/20" : "bg-white/10 group-hover:bg-white/20",
+                        )}
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="block h-full rounded-full bg-[#e3cd97]"
+                          style={{ width: active ? `${progress}%` : "0%" }}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5">
                 <motion.button
                   type="button"
-                  onClick={onOpenApply}
-                  style={{ order: ctaOrder.indexOf(0) }}
-                  whileHover={ctaHover}
-                  whileTap={ctaTap}
-                  transition={ctaSpring}
-                  className="btn-sheen group relative inline-flex h-11 items-center justify-center gap-2 rounded-full bg-amber-400 px-5 text-sm font-extrabold text-emerald-950 ring-1 ring-amber-300/60 shadow-[0_18px_40px_-14px_rgba(251,191,36,0.85)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950 sm:h-12 sm:px-7 sm:text-base"
+                  onClick={prev}
+                  aria-label="Previous highlight"
+                  whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                  whileTap={tap}
+                  transition={spring}
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cd97]"
                 >
-                  Apply!
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 sm:h-5 sm:w-5"
-                    aria-hidden="true"
-                  />
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </motion.button>
-              </motion.div>
-
-              <motion.a
-                variants={ctaItem}
-                href="#programmes"
-                style={{ order: ctaOrder.indexOf(1) }}
-                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="btn-sheen group inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 text-sm font-bold text-white backdrop-blur transition-colors hover:border-white/50 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950 sm:h-12 sm:px-6 sm:text-base"
-              >
-                Explore
-                <ArrowUpRight
-                  className="h-4 w-4 text-amber-300 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:h-5 sm:w-5"
-                  aria-hidden="true"
-                />
-              </motion.a>
-
-              <motion.a
-                variants={ctaItem}
-                href="/donate"
-                style={{ order: ctaOrder.indexOf(2) }}
-                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="btn-sheen group inline-flex h-11 items-center justify-center gap-2 rounded-full border border-amber-300/40 px-4 text-sm font-bold text-amber-200 transition-colors hover:border-amber-300/70 hover:bg-amber-300/10 hover:text-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950 sm:h-12 sm:px-5"
-              >
-                <HeartHandshake
-                  className="h-4 w-4 transition-transform duration-300 group-hover:scale-110 sm:h-5 sm:w-5"
-                  aria-hidden="true"
-                />
-                {donateLabel}
-              </motion.a>
-
-              <motion.a
-                variants={ctaItem}
-                href="/verify"
-                style={{ order: ctaOrder.indexOf(3) }}
-                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="btn-sheen group inline-flex h-11 items-center justify-center gap-2 rounded-full border border-dashed border-emerald-200/40 px-4 text-[13px] font-semibold text-emerald-100 transition-colors hover:border-emerald-200/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200/70 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950 sm:h-12 sm:px-5 sm:text-sm"
-              >
-                <ShieldCheck
-                  className="h-4 w-4 text-amber-300 transition-transform duration-300 group-hover:rotate-6"
-                  aria-hidden="true"
-                />
-                {verifyLabel}
-              </motion.a>
-            </motion.div>
+                <motion.button
+                  type="button"
+                  onClick={next}
+                  aria-label="Next highlight"
+                  whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                  whileTap={tap}
+                  transition={spring}
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cd97]"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </motion.button>
+                <motion.button
+                  type="button"
+                  onClick={() => setPaused((p) => !p)}
+                  aria-label={paused ? "Resume slideshow" : "Pause slideshow"}
+                  aria-pressed={paused}
+                  whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                  whileTap={tap}
+                  transition={spring}
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white transition-colors hover:border-white/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cd97]"
+                >
+                  {paused ? (
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </motion.button>
+              </div>
+            </div>
           </div>
 
-          {/* Slide card */}
-          <div className="relative mx-auto w-full max-w-[420px] lg:mx-0 lg:justify-self-end">
-            <div className="rounded-[2rem] rounded-tr-[4rem] border border-white/20 bg-white/10 p-3 shadow-2xl shadow-black/30 backdrop-blur-xl">
-              <div className="relative aspect-[4/4.4] overflow-hidden rounded-[1.5rem] rounded-tr-[3.2rem] bg-emerald-900">
-                {safeSlides.map((s, i) => (
+          {/* Layered photo panel */}
+          <div className="relative mx-auto w-full max-w-[520px] lg:mx-0 lg:ml-auto">
+            {/* Next slide peeking behind, for depth. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-7 top-9 hidden h-full w-full -rotate-[4deg] overflow-hidden rounded-[2rem] border border-[#c9ad76]/25 opacity-35 lg:block"
+            >
+              <img src={nextSlide.image} alt="" className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-[#071d15]/55" />
+            </div>
+
+            <div className="relative aspect-[4/3.7] overflow-hidden rounded-[1.9rem] bg-emerald-900 shadow-[0_44px_100px_-32px_rgba(0,0,0,0.8)] ring-1 ring-white/15 sm:aspect-[4/4.2] lg:aspect-[4/5]">
+              {safeSlides.map((s, i) => {
+                const active = i === idx;
+                return (
                   <img
-                    key={`card-${s.image}-${i}`}
+                    key={`${s.image}-${i}`}
                     src={s.image}
-                    alt=""
-                    aria-hidden="true"
+                    alt={active ? `${s.title} ${s.highlight}`.replace(/\s+/g, " ").trim() : ""}
+                    aria-hidden={active ? undefined : true}
                     draggable={false}
                     loading={i === 0 ? "eager" : "lazy"}
+                    decoding="async"
                     className={cn(
-                      "absolute inset-0 h-full w-full object-cover transition-opacity duration-[1000ms]",
-                      i === idx ? "opacity-100" : "opacity-0",
+                      "absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1100ms] ease-out",
+                      active ? "opacity-100" : "opacity-0",
+                      active && !prefersReducedMotion ? "aoh-hero-kenburns" : "",
                     )}
                   />
-                ))}
-                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/55 via-transparent to-transparent" />
-                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-xs font-bold text-white">
-                    <span className="mr-2 tabular-nums text-amber-300">
-                      {String(idx + 1).padStart(2, "0")} / {String(safeSlides.length).padStart(2, "0")}
-                    </span>
-                    {slide.eyebrow}
-                  </p>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <motion.button
-                      type="button"
-                      onClick={prev}
-                      aria-label="Previous highlight"
-                      whileHover={controlHover}
-                      whileTap={controlTap}
-                      transition={ctaSpring}
-                      className="group grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/30 backdrop-blur transition-colors hover:bg-white/30 hover:ring-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                    >
-                      <ChevronLeft
-                        className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </motion.button>
-                    <motion.button
-                      type="button"
-                      onClick={next}
-                      aria-label="Next highlight"
-                      whileHover={controlHover}
-                      whileTap={controlTap}
-                      transition={ctaSpring}
-                      className="group grid h-9 w-9 place-items-center rounded-full bg-amber-400 text-emerald-950 ring-1 ring-transparent transition-colors hover:bg-amber-300 hover:ring-amber-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
-                    >
-                      <ChevronRight
-                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </motion.button>
-                    <motion.button
-                      type="button"
-                      onClick={() => setPaused((p) => !p)}
-                      aria-label={paused ? "Resume slideshow" : "Pause slideshow"}
-                      aria-pressed={paused}
-                      whileHover={controlHover}
-                      whileTap={controlTap}
-                      transition={ctaSpring}
-                      className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/30 backdrop-blur transition-colors hover:bg-white/30 hover:ring-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                    >
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.span
-                          key={paused ? "play" : "pause"}
-                          initial={{ opacity: 0, scale: 0.6, rotate: -90 }}
-                          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                          exit={{ opacity: 0, scale: 0.6, rotate: 90 }}
-                          transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="grid place-items-center"
-                        >
-                          {paused ? (
-                            <Play className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <Pause className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </motion.span>
-                      </AnimatePresence>
-                    </motion.button>
-                  </span>
-                </div>
+                );
+              })}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#071d15]/80 via-[#071d15]/5 to-transparent" />
+
+              <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/25 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-white/90 backdrop-blur sm:left-5 sm:top-5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#e3cd97]" aria-hidden="true" />
+                Africa of Hope
               </div>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-                <div
-                  className="h-full rounded-full bg-amber-400 transition-[width] duration-100 ease-linear"
-                  style={{ width: `${paused ? 100 : progress}%` }}
-                />
+
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={`count-${idx}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="absolute right-4 top-4 text-right sm:right-5 sm:top-5"
+                >
+                  <p className="text-2xl font-extrabold leading-none tabular-nums text-white drop-shadow sm:text-3xl">
+                    {String(idx + 1).padStart(2, "0")}
+                  </p>
+                  <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.22em] text-white/60">
+                    of {String(safeSlides.length).padStart(2, "0")}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+
+              <div className="absolute inset-x-4 bottom-4 sm:inset-x-5 sm:bottom-5">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={`caption-${idx}`}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: prefersReducedMotion ? 0.15 : 0.35, ease: "easeOut" }}
+                    className="flex items-center gap-3 rounded-2xl bg-[#f8f7f1] p-3 text-[#0c2f22] shadow-xl"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0c2f22] text-[#e3cd97]">
+                      <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-extrabold leading-tight">Apply in minutes</p>
+                      <p className="truncate text-[11px] font-medium text-[#626e65]">
+                        No payment to start · 31 programmes
+                      </p>
+                    </div>
+                    <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-[#194c3c]" aria-hidden="true" />
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
 
-            <div className="absolute -left-4 top-10 hidden items-center gap-2 rounded-2xl bg-amber-400 px-3.5 py-2.5 text-emerald-950 shadow-xl sm:flex lg:-left-10">
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
-              <span className="text-xs font-extrabold leading-tight">
-                Apply in minutes
-                <br />
-                <span className="font-semibold">No payment to start</span>
-              </span>
-            </div>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-9 top-1/2 hidden -translate-y-1/2 rotate-90 whitespace-nowrap text-[8px] font-semibold uppercase tracking-[0.42em] text-white/25 xl:block"
+            >
+              Africa of Hope · Professional Studies
+            </span>
           </div>
         </div>
 
-        {/* Facts strip */}
-        <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/15 backdrop-blur lg:grid-cols-4">
+        {/* Trust rail */}
+        <dl className="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/10 pt-7 sm:grid-cols-4">
           {facts.map(({ icon: Icon, value, label }) => (
-            <div key={label} className="flex items-center gap-3 bg-emerald-950/70 px-4 py-4 sm:px-5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-400/15 text-amber-300">
-                <Icon className="h-5 w-5" aria-hidden="true" />
+            <div key={label} className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#c9ad76]/30 bg-[#c9ad76]/10 text-[#e3cd97]">
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              <div className="min-w-0">
-                <dt className="sr-only">{label}</dt>
-                <dd className="text-lg font-extrabold leading-none text-white sm:text-xl">{value}</dd>
-                <p className="mt-1 truncate text-[11px] font-semibold uppercase tracking-wider text-emerald-200/80" style={{ fontFamily: "system-ui" }}>{label}</p>
+              <div className="flex min-w-0 flex-col-reverse">
+                <dt className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-100/55">
+                  {label}
+                </dt>
+                <dd className="text-base font-extrabold leading-none text-white sm:text-lg">{value}</dd>
               </div>
             </div>
           ))}
