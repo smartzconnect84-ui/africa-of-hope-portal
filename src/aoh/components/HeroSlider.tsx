@@ -277,22 +277,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end lg:gap-14">
           {/* Branded copy */}
           <div className="min-w-0 max-w-2xl">
-            <motion.div
-              custom={0}
-              variants={enter}
-              initial="hidden"
-              animate="show"
-              className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white/85 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.9)] backdrop-blur-md sm:gap-x-2.5 sm:tracking-[0.2em] sm:text-[10px]"
-            >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
-              <span className="whitespace-nowrap">Excellence</span>
-              <span className="hidden opacity-70 sm:inline" style={{ color: GOLD }} aria-hidden="true">•</span>
-              <span className="whitespace-nowrap">Professionalism</span>
-              <span className="hidden opacity-70 sm:inline" style={{ color: GOLD }} aria-hidden="true">•</span>
-              <span className="whitespace-nowrap">Opportunity</span>
-            </motion.div>
-
-            <div className="relative mt-5 sm:mt-7" aria-live="polite">
+            <div className="relative" aria-live="polite">
               {/* Keyed replacement: the incoming slide fades in, with no
                   overlapping outgoing text during the swap. */}
               <motion.div
