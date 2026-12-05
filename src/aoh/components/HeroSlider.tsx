@@ -40,7 +40,7 @@ const FALLBACK_SLIDES: Slide[] = [
   {
     image:
       "https://dala-prod-public-storage.s3.eu-west-1.amazonaws.com/attachments/7df501ed-0d87-47d4-9851-c8a5505b89b3/1791902655944_IMG-20251006-WA0070.webp",
-    eyebrow: "Digital Learning & Innovation",
+    eyebrow: "",
     title: "Learn Without Limits.",
     highlight: "",
     description:
@@ -300,17 +300,30 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
                     className="mt-3 text-balance break-words text-[2.5rem] leading-[1.02] tracking-[-0.02em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] sm:mt-4 sm:text-[3.35rem] lg:text-[3.5rem] xl:text-[3.9rem]"
                     style={{ fontFamily: SERIF, fontWeight: 400 }}
                   >
-                    {lines.map((line, i) => (
-                      <span
-                        key={`${line}-${i}`}
-                        className={cn("block", i === 1 && "italic", i >= 2 && "italic")}
-                        style={{ color: i === 1 ? GOLD : i >= 2 ? PALE_GREEN : "#ffffff" }}
-                      >
-                        {line}
-                      </span>
-                    ))}
+                    {lines.map((line, i) => {
+                      const words = line.split(" ");
+                      return (
+                        <span
+                          key={`${line}-${i}`}
+                          className={cn("block", i >= 1 && "italic")}
+                          style={{ color: GOLD }}
+                        >
+                          {words.map((word, w) => (
+                            <span
+                              key={`${word}-${w}`}
+                              style={{
+                                color: w === words.length - 1 && words.length > 1 ? PALE_GREEN : GOLD,
+                              }}
+                            >
+                              {word}
+                              {w < words.length - 1 ? " " : ""}
+                            </span>
+                          ))}
+                        </span>
+                      );
+                    })}
                     {slide.highlight ? (
-                      <span className="block italic" style={{ color: GOLD }}>
+                      <span className="block italic" style={{ color: PALE_GREEN }}>
                         {slide.highlight}
                       </span>
                     ) : null}
