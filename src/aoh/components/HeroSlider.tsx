@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  Heart,
   Laptop,
   Pause,
   Play,
@@ -78,7 +79,8 @@ const FALLBACK_SLIDES: Slide[] = [
 const AUTOPLAY_MS = 6500;
 const SERIF = 'Georgia, "Times New Roman", serif';
 const GOLD = "#e0c48a";
-const PALE_GREEN = "#cfe6d6";
+/** Matches the public announcement marquee background (amber-400). */
+const BANNER_YELLOW = "#fbbf24";
 
 interface HeroSliderProps {
   onOpenApply: () => void;
@@ -94,8 +96,9 @@ function sentences(text: string): string[] {
 export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderProps) {
   const { state } = useApp();
   const navigate = useNavigate();
-  /** Same destination the site navigation resolves "Programmes" to. */
-  const programmesHref = normalizePublicHref("#programmes");
+  /** The Programmes page (not a home section jump). */
+  const programmesHref = normalizePublicHref("/programmes");
+  const donateHref = normalizePublicHref("/donate");
 
   const rawSlides =
     state.websiteSettings.heroSlides.length > 0 ? state.websiteSettings.heroSlides : FALLBACK_SLIDES;
@@ -266,10 +269,11 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
           />
         ))}
 
-        {/* Brand scrim: ink from the left, green tint throughout, vignette below */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#04100a]/88 via-[#04100a]/58 to-[#04100a]/18" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#04100a]/85 via-[#04100a]/5 to-[#04100a]/45" />
-        <div className="absolute inset-0 bg-[#0b3d22]/22 mix-blend-multiply" />
+        {/* Light brand scrim: enough ink behind the copy to stay legible while
+            the photography reads clearly across the rest of the frame. */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#04100a]/70 via-[#04100a]/38 to-[#04100a]/8" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#04100a]/70 via-transparent to-[#04100a]/25" />
+        <div className="absolute inset-0 bg-[#0b3d22]/10 mix-blend-multiply" />
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#c8a45c]/60 to-transparent" />
       </div>
 
@@ -300,30 +304,17 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
                     className="mt-3 text-balance break-words text-[2.5rem] leading-[1.02] tracking-[-0.02em] text-white [text-shadow:0_2px_28px_rgba(0,0,0,0.45)] sm:mt-4 sm:text-[3.35rem] lg:text-[3.5rem] xl:text-[3.9rem]"
                     style={{ fontFamily: SERIF, fontWeight: 400 }}
                   >
-                    {lines.map((line, i) => {
-                      const words = line.split(" ");
-                      return (
-                        <span
-                          key={`${line}-${i}`}
-                          className={cn("block", i >= 1 && "italic")}
-                          style={{ color: GOLD }}
-                        >
-                          {words.map((word, w) => (
-                            <span
-                              key={`${word}-${w}`}
-                              style={{
-                                color: w === words.length - 1 && words.length > 1 ? PALE_GREEN : GOLD,
-                              }}
-                            >
-                              {word}
-                              {w < words.length - 1 ? " " : ""}
-                            </span>
-                          ))}
-                        </span>
-                      );
-                    })}
+                    {lines.map((line, i) => (
+                      <span
+                        key={`${line}-${i}`}
+                        className={cn("block", i >= 1 && "italic")}
+                        style={{ color: BANNER_YELLOW }}
+                      >
+                        {line}
+                      </span>
+                    ))}
                     {slide.highlight ? (
-                      <span className="block italic" style={{ color: PALE_GREEN }}>
+                      <span className="block italic" style={{ color: BANNER_YELLOW }}>
                         {slide.highlight}
                       </span>
                     ) : null}
@@ -340,7 +331,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
               variants={enter}
               initial="hidden"
               animate="show"
-              className="mt-6 flex flex-col gap-2.5 sm:mt-9 sm:flex-row sm:items-center sm:gap-3"
+              className="mt-6 flex flex-col gap-2.5 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
             >
               <motion.a
                 href={programmesHref}
@@ -373,6 +364,22 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
                 <GraduationCap className="h-4 w-4" style={{ color: GOLD }} aria-hidden="true" />
                 Apply for Admission
               </motion.button>
+
+              <motion.a
+                href={donateHref}
+                onClick={(e) => {
+                  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  navigate(donateHref);
+                }}
+                whileHover={lift}
+                whileTap={tap}
+                transition={spring}
+                className="group inline-flex h-[3.25rem] items-center justify-center gap-2 rounded-full border border-[#fbbf24]/60 bg-[#fbbf24]/10 px-6 text-sm font-bold text-[#fbbf24] backdrop-blur-md transition-colors hover:border-[#fbbf24] hover:bg-[#fbbf24] hover:text-[#06120c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24] focus-visible:ring-offset-2 focus-visible:ring-offset-[#06120c] sm:px-6 sm:text-[15px]"
+              >
+                <Heart className="h-4 w-4" aria-hidden="true" />
+                Donate / Support
+              </motion.a>
             </motion.div>
 
             <motion.div
