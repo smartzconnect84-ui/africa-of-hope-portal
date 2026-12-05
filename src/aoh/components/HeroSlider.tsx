@@ -14,10 +14,8 @@ import {
   Play,
   Sparkles,
 } from "lucide-react";
-import { useNavigate } from "react-router";
 import { useApp } from "../context/AppContext";
 import { cn } from "@/aoh/lib/utils";
-import { normalizePublicHref } from "@/aoh/lib/publicRoutes";
 
 interface Slide {
   image: string;
@@ -95,10 +93,9 @@ function sentences(text: string): string[] {
 
 export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderProps) {
   const { state } = useApp();
-  const navigate = useNavigate();
-  /** The Programmes page (not a home section jump). */
-  const programmesHref = normalizePublicHref("/programmes");
-  const donateHref = normalizePublicHref("/donate");
+  /** Canonical page paths, opened as normal document navigations (as the site nav does). */
+  const programmesHref = "/programmes";
+  const donateHref = "/donate";
 
   const rawSlides =
     state.websiteSettings.heroSlides.length > 0 ? state.websiteSettings.heroSlides : FALLBACK_SLIDES;
@@ -335,12 +332,6 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
             >
               <motion.a
                 href={programmesHref}
-                onClick={(e) => {
-                  // Keep modified clicks (new tab/window) as native browser behaviour.
-                  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                  e.preventDefault();
-                  navigate(programmesHref);
-                }}
                 whileHover={prefersReducedMotion ? undefined : { y: -3 }}
                 whileTap={tap}
                 transition={spring}
@@ -367,11 +358,6 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
 
               <motion.a
                 href={donateHref}
-                onClick={(e) => {
-                  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                  e.preventDefault();
-                  navigate(donateHref);
-                }}
                 whileHover={lift}
                 whileTap={tap}
                 transition={spring}
