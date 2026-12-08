@@ -55,7 +55,7 @@ export default function CookieConsent() {
             <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm sm:leading-6">
               We use essential cookies to keep you signed in and remember your preferences,
               plus optional analytics to improve our programmes. Read our{" "}
-              <a href="#cookies" className="font-semibold text-emerald-800 underline hover:text-emerald-900">
+              <a href="/cookies" className="font-semibold text-emerald-800 underline hover:text-emerald-900">
                 Cookies Policy
               </a>
               .

@@ -23,6 +23,7 @@ import { cn } from "@/aoh/lib/utils";
 import { money } from "./paymentFormat";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 import { CurrencyConvertButton } from '../CurrencyConverter';
+import { DonationsTab, RevenueReportsTab } from "./IncomingRevenueTabs";
 
 const STATUS_FILTERS: Array<{ value: PaymentSubmissionStatus | "all"; label: string }> = [
   { value: "pending", label: "Pending" },
@@ -388,14 +389,18 @@ export default function PaymentsReview() {
 
   return (
     <div className="space-y-5">
-      <SectionHeader title="Payment confirmations" subtitle="Review reported mobile money payments and manage payment channels." />
+      <SectionHeader title="Payment confirmations" subtitle="Review student fees and incoming gifts, and manage how the school is paid." />
       <CurrencyConvertButton />
       <Tabs defaultValue="submissions">
         <TabsList>
-          <TabsTrigger value="submissions">Submissions</TabsTrigger>
+          <TabsTrigger value="submissions">Student fees</TabsTrigger>
+          <TabsTrigger value="donations">Donations</TabsTrigger>
+          <TabsTrigger value="reports">Reports</TabsTrigger>
           <TabsTrigger value="channels">Channels</TabsTrigger>
         </TabsList>
         <TabsContent value="submissions"><SubmissionsTab /></TabsContent>
+        <TabsContent value="donations"><DonationsTab /></TabsContent>
+        <TabsContent value="reports"><RevenueReportsTab /></TabsContent>
         <TabsContent value="channels"><ChannelsTab /></TabsContent>
       </Tabs>
     </div>

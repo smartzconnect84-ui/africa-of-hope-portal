@@ -20,6 +20,9 @@ export type PublicView =
   | { type: "transparency" }
   | { type: "cookies" }
   | { type: "donate" }
+  | { type: "donateCheckout" }
+  | { type: "donateSuccess"; reference: string | null }
+  | { type: "donateCancelled" }
   | { type: "blog" }
   | { type: "about" }
   | { type: "team" }
@@ -48,6 +51,10 @@ export function parsePublicPath(pathname: string, search = ""): PublicView {
   if (path === "/policies") return { type: "policies" };
   if (path === "/transparency") return { type: "transparency" };
   if (path === "/cookies") return { type: "cookies" };
+  // Donation checkout steps sit under /donate and must be matched first.
+  if (path === "/donate/checkout") return { type: "donateCheckout" };
+  if (path === "/donate/success") return { type: "donateSuccess", reference: params.get("reference") };
+  if (path === "/donate/cancelled" || path === "/donate/canceled") return { type: "donateCancelled" };
   if (path === "/donate") return { type: "donate" };
   if (path === "/blog") return { type: "blog" };
   if (path === "/team" || path === "/our-team") return { type: "team" };
@@ -97,6 +104,12 @@ export function viewToPath(view: PublicView): string {
       return "/cookies";
     case "donate":
       return "/donate";
+    case "donateCheckout":
+      return "/donate/checkout";
+    case "donateSuccess":
+      return view.reference ? `/donate/success?reference=${encodeURIComponent(view.reference)}` : "/donate/success";
+    case "donateCancelled":
+      return "/donate/cancelled";
     case "blog":
       return "/blog";
     case "team":

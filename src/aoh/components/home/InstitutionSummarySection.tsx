@@ -39,7 +39,7 @@ export default function InstitutionSummarySection({
               {headline?.eyebrow || "Who we are"}
             </p>
             <h2 id="mission-heading" className="mt-4 text-3xl font-bold tracking-tight text-emerald-950 sm:text-4xl">
-              A not-for-profit school for practical hope
+              Empowering Lives Through Practical Education, Professional Skills and Purposeful Opportunities.
             </h2>
             <div className="mt-4 space-y-3 text-[15px] leading-7 text-slate-700">
               {paragraphs.map((paragraph) => (

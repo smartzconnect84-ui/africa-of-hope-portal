@@ -24,6 +24,9 @@ import ProgrammesPage from "./public/ProgrammesPage";
 import ProgrammeDetailPage from "./public/ProgrammeDetailPage";
 import PoliciesPage from "./public/PoliciesPage";
 import DonatePage from "./public/DonatePage";
+import {
+  DonationCancelledPage, DonationCheckoutPage, DonationSuccessPage,
+} from "./public/DonationCheckoutPages";
 import CookiesPage from "./public/CookiesPage";
 import AboutPage from "./public/AboutPage";
 import TeamPage, { TeamProfiles } from "./public/TeamPage";
@@ -88,7 +91,10 @@ function viewPageKey(view: PublicView): string | null {
     case "transparency": return "transparency";
     case "impact": return "impact";
     case "cookies": return "cookies";
-    case "donate": return "donate";
+    case "donate":
+    case "donateCheckout":
+    case "donateSuccess":
+    case "donateCancelled": return "donate";
     case "about": return "about";
     case "team": return "team";
     case "blog":
@@ -193,11 +199,14 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       links = [...links, { id: "nav-admissions", href: "/admissions", label: "Admissions" }];
     if (!links.some((l) => CAMPUS_RE.test(l.href.trim())))
       links = [...links, { id: "nav-campus", href: "/campus-life", label: "Campus Life" }];
-    // Apply + Donate CTAs are hidden from the navbar on all devices (pages stay reachable by URL/other CTAs).
-    // Admissions stays visible in the menu bar as its own page.
-    // CMS wiring: hidden (deleted) pages are removed from every menu automatically.
-    const withoutCtas = links.filter((l) => !DONATE_RE.test(l.href.trim()) && !/\/?(policies|term-dates|transparency)\/?$/i.test(l.href.trim()));
-    return withoutCtas.filter((l) => {
+    // Donate stays in the menu so the giving checkout is always one click away;
+    // secondary reference pages (policies, term dates, transparency) remain in
+    // the footer only. CMS wiring: hidden (deleted) pages drop out automatically.
+    const withoutSecondary = links.filter((l) => !/\/?(policies|term-dates|transparency)\/?$/i.test(l.href.trim()));
+    const withDonate = withoutSecondary.some((l) => DONATE_RE.test(l.href.trim()))
+      ? withoutSecondary
+      : [...withoutSecondary, { id: "nav-donate", href: "/donate", label: "Donate" }];
+    return withDonate.filter((l) => {
       const key = pageKeyForHref(l.href);
       return !key || isPublicPageEnabled(w, key);
     });
@@ -550,7 +559,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             <>
           {view.type === "programmes" && <ProgrammesPage programs={publicPrograms} onApply={openApply} />}
           {view.type === "programmeDetail" && <ProgrammeDetailPage slug={view.slug} programs={publicPrograms} onApply={openApply} />}
-          {view.type === "admissions" && <AdmissionsPage onApply={openApply} />}
+          {view.type === "admissions" && <AdmissionsPage onApply={openApply} onLogin={openLogin} />}
           {view.type === "term-dates" && <TermDatesPage onApply={openApply} />}
           {view.type === "policies" && <PoliciesPage />}
           {view.type === "transparency" && (
@@ -568,6 +577,9 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           {view.type === "team" && <TeamPage />}
           {view.type === "newsletter" && <NewsletterAction key={`${view.action}:${view.params}`} action={view.action} params={view.params} />}
           {view.type === "donate" && <DonatePage onLogin={openLogin} />}
+          {view.type === "donateCheckout" && <DonationCheckoutPage />}
+          {view.type === "donateSuccess" && <DonationSuccessPage reference={view.reference} />}
+          {view.type === "donateCancelled" && <DonationCancelledPage />}
           {view.type === "blog" && <BlogListPage onApply={openApply} />}
           {view.type === "blogPost" && (
             <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading story…</section>}>

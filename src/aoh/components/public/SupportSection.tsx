@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, HandHeart, Handshake, HeartHandshake, Loader2, Smartphone, Users } from "lucide-react";
+import { CheckCircle2, HandHeart, Handshake, HeartHandshake, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -11,8 +11,6 @@ import { submitSupportPledge, type SupportKind } from "@/aoh/lib/engagement";
 import { ScrollReveal } from "./motion";
 import { buttonMotionProps } from "./motionConstants";
 import { cn } from "@/aoh/lib/utils";
-import { CurrencyConvertButton } from '../CurrencyConverter';
-import { normalizeCurrencyCode } from '@/aoh/lib/currency';
 
 const ICONS = { donation: HandHeart, volunteer: Users, partner: Handshake, staff: Users };
 const isKind = (id: string): id is SupportKind => id in ICONS;
@@ -32,7 +30,6 @@ const kindFromLocation = (): SupportKind | null => {
 const kindFromHash = kindFromLocation;
 
 const AMOUNTS = [2000, 5000, 10000, 25000, 50000];
-const METHODS = ["MTN MoMo", "Orange Money", "Wave", "Bank / Card"];
 
 export default function SupportSection({ onApply }: { onApply: () => void }) {
   const { state } = useApp();
@@ -41,8 +38,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState<number>(10000);
-  const [frequency, setFrequency] = useState<"once" | "monthly">("once");
-  const [method, setMethod] = useState(METHODS[0]);
+
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,9 +79,9 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
-      amount: kind === "donation" ? amount : 0,
-      frequency: kind === "donation" ? frequency : "",
-      method: kind === "donation" ? method : "",
+      amount: 0,
+      frequency: "",
+      method: "",
       message: message.trim(),
     });
     setLocalOnly(result.stored === "local");
@@ -156,7 +152,39 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
           </div>
 
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm sm:p-8">
-            {done ? (
+            {!done && kind === "donation" ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <HandHeart className="h-4 w-4 text-amber-600" />
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700">Give online</h3>
+                </div>
+                <p className="text-sm leading-6 text-slate-600">
+                  Give from MTN Mobile Money, Orange Money or a card. Choose your amount and appeal, review the gift,
+                  then approve the payment. Your receipt is emailed once finance confirms the money.
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {AMOUNTS.map((a) => (
+                    <a
+                      key={a}
+                      href="/donate"
+                      className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-sm font-semibold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-800"
+                    >
+                      {currency}{a.toLocaleString()}
+                    </a>
+                  ))}
+                </div>
+                <a
+                  href="/donate"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#16803C] text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800"
+                >
+                  <HeartHandshake className="h-4 w-4" /> Continue to secure checkout
+                </a>
+                <p className="text-center text-[11px] leading-5 text-slate-500">
+                  No money is taken on this page. Payment is completed on the giving checkout and only counts once the
+                  provider confirms it.
+                </p>
+              </div>
+            ) : done ? (
               <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center">
                 <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100"><CheckCircle2 className="h-7 w-7 text-emerald-700" /></span>
                 <h3 className="mt-4 text-lg font-bold text-emerald-950">
@@ -164,7 +192,6 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
                 </h3>
                 <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600">
                   {localOnly ? "The office has not received this form. Your details are preserved here. Retry when connected; there is no automatic sync."
-                    : done === "donation" ? `Your ${frequency === "monthly" ? "monthly" : "one-time"} pledge of ${currency}${amount.toLocaleString()} via ${method} is recorded. No money has been charged. Our office will confirm payment instructions.`
                     : "The school office has your details for review. This request does not create a staff account or confirm an appointment."}
                 </p>
                 <Button variant="outline" className="mt-5" onClick={() => setDone(null)}>{localOnly ? "Retry submission" : "Submit another"}</Button>
@@ -175,37 +202,6 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
                   <activeTab.icon className="h-4 w-4 text-amber-600" />
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700">{activeTab.label} form</h3>
                 </div>
-
-                {kind === "donation" && (
-                  <>
-                    <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-                      {(["once", "monthly"] as const).map((f) => (
-                        <button key={f} type="button" onClick={() => setFrequency(f)} className={cn("flex-1 rounded-lg px-3 py-2 transition", frequency === f ? "bg-emerald-700 text-white shadow" : "text-slate-600 hover:text-slate-900")}>
-                          {f === "once" ? "Give once" : "Give monthly"}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {AMOUNTS.map((a) => (
-                        <button key={a} type="button" onClick={() => setAmount(a)} className={cn("rounded-xl border px-2 py-2.5 text-sm font-semibold transition", amount === a ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-700 hover:border-emerald-300")}>
-                          {currency}{a.toLocaleString()}
-                        </button>
-                      ))}
-                    </div>
-                    <div>
-                      <Label htmlFor="support-amount">Amount ({currency})</Label>
-                        <div className="my-2"><CurrencyConvertButton amount={amount} currency={normalizeCurrencyCode(currency)} className="border-amber-500 text-amber-700 hover:bg-amber-50 hover:text-amber-800" /></div>
-                      <Input id="support-amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(Number(e.target.value.replace(/[^0-9]/g, "")) || 0)} className="mt-1" />
-                    </div>
-                    <div>
-                      <Label htmlFor="support-method">Payment method</Label>
-                      <select id="support-method" value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
-                        {METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
-                      </select>
-                      <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-500"><Smartphone className="h-3 w-3" /> Mobile money details are confirmed by the bursar after this pledge.</p>
-                    </div>
-                  </>
-                )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div><Label htmlFor="support-name">Name</Label><Input id="support-name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" placeholder="Your full name" autoComplete="name" /></div>
@@ -219,10 +215,6 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
                     <Textarea id="support-message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} className="mt-1" placeholder={kind === "staff" ? "Tell us about the role you are interested in and your relevant experience" : kind === "volunteer" ? "e.g. Video editing, Saturdays, 3 hours a week" : "e.g. We can host two interns per term"} maxLength={5000} />
                   </div>
                 )}
-                {kind === "donation" && (
-                  <div><Label htmlFor="support-note">Message (optional)</Label><Input id="support-note" value={message} onChange={(e) => setMessage(e.target.value)} className="mt-1" placeholder="Dedicate this gift or add a note" /></div>
-                )}
-
                 {error && <p role="alert" className="rounded-lg bg-rose-50 p-2.5 text-xs font-medium text-rose-700">{error}</p>}
 
                 <motion.button

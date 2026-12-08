@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Award, CalendarCheck2, ClipboardCheck, GraduationCap, MonitorSmartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Banknote, CalendarCheck2, ClipboardCheck, GraduationCap, MonitorSmartphone, Sparkles } from "lucide-react";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { PageHeroImage } from "./PageImage";
@@ -7,7 +7,7 @@ import { PageHeroImage } from "./PageImage";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Dedicated Admissions page: anytime online enrolment + 3 training days rule. */
-export default function AdmissionsPage({ onApply }: { onApply: () => void }) {
+export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => void; onLogin?: () => void }) {
   const { state } = useApp();
   const steps = state.websiteSettings.admissionSteps;
   const reqs = state.websiteSettings.admissionRequirements;
@@ -94,6 +94,33 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void }) {
             </Button>
           </div>
         )}
+
+        {/* Application, registration, tuition and examination charges are paid
+            from the student's own portal, where every online payment is
+            provider-verified before it is receipted. */}
+        <div className="mt-8 rounded-2xl border border-emerald-900/10 bg-white p-6">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-emerald-950">
+            <Banknote className="h-5 w-5 text-emerald-700" /> Fees and payment
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+            Application, registration, tuition and examination fees are paid from your student account. Pay with MTN
+            MoMo, Orange Money or card; the charge is verified with the provider, then the finance office posts it and
+            issues your receipt.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {onLogin && (
+              <Button type="button" onClick={onLogin} className="bg-[#16803C] text-white hover:bg-emerald-800">
+                Sign in to pay fees <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Button>
+            )}
+            <a href="/donate" className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-[#16803C]">
+              Support a learner instead
+            </a>
+          </div>
+          <p className="mt-3 text-xs leading-5 text-slate-500">
+            Applicants receive their student account after an offer, so application fees are paid at registration.
+          </p>
+        </div>
       </section>
     </div>
   );

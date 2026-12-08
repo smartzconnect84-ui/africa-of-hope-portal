@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Banknote, Receipt, Printer, Plus, CalendarDays, Award, Percent, Megaphone,
-  Clock, Check, AlertTriangle, Download, BookOpen, FileQuestion, Pencil, Trash2,
+  Clock, Check, AlertTriangle, Download, BookOpen, FileQuestion, Pencil, Trash2, Smartphone,
 } from "lucide-react";
 import { useApp, formatCurrency, letterGrade } from "../context/AppContext";
 import { usePermission } from "../hooks/usePermission";
@@ -126,6 +126,12 @@ export function StudentPortal() {
           <Button variant="outline" onClick={() => window.dispatchEvent(new Event("aoh-open-appeals"))}>Appeal a grade</Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new Event("aoh-open-helpdesk"))}>Open student helpdesk</Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-helpdesk", { detail: "Report" }))}>Report / Complain to Admin</Button>
+          <Button
+            className="bg-[#16803C] text-white hover:bg-emerald-800"
+            onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "payments" }))}
+          >
+            Pay my fees
+          </Button>
           <Button className="bg-amber-400 text-emerald-950 hover:bg-amber-300" onClick={() => window.dispatchEvent(new Event("aoh-open-donate"))}>Donate</Button>
         </div>
       </div>
@@ -425,9 +431,16 @@ export function FeeRegister() {
         title={isStaff ? "Finance Ledger" : "Fees & Receipts"}
         subtitle={isStaff ? "Track tuition income, log payments and print receipts" : "Your payment history and printable receipts"}
         action={
-          isStaff && (
+          isStaff ? (
             <Button onClick={openCreate} className="bg-emerald-700 hover:bg-emerald-800">
               <Plus className="mr-1 h-4 w-4" /> Log payment
+            </Button>
+          ) : (
+            <Button
+              onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "payments" }))}
+              className="bg-[#16803C] hover:bg-emerald-800"
+            >
+              <Smartphone className="mr-1 h-4 w-4" /> Pay fees now
             </Button>
           )
         }

@@ -3,11 +3,19 @@
 Two Edge Functions and two additive migrations implement school-initiated
 collections.
 
+**Incoming collections only.** Every function here takes money in. There is no
+withdrawal, transfer, payout, refund, salary or vendor path, and none may be
+added: staff payments and all other disbursements are handled in the
+WinAggregator dashboard. The payments function reports
+`"mode": "incoming_only"` on its health probe, and the donations function has
+no outgoing action at all.
+
 | Piece | Path | Purpose |
 | --- | --- | --- |
-| `winaggregator-payments` | `supabase/functions/winaggregator-payments/index.ts` | Authenticated: starts a collection and re-reads its status. Holds the merchant credentials. |
-| `winaggregator-webhook` | `supabase/functions/winaggregator-webhook/index.ts` | Public, signature-verified callback receiver: audit, dedupe, provider verification, finance notification. |
-| Migrations | `backend/sql/20261209_winaggregator_providers.sql`, `backend/sql/20261210_stripe_channel.sql` | Provider/status/reference columns and indexes; widened `provider` checks plus `checkout_url` for the card rail. |
+| `winaggregator-payments` | `supabase/functions/winaggregator-payments/index.ts` | Authenticated: starts a student collection, re-reads its status, reconciles against the provider statement. Holds the merchant credentials. |
+| `winaggregator-donations` | `supabase/functions/winaggregator-donations/index.ts` | Public (no JWT): starts a gift and reads its status by reference. Donors do not need a portal account. |
+| `winaggregator-webhook` | `supabase/functions/winaggregator-webhook/index.ts` | Public, signature-verified callback receiver: audit, dedupe, provider verification, matching to a fee **or** a donation, finance notification. |
+| Migrations | `backend/sql/20261209_winaggregator_providers.sql`, `20261210_stripe_channel.sql`, `20261211_incoming_collections.sql` | Provider/status/reference columns, widened `provider` checks, `checkout_url`, then `donation_campaigns`, `donations`, `review_donation`, `revenue_stream` and the `incoming_revenue` view. |
 
 Nothing is duplicated: `payment_channels`, `payment_submissions`,
 `payment_webhook_events`, `fee_transactions` and `review_payment` keep their
@@ -99,6 +107,54 @@ Idempotency-Key: AOH-<uuid>
 - Without the two rail secrets the function refuses with `stripe_unavailable`
   before any request leaves the server.
 
+## Donations, sponsorships and other incoming revenue
+
+Donors have no student account and `payment_submissions.student_id` is
+`not null`, so gifts are recorded in their own table rather than forcing a
+nullable student id into the fee workflow (that would have meant branching
+`review_payment` and risking the student path).
+
+- `donation_campaigns` — public appeals (`slug`, `title`, `purpose`, goal).
+  Four are seeded; `fees.manage` can edit them.
+- `donations` — one row per gift: donor name/email/phone (or anonymous),
+  campaign, purpose, `revenue_stream`, amount, currency, provider, unique
+  `external_reference`, provider status/reference, `checkout_url`, review state
+  and receipt number.
+- `review_donation(id, decision, note)` — finance confirms or rejects. Confirm
+  issues `AOH-DON-YYYY-NNNNNN` and emails the receipt to the donor address.
+  Nothing is disbursed and no fee-ledger row is created.
+- Revenue streams: `donation`, `sponsorship` (student sponsorship), and
+  `other_revenue` (approved service and programme fees). Student fees carry
+  `student_fee` (academic charges) or `other_revenue` on `payment_submissions`.
+- `incoming_revenue` — a `security_invoker` view unioning student fees and
+  gifts for reporting, so row-level security still applies per caller.
+
+The `winaggregator-webhook` matches a verified callback to a student submission
+first, then to a donation by `external_reference`/`provider_reference_id`, and
+records the match in `payment_webhook_events.donation_id`. Verification of the
+signature is unchanged, and finance is notified through the same existing
+`notifications` pulse that fans out to Knock, push and email.
+
+### Fee categories
+
+Students can pay Admission, Application, Registration, Tuition, Examination,
+Learning materials, Certificate, Graduation and Other academic charge. Service
+fee, Programme participation and Other authorised revenue are the approved
+non-academic charges, recorded under `other_revenue`. The donations function
+accepts the donation, sponsorship and other-revenue purposes only, and rejects
+anything else so reporting cannot drift.
+
+## Reconciliation
+
+`action: "reconcile"` (finance only, `payments.confirm`) calls the documented
+`GET /api/v1/transactions?company_name&secret_string&limit` and compares the
+provider's references with local `payment_submissions` and `donations` rows. It
+returns how many matched, which provider references have no local record, and
+which recent local rows the provider statement did not return. It reports only;
+it never writes off or confirms a payment. The finance **Reports** tab shows the
+same picture internally, including confirmed entries the provider has not
+verified, and exports CSV.
+
 ## Idempotency and record keeping
 
 The portal mints one `AOH-<uuid>` per attempt and sends it as `externalID`
@@ -121,6 +177,13 @@ provider reference, provider status, checked-at, error and the checkout URL.
 | `WINAGGREGATOR_ORANGE_COMPANY_NAME` | Orange | optional, defaults to the MTN company name |
 | `WINAGGREGATOR_STRIPE_BASE` | Stripe | **Missing** — provider-confirmed base URL |
 | `STRIPE_SECRET_KEY` | Stripe | **Missing** — the school's own Stripe key, for verification only |
+| `DONATION_ALLOWED_ORIGINS` | Donations | optional, comma-separated origins allowed to call the giving function (defaults to the two africaofhopelr.org hosts) |
+
+Deploy `winaggregator-donations` with `verify_jwt` **off** (donors are anonymous)
+and keep `winaggregator-payments` **on**. No new credential is needed for
+donations beyond the three rails above; the giving page reuses the same
+`WINLIB_API_KEY` / MTN merchant credentials because it calls the same provider
+endpoints.
 
 ## Verification requirements still outstanding
 

@@ -25,6 +25,26 @@ export const PROVIDER_CURRENCIES: Record<PaymentProvider, ReadonlyArray<PaymentC
 export const defaultCurrencyFor = (provider: PaymentProvider): PaymentCurrency =>
   PROVIDER_CURRENCIES[provider][0];
 
+/** Academic charges collected from students. */
+export const STUDENT_FEE_CATEGORIES = [
+  "Admission",
+  "Application",
+  "Registration",
+  "Tuition",
+  "Examination",
+  "Learning materials",
+  "Certificate",
+  "Graduation",
+  "Other academic charge",
+] as const;
+
+/** Approved institutional revenue that is not a student academic charge. */
+export const OTHER_REVENUE_CATEGORIES = [
+  "Service fee",
+  "Programme participation",
+  "Other authorised revenue",
+] as const;
+
 export type PaymentCurrency = "USD" | "LRD";
 export type PaymentSubmissionStatus = "pending" | "confirmed" | "rejected";
 export type PaymentReviewDecision = "confirm" | "reject";

@@ -7,6 +7,7 @@ import {
 import { useApp } from "@/aoh/context/AppContext";
 import {
   defaultCurrencyFor, isMobileMoneyProvider, paymentsApi, PAYMENT_PROVIDER_LABELS, PROVIDER_CURRENCIES,
+  STUDENT_FEE_CATEGORIES,
   type OnlinePayment, type PaymentChannel, type PaymentProvider, type PaymentSubmission,
 } from "@/aoh/lib/payments";
 import { Button } from "@/aoh/components/ui/button";
@@ -22,7 +23,7 @@ import { money } from "./paymentFormat";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 import { CurrencyConvertButton } from '../CurrencyConverter';
 
-const CATEGORIES = ["Tuition", "Registration", "Exam", "Certificate"];
+const CATEGORIES: readonly string[] = STUDENT_FEE_CATEGORIES;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
