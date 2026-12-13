@@ -116,7 +116,15 @@ function explainSettingsError(message: string): string {
  * the database's ID default. Reports a miss instead of pretending success.
  */
 export async function persistSettingsPatch(patch: Record<string, unknown>): Promise<string | null> {
-  const existing = await supabase.from("system_settings").select("id").limit(1).maybeSingle();
+  // The table can hold more than one row (older deployments inserted a row per
+  // save). Always read and write the newest row, so the CMS saves the row the
+  // public site reads instead of an arbitrary one.
+  const existing = await supabase
+    .from("system_settings")
+    .select("id")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   if (existing.error) return explainSettingsError(existing.error.message);
 
   const writeExisting = async (rowId: unknown) => {
@@ -140,7 +148,12 @@ export async function persistSettingsPatch(patch: Record<string, unknown>): Prom
     return inserted.data?.length ? null : "Settings were not saved. No settings row was returned.";
   }
   if (/duplicate key|unique/i.test(inserted.error.message)) {
-    const retry = await supabase.from("system_settings").select("id").limit(1).maybeSingle();
+    const retry = await supabase
+      .from("system_settings")
+      .select("id")
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     if (retry.data && retry.data.id !== undefined && retry.data.id !== null) {
       return writeExisting(retry.data.id);
     }
@@ -415,7 +428,8 @@ export async function fetchState(previous: AppState): Promise<FetchResult> {
     supabase.from("fee_transactions").select("*").order("transaction_date", { ascending: false }).limit(1000),
     supabase.from("certificates").select("*").limit(2000),
     supabase.from("announcements").select("*").order("published_date", { ascending: false }).limit(200),
-    supabase.from("system_settings").select("*").limit(1).maybeSingle(),
+    // Newest row wins when the table holds duplicate settings rows.
+    supabase.from("system_settings").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("permissions").select("*"),
     supabase.from("role_permissions").select("*"),
   ]);
