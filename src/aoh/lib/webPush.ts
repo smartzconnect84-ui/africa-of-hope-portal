@@ -35,6 +35,30 @@ export function webPushSupported(): boolean {
   );
 }
 
+/* The browser can replace a push subscription on its own (iOS and Android do
+ * this after a long idle period). /sw.js catches that and tells any open page;
+ * store the new endpoint so live alerts keep arriving on this device. */
+if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const data = event.data as
+      | { type?: string; subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } }
+      | undefined;
+    if (data?.type !== "PUSH_SUBSCRIPTION_CHANGED") return;
+    const endpoint = data.subscription?.endpoint;
+    const p256dh = data.subscription?.keys?.p256dh;
+    const auth = data.subscription?.keys?.auth;
+    if (!endpoint || !p256dh || !auth) return;
+    void supabase
+      .rpc("register_push_subscription", {
+        p_endpoint: endpoint,
+        p_p256dh: p256dh,
+        p_auth: auth,
+        p_user_agent: navigator.userAgent.slice(0, 500),
+      })
+      .then(() => undefined, () => undefined);
+  });
+}
+
 function keyBytes(base64: string): Uint8Array {
   const text = atob((base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(text, (c) => c.charCodeAt(0));

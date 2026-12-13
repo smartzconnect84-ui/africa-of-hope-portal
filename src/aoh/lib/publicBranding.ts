@@ -67,15 +67,21 @@ export function applyPublicBranding(w: WebsiteSettings) {
     channel.port1.onmessage = event => {
       clearTimeout(timer); timers.delete(timer); channel.port1.close(); ports.delete(channel.port1);
       if (event.data?.ok && !cancelled) {
-        const element = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-        if (element) {
-          // Change only when branding changes; the manifest keeps a stable app ID.
-          const identity = JSON.stringify(manifest);
-          let revision = 0;
-          for (let i = 0; i < identity.length; i++) revision = (Math.imul(31, revision) + identity.charCodeAt(i)) | 0;
-          const href = `/manifest.webmanifest?cms=${revision >>> 0}`;
-          if (element.getAttribute('href') !== href) element.href = href;
+        // A document with no manifest link is not installable at all, so create
+        // the link instead of silently doing nothing.
+        const found = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+        const element = found ?? document.createElement('link');
+        if (!found) {
+          element.rel = 'manifest';
+          element.href = '/manifest.webmanifest';
+          document.head.appendChild(element);
         }
+        // Change only when branding changes; the manifest keeps a stable app ID.
+        const identity = JSON.stringify(manifest);
+        let revision = 0;
+        for (let i = 0; i < identity.length; i++) revision = (Math.imul(31, revision) + identity.charCodeAt(i)) | 0;
+        const href = `/manifest.webmanifest?cms=${revision >>> 0}`;
+        if (element.getAttribute('href') !== href) element.href = href;
       }
     };
     try { controller.postMessage({ type: 'PUBLIC_MANIFEST', manifest }, [channel.port2]); } catch { /* Static manifest remains usable. */ }

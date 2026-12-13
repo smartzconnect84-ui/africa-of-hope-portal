@@ -18,7 +18,7 @@
  * never touched by this worker, so private student and admin data can never be
  * served from a cache.
  */
-const VERSION = "v9-cms-brand";
+const VERSION = "v10-push-banners";
 const BRAND_CACHE = 'aoh-public-brand-v1';
 const SHELL_CACHE = `aoh-shell-${VERSION}`;
 const ASSET_CACHE = `aoh-assets-${VERSION}`;
@@ -127,22 +127,63 @@ self.addEventListener("push", (event) => {
   } catch {
     payload = { body: event.data ? event.data.text() : "" };
   }
-  const title = payload.title || "AFRICA OF HOPE reminder";
-  const options = {
-    body: payload.body || "You have an upcoming deadline in the student portal.",
-    icon: BRAND_ICON,
-    badge: BRAND_ICON,
-    tag: payload.tag || "aoh-reminder",
-    data: { url: payload.url || "/" },
+  // Also accept the nested shapes other senders use (Knock, OneSignal, FCM),
+  // so a message never shows up with the generic fallback text.
+  const inner = payload.notification && typeof payload.notification === "object" ? payload.notification : payload;
+  const title = String(inner.title || inner.heading || "AFRICA OF HOPE").slice(0, 120);
+  const body = String(
+    inner.body || inner.message || inner.content || "You have a new message in the student portal.",
+  ).slice(0, 500);
+  const url = String(inner.url || inner.click_action || "/");
+  // A fresh tag per message: a repeated tag replaces the old notification in
+  // place, and Android then shows no heads-up banner for the new one.
+  const tag = String(inner.tag || inner.notificationId || payload.tag || ("aoh-" + Date.now()));
+  const base = {
+    body,
+    tag,
+    // The owner asked for a banner that pops up, on screen or off, like the
+    // OneSignal alerts did. These four options are what make Android and
+    // desktop Chrome raise and keep an alert instead of a quiet shade entry.
+    renotify: true,
+    requireInteraction: true,
+    silent: false,
+    vibrate: [180, 80, 180],
+    timestamp: Date.now(),
+    data: { url, notificationId: inner.notificationId || payload.notificationId || null },
   };
   event.waitUntil((async () => {
+    let icon = BRAND_ICON;
     try {
       const cached = await (await caches.open(BRAND_CACHE)).match('/manifest.webmanifest');
       const identity = cached && await cached.json();
-      if (identity?.icons?.[0]?.src) options.icon = identity.icons[0].src;
+      if (identity?.icons?.[0]?.src) icon = identity.icons[0].src;
     } catch { /* Static icon remains usable offline. */ }
-    await self.registration.showNotification(title, options);
+    try {
+      await self.registration.showNotification(title, { ...base, icon, badge: BRAND_ICON });
+    } catch {
+      // Chrome rejects the whole call when an icon cannot be fetched, which
+      // showed nothing at all. Retry without icons instead.
+      await self.registration.showNotification(title, base);
+    }
   })());
+});
+
+/** Mobile OSes rotate or drop a push subscription; take it again at once. */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const subscribe = async () => {
+    const old = event.oldSubscription;
+    if (!old?.options?.applicationServerKey) return;
+    const fresh = await self.registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: old.options.applicationServerKey,
+    });
+    // Let any open page store the new endpoint for this member.
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clients) {
+      client.postMessage({ type: "PUSH_SUBSCRIPTION_CHANGED", subscription: fresh.toJSON() });
+    }
+  };
+  event.waitUntil(subscribe().catch(() => undefined));
 });
 
 /** Tapping a reminder focuses the open app, or opens the reminder's page. */

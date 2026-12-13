@@ -119,7 +119,9 @@ async function deliver(server: webpush.ApplicationServer, row: any) {
         endpoint: s.endpoint,
         keys: { p256dh: s.p256dh, auth: s.auth },
       });
-      await subscriber.pushTextMessage(payload, { ttl: 86400 });
+      // High urgency wakes a sleeping phone (screen off) instead of waiting for
+      // the next doze window, which is why alerts could arrive late or not at all.
+      await subscriber.pushTextMessage(payload, { ttl: 86400, urgency: webpush.Urgency.High });
       ok++;
     } catch (e: any) {
       const code = statusOf(e);

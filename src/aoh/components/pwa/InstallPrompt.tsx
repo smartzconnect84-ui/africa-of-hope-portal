@@ -23,6 +23,7 @@ export default function InstallPrompt() {
   const appName = pwa.shortName || pwa.name || DEFAULT_PWA.shortName;
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
 
   if (installed || dismissed || done) return null;
   const showIos = isIos && !installed;
@@ -30,10 +31,24 @@ export default function InstallPrompt() {
 
   const onInstall = async () => {
     setBusy(true);
-    const outcome = await install();
-    setBusy(false);
-    if (outcome === "accepted") setDone(true);
-    else dismiss();
+    setError("");
+    try {
+      const outcome = await install();
+      if (outcome === "accepted") setDone(true);
+      else if (outcome === "unavailable") {
+        // The browser refused its own dialog (it can expire). Say so instead of
+        // leaving the button on "Installing…" forever.
+        setError(
+          "Your browser did not open the install window. Open the browser menu and choose “Install app” or “Add to Home screen”.",
+        );
+      } else {
+        dismiss();
+      }
+    } catch {
+      setError("Install did not start. Reload the page and try again, or use the browser menu → “Install app”.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -73,6 +88,12 @@ export default function InstallPrompt() {
                 <li>2. Choose “Add to Home Screen”</li>
                 <li>3. Tap “Add” — the icon appears on your home screen</li>
               </ol>
+            )}
+
+            {error && (
+              <p role="alert" className="mt-2 text-xs leading-5 text-amber-200">
+                {error}
+              </p>
             )}
 
             <div className="mt-3 flex flex-wrap items-center gap-2">

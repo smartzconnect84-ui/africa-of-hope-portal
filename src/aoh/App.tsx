@@ -29,6 +29,8 @@ import KnockProviderShell from "./components/notifications/KnockProviderShell";
 // low-end Android pays only for the requested site (public or portal).
 const HopeAssistant = lazy(() => import("./components/assistant/HopeAssistant"));
 const UpdatePrompt = lazy(() => import("./components/pwa/UpdatePrompt"));
+// One install card for the whole app: the public site and the signed-in portal.
+import InstallPrompt from "./components/pwa/InstallPrompt";
 const CurrencyConverter = lazy(() => import("./components/CurrencyConverter"));
 import { Button } from "@/aoh/components/ui/button";
 import { applyPublicBranding } from './lib/publicBranding';
@@ -279,6 +281,7 @@ function Shell() {
         <HopeAssistant />
       </Suspense>
       <OfflineBanner />
+      <InstallPrompt />
       <Suspense fallback={null}>
         <UpdatePrompt />
       </Suspense>

@@ -31,7 +31,6 @@ import CookiesPage from "./public/CookiesPage";
 import AboutPage from "./public/AboutPage";
 import TeamPage, { TeamProfiles } from "./public/TeamPage";
 import CookieConsent from "./public/CookieConsent";
-import InstallPrompt from "./pwa/InstallPrompt";
 import BlogListPage from "./public/BlogListPage";
 const BlogPostPage = lazy(() => import("./public/BlogPostPage"));
 const VerifyPage = lazy(() => import("./public/VerifyPage"));
@@ -817,7 +816,6 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
         onExplore={() => { navigate("/programmes"); }}
         onApply={openApply}
       />
-      <InstallPrompt />
       <CookieConsent />
 
     </div>

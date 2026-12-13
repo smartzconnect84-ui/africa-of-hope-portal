@@ -8,6 +8,36 @@ type BIPEvent = Event & {
 const INSTALLED_KEY = "aoh-pwa-installed";
 const DISMISSED_KEY = "aoh-pwa-dismissed-at";
 
+/* ------------------------------------------------- install event capture
+ *
+ * `beforeinstallprompt` fires ONCE, often before React has mounted the install
+ * card, and an event that nobody calls preventDefault() on is lost for the rest
+ * of the visit. So the listener is attached here, when this module first loads
+ * (entry.tsx imports it before render), and the card reads the saved event.
+ */
+const bip = { event: null as BIPEvent | null };
+const bipListeners = new Set<(event: BIPEvent | null) => void>();
+
+function publishBip(event: BIPEvent | null) {
+  bip.event = event;
+  bipListeners.forEach((listener) => listener(event));
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    publishBip(e as BIPEvent);
+  });
+  window.addEventListener("appinstalled", () => {
+    try {
+      localStorage.setItem(INSTALLED_KEY, "1");
+    } catch {
+      /* private mode */
+    }
+    publishBip(null);
+  });
+}
+
 export function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
   return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
@@ -25,7 +55,7 @@ export function isStandalone(): boolean {
 /* ------------------------------------------------------------------ install */
 
 export function usePwaInstall() {
-  const [deferred, setDeferred] = useState<BIPEvent | null>(null);
+  const [deferred, setDeferred] = useState<BIPEvent | null>(() => bip.event);
   const [installed, setInstalled] = useState(() => {
     try {
       return localStorage.getItem(INSTALLED_KEY) === "1" || isStandalone();
@@ -42,10 +72,7 @@ export function usePwaInstall() {
   });
 
   useEffect(() => {
-    const onBip = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BIPEvent);
-    };
+    const onBip = (event: BIPEvent | null) => setDeferred(event);
     const onInstalled = () => {
       setInstalled(true);
       setDeferred(null);
@@ -55,29 +82,40 @@ export function usePwaInstall() {
         /* private mode */
       }
     };
-    window.addEventListener("beforeinstallprompt", onBip);
+    bipListeners.add(onBip);
+    setDeferred(bip.event);
     window.addEventListener("appinstalled", onInstalled);
     if (isStandalone()) onInstalled();
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBip);
+      bipListeners.delete(onBip);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
   const install = useCallback(async (): Promise<"accepted" | "dismissed" | "unavailable"> => {
-    if (!deferred) return "unavailable";
-    await deferred.prompt();
-    const choice = await deferred.userChoice;
-    if (choice.outcome === "accepted") {
-      setInstalled(true);
-      try {
-        localStorage.setItem(INSTALLED_KEY, "1");
-      } catch {
-        /* ignore */
+    const event = deferred ?? bip.event;
+    if (!event) return "unavailable";
+    try {
+      // Chrome rejects prompt() when the saved event is stale (already used or
+      // already answered). That used to leave the button on "Installing…"
+      // forever, because the caller never got an answer back.
+      await event.prompt();
+      const choice = await event.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        try {
+          localStorage.setItem(INSTALLED_KEY, "1");
+        } catch {
+          /* ignore */
+        }
       }
+      return choice.outcome;
+    } catch {
+      return "unavailable";
+    } finally {
+      publishBip(null);
+      setDeferred(null);
     }
-    setDeferred(null);
-    return choice.outcome;
   }, [deferred]);
 
   const dismiss = useCallback(() => {
@@ -174,12 +212,26 @@ export async function checkForAppUpdate() {
   }
 }
 
-const ACTIVATION_TIMEOUT_MS = 12000;
+const ACTIVATION_TIMEOUT_MS = 8000;
+/** A click must never leave the button on "Updating…" with no way out. */
+const BUSY_STALE_MS = 20000;
+let busySince = 0;
 
 /** Only reload after activation and only following an explicit click in this tab. */
 export async function applyServiceWorkerUpdate() {
-  if (updateState.busy) return;
+  // Ignore a double click, but never a stuck flag from an earlier attempt.
+  if (updateState.busy && Date.now() - busySince < BUSY_STALE_MS) return;
+  busySince = Date.now();
   publishUpdate({ busy: true, error: "", notice: "Installing the update…" });
+  // Last-resort release in case the browser silently drops the message.
+  window.setTimeout(() => {
+    if (!reloaded && updateState.busy && Date.now() - busySince >= BUSY_STALE_MS) {
+      publishUpdate({
+        busy: false,
+        error: "The update did not finish. Close every tab of this app, open it again, then check for updates.",
+      });
+    }
+  }, BUSY_STALE_MS + 500);
   try {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) {
       throw new Error("App updates require HTTPS and a browser with service worker support.");
@@ -258,7 +310,9 @@ export function registerServiceWorker() {
       const check = () => { if (navigator.onLine) void registration.update().catch(() => undefined); };
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
       window.addEventListener("online", check);
-      window.setInterval(() => { if (document.visibilityState === "visible") check(); }, 60 * 60 * 1000);
+      window.addEventListener("focus", check);
+      // An hour was too slow to notice a new build on a phone that is left open.
+      window.setInterval(() => { if (document.visibilityState === "visible") check(); }, 10 * 60 * 1000);
       check();
     } catch (error) {
       publishUpdate({ error: error instanceof Error ? error.message : "App worker registration failed." });

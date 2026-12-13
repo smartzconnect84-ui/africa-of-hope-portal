@@ -87,12 +87,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:title", content: site.title },
       { name: "twitter:description", content: site.description },
       { name: "twitter:image", content: OG_IMAGE },
+      // Install + standalone display hints for the PWA (Android and iOS).
+      { name: "theme-color", content: "#16803C" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       ...(googleVerification ? [{ name: "google-site-verification", content: googleVerification }] : []),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      // The web app manifest MUST be linked in the document itself. Without
+      // this link Chrome never treats the page as installable, so the
+      // "Install app" prompt (beforeinstallprompt) never fires.
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       // Brand fonts (Google Fonts css2). Change the families here AND the
