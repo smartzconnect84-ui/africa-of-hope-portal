@@ -536,7 +536,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: "100%", opacity: 0 }}
               transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-              className="aoh-drawer absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 top-[max(0.75rem,env(safe-area-inset-top))] flex w-[min(20rem,88vw)] flex-col gap-2 overflow-hidden rounded-[16px] border border-white/10 border-l-[3px] border-l-[#D4AF37] bg-black p-[24px]! text-white shadow-2xl"
+              className="aoh-drawer absolute inset-y-0 right-0 flex w-[min(20rem,88vw)] flex-col gap-2 overflow-hidden rounded-l-[16px] border border-white/10 border-l-[3px] border-l-[#D4AF37] bg-black p-[24px]! text-white shadow-2xl"
             >
               <div className="flex items-center justify-between">
                 <BrandLockup logoUrl={w.logos?.header || w.logoUrl} academyName={displayName} size="sm" tone="dark" showTagline={false} nameClassName="hidden sm:block" />
@@ -562,7 +562,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
                   </a>
                 ))}
               </nav>
-              <div className="mt-1 border-t border-white/10 pt-2">
+              <div className="mt-1 shrink-0 border-t border-white/10 pt-2">
                 <button type="button" onClick={() => { setMenu(false); openLogin(); }} className="inline-flex h-11 min-h-[2.75rem] w-full items-center justify-center rounded-xl bg-amber-400 text-[1.05rem] font-semibold leading-6 text-emerald-950 transition hover:bg-amber-300">
                   {t("School Portal")}
                 </button>

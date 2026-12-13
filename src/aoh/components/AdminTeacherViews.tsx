@@ -25,6 +25,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/aoh/components/ui/select";
 import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "./Navigation";
+import { usePermissions } from "@/aoh/hooks/usePermission";
 import { cn } from "@/aoh/lib/utils";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import {
@@ -68,6 +69,12 @@ function statusBadge(status: string) {
 
 export function AdminDashboard() {
   const { state, approveApplicant, rejectApplicant } = useApp();
+  const { can } = usePermissions();
+  // Audit fix: this dashboard is the landing page for several roles (including
+  // Intern). Money figures and the applicant approval queue only render when
+  // the signed-in role actually holds the matching permission.
+  const canSeeFinance = can("fees.view") || can("fees.manage");
+  const canReviewApplicants = can("students.manage");
   const students = state.users.filter((u) => u.role === "Student");
   const active = students.filter((u) => u.status === "Active");
   const pending = students.filter((u) => u.status === "Pending Approval");
@@ -104,12 +111,14 @@ export function AdminDashboard() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={Users} label="Active students" value={active.length} hint={`${students.length} total on register`} />
         <StatCard icon={Boxes} label="Active cohorts" value={state.cohorts.length} tone="slate" hint={`${state.programs.length} programs in catalogue`} />
-        <StatCard icon={Banknote} label="Fees collected" value={formatCurrency(collected)} tone="emerald" hint={`${formatCurrency(outstanding)} outstanding`} />
+        {canSeeFinance && (
+          <StatCard icon={Banknote} label="Fees collected" value={formatCurrency(collected)} tone="emerald" hint={`${formatCurrency(outstanding)} outstanding`} />
+        )}
         <StatCard icon={Award} label="Certificates issued" value={state.certificates.filter((c) => c.status === "Valid").length} tone="amber" hint={`${pending.length} applications awaiting review`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Reveal className={cn(panelClass, "p-5 lg:col-span-2")}>
+        <Reveal className={cn(panelClass, "p-5", canSeeFinance ? "lg:col-span-2" : "lg:col-span-3")}>
           <SectionHeader title="Enrollment by program" subtitle="Active students per certification track" />
           <div className="mt-4 h-60">
             <ResponsiveContainer width="100%" height="100%">
@@ -123,6 +132,7 @@ export function AdminDashboard() {
           </div>
         </Reveal>
 
+        {canSeeFinance && (
         <Reveal delay={0.05} className={cn(panelClass, "p-5")}>
           <SectionHeader title="Revenue mix" subtitle="Fee income by category" />
           <div className="mt-4 h-44">
@@ -149,9 +159,11 @@ export function AdminDashboard() {
             ))}
           </ul>
         </Reveal>
+        )}
       </div>
 
-      <Reveal delay={0.1} className={cn(panelClass, "p-5")}>
+      {canReviewApplicants && (
+        <Reveal delay={0.1} className={cn(panelClass, "p-5")}>
         <SectionHeader
           title="Registration approval queue"
           subtitle="Public applications awaiting registrar review"
@@ -187,6 +199,7 @@ export function AdminDashboard() {
           )}
         </div>
       </Reveal>
+      )}
     </div>
   );
 }

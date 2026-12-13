@@ -11,6 +11,7 @@ export type Role =
   | "Research Officer"
   | "Customer Care Officer"
   | "Director of Education"
+  | "Intern"
   | "Student";
 export type AcademicStatus = "Active" | "Suspended" | "Pending Approval";
 export type AttendanceStatus = "Present" | "Absent" | "Late";

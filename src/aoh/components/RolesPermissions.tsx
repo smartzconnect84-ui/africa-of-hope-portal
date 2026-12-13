@@ -1,10 +1,10 @@
 import { STAFF_ROLE_GUIDE } from "@/aoh/data/staffRoles";
 import { displayRole } from "@/aoh/lib/roleDisplay";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { ShieldCheck, RotateCcw, Lock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermissions } from "../hooks/usePermission";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, PERMISSION_GROUPS, ROLES, type PermissionKey } from "../lib/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, type PermissionKey } from "../lib/permissions";
 import type { Role } from "../types";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Button } from "@/aoh/components/ui/button";
@@ -19,10 +19,15 @@ const STAFF_AND_STUDENT_ROLES = ROLES.filter((r) => r !== "Super Admin") as Excl
  * columns are roles. The Super Admin column is always on and locked.
  * Each switch upserts/deletes a single `role_permissions` row via
  * AppContext (optimistic update + rollback + toast handled there).
+ *
+ * On phones the wide matrix does not fit, so the same switches render one
+ * role at a time in a normal vertical list. Nothing is hidden and the whole
+ * list scrolls with the page.
  */
 export default function RolesPermissions() {
   const { state, setRolePermission, resetRolePermissions } = useApp();
   const { isSuperAdmin } = usePermissions();
+  const [mobileRole, setMobileRole] = useState<Exclude<Role, "Super Admin">>("School Admin");
 
   if (!isSuperAdmin) {
     return (
@@ -39,10 +44,15 @@ export default function RolesPermissions() {
 
   const catalogue = state.permissionCatalogue.length > 0 ? state.permissionCatalogue : PERMISSIONS;
 
-  const groups = PERMISSION_GROUPS.map((group) => ({
-    group,
-    items: catalogue.filter((p) => p.group === group).sort((a, b) => a.sort - b.sort),
-  })).filter((g) => g.items.length > 0);
+  // Groups come from the catalogue itself, so a group that only exists in the
+  // database (for example "AI assistant") is still shown and editable here.
+  const groups = Array.from(new Set(catalogue.map((p) => p.group)))
+    .map((group) => {
+      const items = catalogue.filter((p) => p.group === group).sort((a, b) => a.sort - b.sort);
+      return { group, items, first: items[0]?.sort ?? 999 };
+    })
+    .filter((g) => g.items.length > 0)
+    .sort((a, b) => a.first - b.first);
 
   return (
     <div className="space-y-5">
@@ -51,7 +61,62 @@ export default function RolesPermissions() {
         subtitle="Every switch takes effect immediately, enforced in the database as well as here."
       />
 
-      <Reveal className={cn(panelClass, "overflow-hidden")}>
+      {/* Phones: one role per list, all permissions visible from top to bottom. */}
+      <Reveal className={cn(panelClass, "p-4 md:hidden")}>
+        <SectionHeader
+          title="Edit one role"
+          subtitle="Pick a role, then scroll the list and turn permissions on or off."
+        />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {STAFF_AND_STUDENT_ROLES.map((role) => (
+            <button
+              key={role}
+              type="button"
+              onClick={() => setMobileRole(role)}
+              aria-pressed={mobileRole === role}
+              className={cn(
+                "min-h-9 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                mobileRole === role
+                  ? "border-emerald-700 bg-emerald-700 text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-900",
+              )}
+            >
+              {displayRole(role)}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          Editing <span className="font-semibold text-slate-800">{displayRole(mobileRole)}</span>.{" "}
+          {grants(mobileRole).length} permission{grants(mobileRole).length === 1 ? "" : "s"} on.
+        </p>
+        <div className="mt-4 space-y-5">
+          {groups.map((g) => (
+            <div key={g.group}>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">{g.group}</p>
+              <ul className="mt-1 divide-y divide-slate-100">
+                {g.items.map((perm) => (
+                  <li key={perm.key} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800">{perm.label}</p>
+                      <p className="text-[11px] text-slate-500">{perm.description}</p>
+                      <code className="text-[10px] text-slate-400">{perm.key}</code>
+                    </div>
+                    <Switch
+                      checked={grants(mobileRole).includes(perm.key as PermissionKey)}
+                      onCheckedChange={(on) => setRolePermission(mobileRole, perm.key as PermissionKey, on)}
+                      aria-label={`${mobileRole}: ${perm.key}`}
+                      data-component-id={`perm-mobile-${perm.key}-${mobileRole.toLowerCase().replace(/\s+/g, "-")}`}
+                      className="mt-1 shrink-0"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+
+      <Reveal className={cn(panelClass, "hidden overflow-hidden md:block")}>
         <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3 text-xs text-slate-500">
           <ShieldCheck className="h-4 w-4 text-emerald-700" />
           <span>
@@ -141,6 +206,7 @@ export default function RolesPermissions() {
                   <li key={m}>{m}</li>
                 ))}
               </ul>
+              <p className="mt-2 text-[11px] text-slate-500">{g.accountsNote}</p>
             </div>
           ))}
         </div>
