@@ -66,6 +66,80 @@ export interface ListPublishedPostsOptions {
   limit?: number;
 }
 
+/* ------------------------------------------------------- device copy (offline) */
+
+/**
+ * Published posts are cached on the device after each successful read, so the
+ * public blog still shows the last live stories when the database connection
+ * drops. Only posts that were already public are stored (never drafts). A full
+ * list read replaces the whole cache, so unpublishing a post removes it.
+ */
+const CACHE_KEY = "aoh-public-blog-v1";
+const MAX_CACHED_POSTS = 100;
+const MAX_CACHE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+interface CachedBlogEntry {
+  savedAt: string;
+  post: BlogPost;
+}
+
+type BlogCache = Record<string, CachedBlogEntry>;
+
+function postIsPublicNow(post: BlogPost): boolean {
+  if (post.status === "published") return true;
+  return post.status === "scheduled" && !!post.publishedAt && post.publishedAt <= new Date().toISOString();
+}
+
+function readBlogCache(): BlogPost[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") as unknown;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const now = Date.now();
+    return Object.values(raw as BlogCache)
+      .filter((entry): entry is CachedBlogEntry => {
+        const savedAt = entry && typeof entry.savedAt === "string" ? Date.parse(entry.savedAt) : NaN;
+        return !!entry?.post && typeof entry.post.slug === "string" && Number.isFinite(savedAt) && now - savedAt <= MAX_CACHE_AGE_MS;
+      })
+      .map((entry) => entry.post)
+      .filter(postIsPublicNow)
+      .sort((a, b) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt));
+  } catch {
+    return [];
+  }
+}
+
+function writeBlogCache(posts: BlogPost[], replaceAll: boolean): void {
+  try {
+    const previous = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") as unknown;
+    const next: BlogCache = replaceAll || !previous || typeof previous !== "object" || Array.isArray(previous)
+      ? {}
+      : { ...(previous as BlogCache) };
+    const savedAt = new Date().toISOString();
+    for (const post of posts) {
+      if (!post?.slug || !postIsPublicNow(post)) continue;
+      next[post.slug] = { savedAt, post };
+    }
+    const pruned = Object.entries(next)
+      .sort(([, a], [, b]) => (b.post.publishedAt ?? b.post.createdAt).localeCompare(a.post.publishedAt ?? a.post.createdAt))
+      .slice(0, MAX_CACHED_POSTS);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(pruned)));
+  } catch {
+    /* Storage full or blocked: live reads still work. */
+  }
+}
+
+/** Last live copy of the public blog, newest first. */
+export function cachedPublishedPosts(limit?: number): BlogPost[] {
+  const posts = readBlogCache();
+  return limit ? posts.slice(0, limit) : posts;
+}
+
+/** Last live copy of one public post, or null when it is not cached. */
+export function cachedPublishedPost(slug: string): BlogPost | null {
+  if (!slug) return null;
+  return readBlogCache().find((post) => post.slug === slug) ?? null;
+}
+
 /**
  * Public, published-only reads. RLS already restricts visibility for
  * anonymous visitors, but we also filter explicitly here so a signed-in
@@ -101,11 +175,13 @@ export async function listPublishedPosts(options: ListPublishedPostsOptions = {}
     if (schedRes.error) throw new Error(schedRes.error.message);
     const merged = [...(pubRes.data ?? []), ...(schedRes.data ?? [])].map(mapBlogRow);
     merged.sort((a, b) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt));
+    // A full read replaces the device copy so deleted or unpublished posts drop out.
+    writeBlogCache(merged, !limit);
     return limit ? merged.slice(0, limit) : merged;
   } catch {
     // Network errors (or the table not existing yet in an environment
     // where the migration hasn't run) should never break the public site.
-    return [];
+    return cachedPublishedPosts(limit);
   }
 }
 
@@ -125,9 +201,11 @@ export async function getPublishedPost(slug: string): Promise<BlogPost | null> {
     // Null `published_at` on a published post is treated as already live
     // (legacy rows); a scheduled post only shows once its time is due.
     if (post.status === "scheduled" && post.publishedAt && post.publishedAt > new Date().toISOString()) return null;
+    writeBlogCache([post], false);
     return post;
   } catch {
-    return null;
+    // Connection lost: serve the last live copy of this post if the device has it.
+    return cachedPublishedPost(slug);
   }
 }
 

@@ -55,6 +55,7 @@ import HomeSectionFrame from './public/HomeSectionFrame';
 import { DEFAULT_PRESENTATION } from '@/aoh/data/publicPresentation';
 import { useLocale } from "@/aoh/lib/locale";
 import { isPublicPageEnabled } from "@/aoh/lib/publicPages";
+import { cachedPublicContentAt } from "@/aoh/lib/publicContentCache";
 import { format } from "date-fns";
 import { applyPublicSeo } from "@/aoh/lib/publicSeo";
 import { useDevice } from "@/aoh/hooks/useDevice";
@@ -174,8 +175,21 @@ function HomeAnchorScroll({ anchor, reduceMotion }: { anchor: string | null; red
 }
 
 export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: (tab?: AuthTab) => void }) {
-  const { state } = useApp();
+  const { state, live, loading } = useApp();
   const { t } = useLocale();
+  // The site reads its copy from the live database. If that read fails, the last
+  // saved copy is shown; say so instead of passing it off as current.
+  const [cachedAt, setCachedAt] = useState<string | null>(() => cachedPublicContentAt());
+  // A normal live read finishes in about a second. Wait a few seconds before
+  // saying the copy is old, so the notice never flashes on a healthy load.
+  const [graceElapsed, setGraceElapsed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGraceElapsed(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    setCachedAt(cachedPublicContentAt());
+  }, [live, loading]);
   const { settings, websiteSettings: w } = state;
   const publicPrograms = useMemo(() => state.programs.filter(p => p.published !== false), [state.programs]);
   const saved = w.navLinks.length > 0 ? w.navLinks : NAV_LINKS.map(([href, label]) => ({ id: href, href, label }));
@@ -496,6 +510,12 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           </div>
         </div>
       </motion.header>
+
+      {!live && graceElapsed && cachedAt && (
+        <div role="status" aria-live="polite" className="bg-amber-100 px-4 py-1.5 text-center text-[11px] font-medium leading-5 text-amber-950">
+          Live updates are paused. This page shows the last saved copy of the site and reconnects on its own.
+        </div>
+      )}
 
       <AnimatePresence>
         {menu && (

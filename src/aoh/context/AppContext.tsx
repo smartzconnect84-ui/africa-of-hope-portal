@@ -32,6 +32,7 @@ import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings, initialS
 import { DEFAULT_ROLE_PERMISSIONS, type PermissionKey } from "../lib/permissions";
 import { certificatesApi } from "../lib/certificates";
 import { academicApi } from "../lib/academics";
+import { applyCachedPublicContent, savePublicContent } from "../lib/publicContentCache";
 
 // v5: the roles & permissions migration tightens RLS considerably, so a
 // previous admin's cached profiles/fees/role grants must never leak into
@@ -191,7 +192,10 @@ function loadCache(): AppState {
   try {
     [CACHE_KEY, "aoh-portal-cache-v5", "aoh-portal-cache-v4", SESSION_KEY].forEach((key) => localStorage.removeItem(key));
   } catch { /* storage may be blocked */ }
-  return initialState;
+  // The published public site (copy, programmes, announcements) is safe to keep
+  // on the device. Start from the last live copy so the public pages show what
+  // the school published even before the live read returns, or if it fails.
+  return applyCachedPublicContent(initialState);
 }
 
 export const formatCurrency = (amount: number, currency = "$") =>
@@ -233,6 +237,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stateRef.current = next;
       setState(next);
       setLive(true);
+      // Keep the device copy in step with the live read; a slice that failed
+      // keeps its previous cached value instead of reverting to code defaults.
+      savePublicContent(next, {
+        settings: !failed.includes("system_settings"),
+        programs: !failed.includes("programs") && !failed.includes("program_modules"),
+        announcements: !failed.includes("announcements"),
+      });
       if (failed.length) {
         // Visitors are expected to lack access to private tables; only log it.
         console.warn(`Some portal data could not be read: ${failed.join(", ")}`);
@@ -304,8 +315,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (identityRef.current !== nextId) {
         identityRef.current = nextId;
         refreshVersion.current += 1;
-        stateRef.current = initialState;
-        setState(initialState);
+        const restored = applyCachedPublicContent(initialState);
+        stateRef.current = restored;
+        setState(restored);
         setLoading(true);
         setLive(false);
       }
@@ -330,13 +342,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const publishWebsiteSettings = async (websiteSettings: WebsiteSettings) => {
       // Save only this column so parallel system/appearance saves are preserved.
       const error = await persistSettingsPatch({ website_settings: websiteSettings });
-      if (!error) setState((s) => ({ ...s, websiteSettings }));
+      if (!error) {
+        setState((s) => ({ ...s, websiteSettings }));
+        // Publish the new copy to this device immediately: the public preview and
+        // the offline copy must never show the previous version after a save.
+        savePublicContent({ ...stateRef.current, websiteSettings }, { programs: false, announcements: false });
+      }
       return error;
     };
 
     const publishThemeSettings = async (themeSettings: PortalThemeSettings) => {
       const error = await persistSettingsPatch({ theme_settings: themeSettings });
-      if (!error) setState((s) => ({ ...s, themeSettings }));
+      if (!error) {
+        setState((s) => ({ ...s, themeSettings }));
+        savePublicContent({ ...stateRef.current, themeSettings }, { programs: false, announcements: false });
+      }
       return error;
     };
 
