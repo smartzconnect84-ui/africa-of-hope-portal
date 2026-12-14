@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle, ChevronDown, LogOut, Menu, Search, X,
-  RefreshCw, Globe, Megaphone, Sparkles, type LucideIcon,
+  RefreshCw, Globe, Sparkles, type LucideIcon,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { isAnnouncementLiveFor } from "@/aoh/lib/announcements";
 import { cn } from "@/aoh/lib/utils";
 import PortalInbox from "./portal/PortalInbox";
 import KnockNotificationBell from "./notifications/KnockNotificationBell";
@@ -16,7 +15,6 @@ import UserAvatar from "./UserAvatar";
 import BrandLockup from "./brand/BrandLockup";
 import { displayRole } from "@/aoh/lib/roleDisplay";
 import { Button } from "@/aoh/components/ui/button";
-import Marquee from "./animata/container/marquee";
 import { useAssistantVisibility } from "../context/AssistantVisibility";
 import { sidebarPalette } from "@/aoh/lib/portalTheme";
 
@@ -250,73 +248,6 @@ function Pop({
   );
 }
 
-function readDismissedIds(): string[] {
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem("dismissed-announcement-ids") ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * G6: a dismissible ticker of currently-visible announcements for all
- * signed-in users (every role), shown above the portal content on every view except the
- * Bulletin Board itself (which already lists them in full). The Marquee
- * provides a decorative, non-interactive scroll of the same text that's
- * already announced via the sr-only live region; a separate "View bulletin
- * board" link is the one focusable, keyboard-reachable way to act on it.
- * Reuses the visibility rules from the public site announcement banner
- * (audience/status/schedule window), scoped here to the signed-in user's
- * own audience instead of "public".
- */
-function PortalAnnouncementTicker({ onOpenBoard }: { onOpenBoard: () => void }) {
-  const { state, currentUser } = useApp();
-  const prefersReducedMotion = useReducedMotion();
-  const [dismissedIds, setDismissedIds] = useState<string[]>(readDismissedIds);
-
-  const items = useMemo(() => {
-    const now = Date.now();
-    return state.announcements.filter((item) => {
-      if (!isAnnouncementLiveFor(item, currentUser?.role ?? "Student", now)) return false;
-      return !dismissedIds.includes(item.id) && (item.title.trim() || item.body.trim());
-    });
-  }, [state.announcements, currentUser, dismissedIds]);
-
-  const dismiss = () => {
-    const next = [...dismissedIds, ...items.map((item) => item.id)];
-    setDismissedIds(next);
-    try { sessionStorage.setItem("dismissed-announcement-ids", JSON.stringify(next)); }
-    catch { /* sessionStorage may be unavailable (private mode, quota) */ }
-  };
-
-  if (items.length === 0) return null;
-  const text = items.map((item) => `${item.title}${item.body ? ` — ${item.body}` : ""}`);
-  return (
-    <div className="mb-3 flex items-center gap-2 overflow-hidden rounded-xl border border-amber-200 bg-amber-50 px-3 py-2" role="region" aria-label="Announcements">
-      <Megaphone className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-      <div className="sr-only" aria-live="polite">{text.join(". ")}</div>
-      {prefersReducedMotion ? (
-        <p className="min-w-0 flex-1 truncate text-xs font-medium text-amber-900" aria-hidden="true">{text.join("   ·   ")}</p>
-      ) : (
-        <Marquee repeat={2} pauseOnHover applyMask={false} className="min-w-0 flex-1 overflow-hidden p-0 text-xs font-medium text-amber-900 [--duration:28s] [--gap:3rem]" aria-hidden="true">
-          {items.map((item) => (
-            <span key={item.id} tabIndex={-1} className="whitespace-nowrap">
-              {item.title}{item.body ? ` — ${item.body}` : ""}
-            </span>
-          ))}
-        </Marquee>
-      )}
-      <button type="button" onClick={onOpenBoard} className="shrink-0 whitespace-nowrap text-xs font-semibold text-amber-900 underline-offset-2 hover:underline">
-        View bulletin board
-      </button>
-      <button type="button" onClick={dismiss} aria-label="Dismiss announcements" className="shrink-0 rounded-full p-1 text-amber-700 hover:bg-amber-100">
-        <X className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
-}
-
 export default function Navigation({
   view,
   onNavigate,
@@ -410,23 +341,19 @@ export default function Navigation({
     };
   }, [drawer]);
 
-  // Measures the real header + marketing-banner height so the sticky
-  // sidebar's offset/height stays in sync with it (instead of assuming a
-  // fixed 4rem header that falls out of sync whenever the banner shows).
+  // Measures the real header height so the sticky sidebar's offset/height
+  // stays in sync with it (instead of assuming a fixed 4rem header).
+  // The public site's scrolling announcement bar is not repeated in the portal.
   const headerRef = useRef<HTMLElement>(null);
-  const bannerRef = useRef<HTMLDivElement>(null);
   const [topOffset, setTopOffset] = useState(64);
-  const bannerVisible = state.settings.sitePublished && Boolean(state.settings.marketingBanner);
 
   useEffect(() => {
-    const recompute = () =>
-      setTopOffset((headerRef.current?.offsetHeight ?? 64) + (bannerRef.current?.offsetHeight ?? 0));
+    const recompute = () => setTopOffset(headerRef.current?.offsetHeight ?? 64);
     recompute();
     const observer = new ResizeObserver(recompute);
     if (headerRef.current) observer.observe(headerRef.current);
-    if (bannerRef.current) observer.observe(bannerRef.current);
     return () => observer.disconnect();
-  }, [bannerVisible]);
+  }, []);
   const { t } = useLocale();
 
   const { setHidden: hideAssistant } = useAssistantVisibility();
@@ -731,18 +658,6 @@ export default function Navigation({
         </div>
       </header>
 
-      {bannerVisible && (
-        <div ref={bannerRef} className="sticky z-20 overflow-hidden border-b border-amber-300/60 bg-amber-50 print:hidden" style={{ top: headerRef.current?.offsetHeight ?? 64 }}>
-          <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 text-xs text-amber-900 sm:px-4">
-            <Megaphone className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-            <span className="sr-only">{state.settings.marketingBanner}</span>
-            <Marquee repeat={2} pauseOnHover applyMask={false} className="min-w-0 flex-1 overflow-hidden p-0 text-xs font-medium text-amber-900 [--duration:30s] [--gap:3rem]" aria-hidden="true">
-              <span className="whitespace-nowrap">{state.settings.marketingBanner}</span>
-            </Marquee>
-          </div>
-        </div>
-      )}
-
       <div className="mx-auto flex max-w-[1600px]">
         <aside
           className="sticky hidden w-72 shrink-0 overflow-hidden border-r border-emerald-100/70 bg-gradient-to-b from-white via-emerald-50/50 to-amber-50/40 shadow-[4px_0_24px_-12px_rgba(6,78,59,0.25)] lg:block print:hidden dark:border-white/10 dark:from-slate-950 dark:via-emerald-950/30 dark:to-slate-950"
@@ -756,9 +671,6 @@ export default function Navigation({
           </div>
         </aside>
         <main className="min-w-0 max-w-full flex-1 overflow-x-clip p-4 sm:p-5 lg:p-6 xl:p-8">
-          {view !== "announcements" && view !== "messages" && (
-            <PortalAnnouncementTicker onOpenBoard={() => go("announcements")} />
-          )}
           {children}
         </main>
       </div>

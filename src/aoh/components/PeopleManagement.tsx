@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermissions } from "../hooks/usePermission";
-import { ROLES, STAFF_ROLES } from "../lib/permissions";
+import { ROLES, STAFF_ROLES, permissionLabelsFor } from "../lib/permissions";
 import type { Role, User } from "../types";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from "@/aoh/components/ui/dropdown-menu";
 import { EmptyState, SectionHeader, panelClass } from "./Navigation";
+import { staffRoleGuideFor } from "../data/staffRoles";
 import DataTools from "./DataTools";
 import { UserProfileDialog } from "./DirectoryMessaging";
 import { openMessengerChat } from "@/aoh/lib/messaging";
@@ -365,6 +366,7 @@ function AddStaffDialog({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const roleOptions = ROLES.filter((r) => r !== "Student" && (isSuperAdmin || r !== "Super Admin"));
+  const roleGuide = staffRoleGuideFor(role);
 
   function reset() {
     setSubmitError(null);
@@ -420,13 +422,16 @@ function AddStaffDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
-      <DialogContent className="max-w-lg" data-component-id="add-staff-close">
+      <DialogContent
+        className="max-h-[calc(100dvh-1.5rem)] max-w-lg overflow-y-auto overscroll-contain"
+        data-component-id="add-staff-close"
+      >
         <DialogHeader>
           <DialogTitle>Add staff member</DialogTitle>
           <DialogDescription>Create a staff account and assign a role. One email = one account (User, Admin or Staff). Email addresses can only be changed at the user's request via the school office.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>Full name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} data-component-id="add-staff-name" />
@@ -437,7 +442,7 @@ function AddStaffDialog({
               <p className="mt-1 text-xs text-slate-500">One email = one account across User, Admin and Staff.</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>Phone</Label>
               <Input value={phone} onChange={(e) => setPhone(e.target.value)} data-component-id="add-staff-phone" />
@@ -449,7 +454,7 @@ function AddStaffDialog({
           </div>
           <div>
             <Label className="mb-2 block">Role</Label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {roleOptions.map((r) => (
                 <button
                   key={r}
@@ -457,7 +462,7 @@ function AddStaffDialog({
                   onClick={() => setRole(r)}
                   data-component-id={`add-staff-role-${slug(r)}`}
                   className={cn(
-                    "rounded-xl border px-3 py-2 text-left text-sm font-medium transition",
+                    "min-h-10 rounded-xl border px-3 py-2 text-left text-sm font-medium transition",
                     role === r ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600 hover:bg-slate-50",
                   )}
                 >
@@ -465,6 +470,17 @@ function AddStaffDialog({
                 </button>
               ))}
             </div>
+            {roleGuide && (
+              <div className="mt-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">{displayRole(role)} can do</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-emerald-900">
+                  {permissionLabelsFor(role).map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[11px] text-amber-900"><span className="font-semibold">Cannot do: </span>{roleGuide.limits}</p>
+              </div>
+            )}
           </div>
           <div>
             <Label>Password (optional)</Label>

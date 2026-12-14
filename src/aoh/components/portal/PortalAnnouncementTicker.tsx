@@ -21,15 +21,12 @@ export default function PortalAnnouncementTicker({ onOpen }: { onOpen: () => voi
 
   const items = useMemo(() => {
     const now = Date.now();
-    const list = state.announcements
+    // Portal bulletins only. The public site's announcement bar has its own
+    // scrolling strip and is not copied into the portal.
+    return state.announcements
       .filter((a) => visibleTo(a, role, now))
       .map((a) => ({ id: a.id, urgent: a.category === "Urgent", text: a.title }));
-    const site = state.websiteSettings;
-    if (site.announcementEnabled && site.announcementText?.trim()) {
-      list.push({ id: "site-banner", urgent: false, text: site.announcementText.trim() });
-    }
-    return list;
-  }, [state.announcements, state.websiteSettings, role]);
+  }, [state.announcements, role]);
 
   if (items.length === 0) return null;
 

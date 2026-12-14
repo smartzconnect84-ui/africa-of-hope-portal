@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import { ShieldCheck, RotateCcw, Lock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermissions } from "../hooks/usePermission";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, type PermissionKey } from "../lib/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, permissionLabelsFor, type PermissionKey } from "../lib/permissions";
 import type { Role } from "../types";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Button } from "@/aoh/components/ui/button";
@@ -194,23 +194,49 @@ export default function RolesPermissions() {
       </Reveal>
 
       <Reveal delay={0.05} className={cn(panelClass, "p-4")}>
-        <SectionHeader title="What each back-office role does" subtitle="Share this with the team when creating accounts: duties plus the portal modules each role opens." />
+        <SectionHeader title="What each staff role does" subtitle="Share this with the team when creating accounts. The duty text is fixed; the permission list is read from the switches above, so the two always match." />
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {[
+            { label: "Staff roles", value: String(STAFF_ROLE_GUIDE.length) },
+            { label: "Permissions", value: String(catalogue.length) },
+            { label: "Permission groups", value: String(groups.length) },
+          ].map((box) => (
+            <div key={box.label} className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2">
+              <p className="text-lg font-semibold text-emerald-900">{box.value}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">{box.label}</p>
+            </div>
+          ))}
+        </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {STAFF_ROLE_GUIDE.map((g) => (
             <div key={g.role} className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-sm font-semibold text-slate-800">{displayRole(g.role)}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-slate-800">{displayRole(g.role)}</p>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  {grants(g.role as Exclude<Role, "Super Admin">).length} permissions
+                </span>
+              </div>
               <p className="mt-0.5 text-xs text-slate-600">{g.duty}</p>
-              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Portal modules</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-600">
-                {g.modules.map((m) => (
-                  <li key={m}>{m}</li>
-                ))}
-              </ul>
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Can do now</p>
+              {permissionLabelsFor(g.role as Role, state.rolePermissions).length === 0 ? (
+                <p className="mt-1 text-xs text-slate-500">No permission is on for this role yet.</p>
+              ) : (
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-600">
+                  {permissionLabelsFor(g.role as Role, state.rolePermissions).map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-900">
+                <span className="font-semibold">Cannot do: </span>{g.limits}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Portal screens</p>
+              <p className="mt-0.5 text-xs text-slate-600">{g.modules.join(" · ")}</p>
               <p className="mt-2 text-[11px] text-slate-500">{g.accountsNote}</p>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-slate-500">Create one account per person in Staff and Students (People), picking the matching role. Each email can hold only one account.</p>
+        <p className="mt-3 text-xs text-slate-500">Create one account per person in Staff and Students (People), picking the matching role. Each email can hold only one account. The switches above decide what the role can do; the boxes only describe the default.</p>
       </Reveal>
 
       <Reveal delay={0.08} className={cn(panelClass, "p-4")}>

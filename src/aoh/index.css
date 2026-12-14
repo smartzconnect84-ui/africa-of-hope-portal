@@ -1172,3 +1172,21 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
   background-image: linear-gradient(rgb(225 29 72 / 0.08), rgb(225 29 72 / 0.08));
   transition: outline-color 0.2s;
 }
+
+/* AI assistant panel: the themed form rules must not repaint its composer.
+   The panel keeps the clean white/black look it is designed with. */
+[data-aoh-assistant] textarea,
+[data-aoh-assistant] input,
+[data-aoh-assistant] select {
+  border: 0 !important;
+  background-color: transparent !important;
+  color: #0d0d0d !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+[data-aoh-assistant] select { background-color: #ffffff !important; border: 1px solid rgb(0 0 0 / 0.1) !important; }
+[data-aoh-assistant] :is(textarea, input)::placeholder { color: #8f8f8f !important; opacity: 1 !important; font-weight: 400 !important; }
+[data-aoh-assistant] :is(h1, h2, h3, button, textarea, span, p) {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  letter-spacing: normal;
+}

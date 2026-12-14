@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { ArrowUp, Check, Copy, MessageSquare, Sparkles, SquarePen, Square, X } from "lucide-react";
+import { ArrowUp, Check, Copy, MessageSquare, Plus, Square, SquarePen, Trash2, X } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useAssistantVisibility } from "../../context/AssistantVisibility";
 import { streamAssistant, AssistantError, type AssistantMessage } from "../../lib/assistant";
@@ -13,6 +13,40 @@ interface ChatBubble {
   role: "user" | "assistant" | "error";
   content: string;
   complete?: boolean;
+}
+
+interface SavedChat {
+  id: string;
+  title: string;
+  updatedAt: number;
+  bubbles: ChatBubble[];
+}
+
+const MAX_CHATS = 20;
+
+function chatsKey(userId: string | null | undefined) {
+  return `aoh-assistant-chats-${userId ?? "guest"}`;
+}
+
+function loadChats(key: string): SavedChat[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((c): c is SavedChat => Boolean(c) && typeof c.id === "string" && Array.isArray(c.bubbles))
+      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+      .slice(0, MAX_CHATS);
+  } catch {
+    return [];
+  }
+}
+
+function persistChats(key: string, chats: SavedChat[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(chats.slice(0, MAX_CHATS)));
+  } catch {
+    /* storage may be unavailable (private mode, quota) */
+  }
 }
 
 function suggestionsFor(role: string | null): string[] {
@@ -44,14 +78,52 @@ export default function HopeAssistant() {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [materialCohortId, setMaterialCohortId] = useState("");
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [chats, setChats] = useState<SavedChat[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const userKey = currentUser?.id ?? null;
+
+  // Load this account's saved chats. Never carry another account's history.
+  useEffect(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setBubbles([]);
+    setDraft("");
+    setSending(false);
+    setChatId(null);
+    setChats(loadChats(chatsKey(userKey)));
+  }, [userKey]);
+
+  // Keep the sidebar list in step with the open conversation.
+  useEffect(() => {
+    if (!chatId || sending) return;
+    const firstUser = bubbles.find((b) => b.role === "user" && b.content.trim());
+    if (!firstUser) return;
+    const title = firstUser.content.trim().replace(/\s+/g, " ").slice(0, 48);
+    setChats((prev) => {
+      const next = [{ id: chatId, title, updatedAt: Date.now(), bubbles }, ...prev.filter((c) => c.id !== chatId)].slice(0, MAX_CHATS);
+      persistChats(chatsKey(userKey), next);
+      return next;
+    });
+  }, [bubbles, chatId, sending, userKey]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [bubbles, sending]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // Step aside whenever a dialog, drawer or popover is open (messaging, notifications,
   // forms...) so the launcher never covers the action the person is doing.
@@ -70,16 +142,7 @@ export default function HopeAssistant() {
     return () => { observer.disconnect(); if (frame) window.cancelAnimationFrame(frame); };
   }, []);
 
-  // Do not carry another account's private conversation into a new session.
-  useEffect(() => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setBubbles([]);
-    setDraft("");
-    setSending(false);
-  }, [currentUser?.id]);
-
-  if (!state.settings.assistantEnabled || hidden || covered || dismissed) return null;
+  if (!state.settings.assistantEnabled || hidden || dismissed) return null;
 
   const configuredLabel = state.websiteSettings.assistantLauncherLabel?.trim();
   const label = !configuredLabel || /luna|hope assistant|afrohope ai/i.test(configuredLabel)
@@ -111,6 +174,7 @@ export default function HopeAssistant() {
   async function send(text: string) {
     const content = text.trim();
     if (!content || content.length > 1500 || sending) return;
+    if (!chatId) setChatId(newId());
     const history: AssistantMessage[] = [
       ...bubbles.filter((b) => b.role === "user" || (b.role === "assistant" && b.complete)).map((b) => ({ role: b.role as "user" | "assistant", content: b.content })),
       { role: "user", content },
@@ -185,6 +249,28 @@ export default function HopeAssistant() {
     setBubbles([]);
     setDraft("");
     setSending(false);
+    setChatId(null);
+    inputRef.current?.focus();
+  }
+
+  function openChat(id: string) {
+    const chat = chats.find((c) => c.id === id);
+    if (!chat) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
+    setChatId(chat.id);
+    setBubbles(chat.bubbles.some((b) => !b.complete && b.role === "assistant") ? chat.bubbles.map((b) => ({ ...b, complete: true })) : chat.bubbles);
+    setOpen(true);
+  }
+
+  function deleteChat(id: string) {
+    setChats((prev) => {
+      const next = prev.filter((c) => c.id !== id);
+      persistChats(chatsKey(userKey), next);
+      return next;
+    });
+    if (id === chatId) newChat();
   }
 
   function stop() {
@@ -199,6 +285,8 @@ export default function HopeAssistant() {
   }
 
   const firstName = currentUser?.name?.split(" ")[0];
+  const suggestions = useMemo(() => suggestionsFor(currentUser?.role ?? null), [currentUser?.role]);
+  const recentChats = chats.slice(0, 12);
 
   return (
     <>
@@ -237,138 +325,250 @@ export default function HopeAssistant() {
 
       {open && (
         <div
-          role="region"
-          aria-label={label}
-          className="fixed inset-0 z-40 flex flex-col bg-white text-[#0d0d0d] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(540px,calc(100dvh-2.5rem))] sm:w-[360px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-black/10 sm:shadow-2xl"
+          data-assistant-cover
+          className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 sm:items-center sm:p-4"
         >
-          <header className="flex items-center gap-1 border-b border-black/5 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
-            <button type="button" onClick={newChat} aria-label="New chat" title="New chat" className="grid h-9 w-9 place-items-center rounded-lg text-[#424242] hover:bg-[#f4f4f4]">
-              <SquarePen className="h-[18px] w-[18px]" />
-            </button>
-            <p className="flex-1 truncate px-1 text-[15px] font-semibold">AOH AI</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="grid h-9 w-9 place-items-center rounded-lg text-[#424242] hover:bg-[#f4f4f4]">
-              <X className="h-[18px] w-[18px]" />
-            </button>
-          </header>
-
-          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5">
-            {bubbles.length === 0 ? (
-              <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center text-center">
-                <h2 className="text-[22px] font-semibold tracking-tight">
-                  {firstName ? `What can I help with, ${firstName}?` : "What can I help with?"}
-                </h2>
-                <p className="mt-1.5 text-sm text-[#6b6b6b]">Ask about {state.settings.academyName || "AFRICA OF HOPE"}, your studies or anything else.</p>
-                <div className="mt-6 grid w-full gap-2">
-                  {suggestionsFor(currentUser?.role ?? null).map((s) => (
-                    <button
-                      key={s} type="button" onClick={() => send(s)}
-                      className="rounded-2xl border border-black/10 px-4 py-3 text-left text-sm text-[#2f2f2f] transition hover:bg-[#f7f7f8]"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="mx-auto max-w-2xl space-y-6">
-                {bubbles.map((b) => (
-                  <div key={b.id} className={cn("flex", b.role === "user" ? "justify-end" : "justify-start")}>
-                    {b.role === "error" ? (
-                      <p className="max-w-full rounded-2xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{b.content}</p>
-                    ) : b.role === "user" ? (
-                      <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-3xl bg-[#f4f4f4] px-4 py-2.5 text-[15px] leading-relaxed">{b.content}</p>
-                    ) : (
-                      <div className="flex w-full gap-3">
-                        <span className="mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full border border-black/10 bg-white text-[#0d0d0d]">
-                          <Sparkles className="h-3.5 w-3.5" />
-                        </span>
-                        <div className="min-w-0 flex-1 text-[15px] leading-7">
-                          {b.content ? (
-                            <>
-                              <div className="[&_a]:underline [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#f4f4f4] [&_pre]:p-3 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
-                                <ReactMarkdown>{b.content}</ReactMarkdown>
-                              </div>
-                              {b.complete && (
-                                <div className="mt-1 flex items-center gap-1 text-[#6b6b6b]">
-                                  <button type="button" onClick={() => copyReply(b.id, b.content)} aria-label="Copy reply" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f4f4f4]">
-                                    {copiedId === b.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                                  </button>
-                                </div>
-                              )}
-                              {b.complete && canSaveMaterial && (
-                                <div className="mt-2 space-y-1.5">
-                                  {materialCohorts.length > 0 && (
-                                    <label className="flex items-center gap-1.5 text-xs text-[#6b6b6b]">Course:
-                                      <select value={materialCohortId || materialCohorts[0].id} onChange={(e) => setMaterialCohortId(e.target.value)} className="max-w-[200px] rounded-full border border-black/10 bg-white px-2 py-1 text-xs" aria-label="Course for training material">
-                                        {materialCohorts.map((c) => (
-                                          <option key={c.id} value={c.id}>{(state.programs ?? []).find((p) => p.id === c.programId)?.title ?? "Course"} · {c.name}</option>
-                                        ))}
-                                      </select>
-                                    </label>
-                                  )}
-                                  <button type="button" disabled={savedIds.includes(b.id)} onClick={() => saveToMaterials(b.id, b.content)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-white px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
-                                    {savedIds.includes(b.id) ? "Saved to training materials ✓" : "Save to training materials"}
-                                  </button>
-                                  {savedIds.includes(b.id) && (
-                                    <p className="text-xs text-[#6b6b6b]">Open Academic Planning → Materials to review and submit it.</p>
-                                  )}
-                                </div>
-                              )}
-                            </>
-                          ) : sending ? (
-                            <span className="inline-flex items-center gap-1 py-2" aria-label="Waiting for a reply">
-                              <i className="h-2 w-2 animate-pulse rounded-full bg-[#0d0d0d]" />
-                            </span>
-                          ) : (
-                            <span className="text-[#6b6b6b]">No reply came back. Please try again.</span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <form
-            className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1"
-            onSubmit={(e) => { e.preventDefault(); void send(draft); }}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            data-aoh-assistant
+            className="flex h-full w-full max-w-[1100px] overflow-hidden bg-[#ffffff] text-[#0d0d0d] sm:h-[min(760px,calc(100dvh-2rem))] sm:rounded-2xl sm:border sm:border-black/10 sm:shadow-2xl"
           >
-            <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-[26px] border border-black/10 bg-[#f4f4f4] py-2 pl-4 pr-2">
-              <textarea
-                value={draft}
-                rows={1}
-                onChange={(e) => {
-                  const el = e.currentTarget;
-                  const value = el.value;
-                  setDraft(value);
-                  el.style.height = "auto";
-                  el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    void send(draft);
-                  }
-                }}
-                placeholder="Message AOH AI"
-                aria-label="Message AOH AI"
-                maxLength={1500}
-                className="max-h-36 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-[15px] leading-6 outline-none placeholder:text-[#8e8e8e]"
-              />
-              {sending ? (
-                <button type="button" onClick={stop} aria-label="Stop generating" className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[#0d0d0d] text-white">
-                  <Square className="h-3 w-3 fill-current" />
+            {/* Sidebar — chat history, as in ChatGPT. Hidden on phones. */}
+            <aside className="hidden w-60 shrink-0 flex-col border-r border-black/10 bg-[#f9f9f9] sm:flex">
+              <div className="flex items-center justify-between px-2.5 py-2.5">
+                <span className="px-1.5 text-[13px] font-semibold tracking-tight">{label}</span>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close assistant"
+                  className="grid h-8 w-8 place-items-center rounded-lg text-[#5d5d5d] hover:bg-[#ececec]"
+                >
+                  <X className="h-4 w-4" />
                 </button>
-              ) : (
-                <button type="submit" disabled={!draft.trim()} aria-label="Send message" className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[#0d0d0d] text-white transition disabled:bg-[#d0d0d0]">
-                  <ArrowUp className="h-4 w-4" />
+              </div>
+              <div className="px-2">
+                <button
+                  type="button"
+                  onClick={newChat}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium hover:bg-[#ececec]"
+                >
+                  <SquarePen className="h-4 w-4" /> New chat
                 </button>
-              )}
+              </div>
+              <div className="mt-3 flex-1 overflow-y-auto px-2 pb-2">
+                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[#8f8f8f]">Chats</p>
+                {recentChats.length === 0 ? (
+                  <p className="px-2 py-3 text-xs text-[#8f8f8f]">Your chats will appear here.</p>
+                ) : (
+                  <ul className="space-y-0.5">
+                    {recentChats.map((chat) => (
+                      <li key={chat.id} className="group flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openChat(chat.id)}
+                          className={cn(
+                            "min-w-0 flex-1 truncate rounded-lg px-2 py-2 text-left text-[13px] hover:bg-[#ececec]",
+                            chat.id === chatId && "bg-[#ececec] font-medium",
+                          )}
+                          title={chat.title}
+                        >
+                          {chat.title || "New chat"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteChat(chat.id)}
+                          aria-label={`Delete chat ${chat.title}`}
+                          className="grid h-7 w-7 place-items-center rounded-md text-[#8f8f8f] opacity-0 transition hover:bg-[#e3e3e3] group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="border-t border-black/10 px-3 py-2.5">
+                <p className="truncate text-[13px] font-medium">{currentUser?.name ?? "Guest"}</p>
+                <p className="truncate text-[11px] text-[#8f8f8f]">{currentUser?.role ?? "Public visitor"}</p>
+              </div>
+            </aside>
+
+            {/* Main column */}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <header className="flex h-14 shrink-0 items-center gap-1 border-b border-black/5 px-2.5">
+                <button
+                  type="button"
+                  onClick={newChat}
+                  aria-label="New chat"
+                  title="New chat"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-[#424242] hover:bg-[#f4f4f4] sm:hidden"
+                >
+                  <Plus className="h-[18px] w-[18px]" />
+                </button>
+                <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:justify-start sm:pl-1">
+                  <span className="truncate text-[15px] font-semibold">{chatId ? "Chat" : label}</span>
+                  <span className="hidden rounded-full border border-black/10 px-2 py-0.5 text-[10px] font-medium text-[#5d5d5d] sm:inline">
+                    School assistant
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={newChat}
+                  aria-label="New chat"
+                  title="New chat"
+                  className="hidden h-9 w-9 place-items-center rounded-lg text-[#424242] hover:bg-[#f4f4f4] sm:grid"
+                >
+                  <SquarePen className="h-[18px] w-[18px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close assistant"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-[#424242] hover:bg-[#f4f4f4] sm:hidden"
+                >
+                  <X className="h-[18px] w-[18px]" />
+                </button>
+              </header>
+
+              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+                {bubbles.length === 0 ? (
+                  <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center text-center">
+                    <h2 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">
+                      {firstName ? `What can I help with, ${firstName}?` : "What can I help with?"}
+                    </h2>
+                    <p className="mt-2 text-sm text-[#6b6b6b]">
+                      Ask about {state.settings.academyName || "AFRICA OF HOPE"}, your studies or anything else.
+                    </p>
+                    <div className="mt-7 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+                      {suggestions.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => void send(s)}
+                          className="rounded-2xl border border-black/10 px-3 py-2.5 text-left text-[13px] text-[#2f2f2f] transition hover:bg-[#f7f7f8] sm:max-w-[220px]"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mx-auto max-w-2xl space-y-6">
+                    {bubbles.map((b) => (
+                      <div key={b.id} className={cn("flex", b.role === "user" ? "justify-end" : "justify-start")}>
+                        {b.role === "error" ? (
+                          <p className="max-w-full rounded-2xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{b.content}</p>
+                        ) : b.role === "user" ? (
+                          <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-3xl bg-[#f4f4f4] px-4 py-2.5 text-[15px] leading-relaxed">{b.content}</p>
+                        ) : (
+                          <div className="flex w-full gap-3">
+                            <span className="mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full border border-black/10 bg-[#ffffff] text-[10px] font-semibold text-[#0d0d0d]">
+                              AI
+                            </span>
+                            <div className="min-w-0 flex-1 text-[15px] leading-7">
+                              {b.content ? (
+                                <>
+                                  <div className="[&_a]:underline [&_h1]:my-3 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:my-3 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#0d0d0d] [&_pre]:p-3 [&_pre]:text-[13px] [&_pre]:text-white [&_table]:my-2 [&_table]:w-full [&_td]:border [&_td]:border-black/10 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-black/10 [&_th]:bg-[#f9f9f9] [&_th]:px-2 [&_th]:py-1 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+                                    <ReactMarkdown>{b.content}</ReactMarkdown>
+                                  </div>
+                                  {b.complete && (
+                                    <div className="mt-1 flex items-center gap-1 text-[#6b6b6b]">
+                                      <button type="button" onClick={() => copyReply(b.id, b.content)} aria-label="Copy reply" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f4f4f4]">
+                                        {copiedId === b.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                                      </button>
+                                    </div>
+                                  )}
+                                  {b.complete && canSaveMaterial && (
+                                    <div className="mt-2 space-y-1.5">
+                                      {materialCohorts.length > 0 && (
+                                        <label className="flex items-center gap-1.5 text-xs text-[#6b6b6b]">Course:
+                                          <select value={materialCohortId || materialCohorts[0].id} onChange={(e) => setMaterialCohortId(e.target.value)} className="max-w-[200px] rounded-full border border-black/10 bg-[#ffffff] px-2 py-1 text-xs" aria-label="Course for training material">
+                                            {materialCohorts.map((c) => (
+                                              <option key={c.id} value={c.id}>{(state.programs ?? []).find((p) => p.id === c.programId)?.title ?? "Course"} · {c.name}</option>
+                                            ))}
+                                          </select>
+                                        </label>
+                                      )}
+                                      <button type="button" disabled={savedIds.includes(b.id)} onClick={() => saveToMaterials(b.id, b.content)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-[#ffffff] px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
+                                        {savedIds.includes(b.id) ? "Saved to training materials ✓" : "Save to training materials"}
+                                      </button>
+                                      {savedIds.includes(b.id) && (
+                                        <p className="text-xs text-[#6b6b6b]">Open Academic Planning → Materials to review and submit it.</p>
+                                      )}
+                                    </div>
+                                  )}
+                                </>
+                              ) : sending ? (
+                                <span className="inline-flex items-center gap-1 py-2" aria-label="Waiting for a reply">
+                                  <i className="h-2 w-2 animate-pulse rounded-full bg-[#0d0d0d]" />
+                                </span>
+                              ) : (
+                                <span className="text-[#6b6b6b]">No reply came back. Please try again.</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <form
+                className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 sm:px-6"
+                onSubmit={(e) => { e.preventDefault(); void send(draft); }}
+              >
+                <div className="mx-auto flex max-w-2xl items-end gap-1 rounded-[26px] border border-black/15 bg-[#ffffff] py-2 pl-2 pr-2 shadow-[0_2px_10px_rgba(0,0,0,0.06)]">
+                  <button
+                    type="button"
+                    onClick={() => inputRef.current?.focus()}
+                    aria-label="Start a new message"
+                    title="Start a new message"
+                    className="grid h-8 w-8 flex-none place-items-center rounded-full text-[#5d5d5d] hover:bg-[#f4f4f4]"
+                  >
+                    <Plus className="h-5 w-5" />
+                  </button>
+                  <textarea
+                    ref={inputRef}
+                    value={draft}
+                    rows={1}
+                    onChange={(e) => {
+                      const el = e.currentTarget;
+                      const value = el.value;
+                      setDraft(value);
+                      el.style.height = "auto";
+                      el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        void send(draft);
+                      }
+                    }}
+                    placeholder="Ask anything"
+                    aria-label="Ask anything"
+                    maxLength={1500}
+                    style={{ border: "0", boxShadow: "none", background: "transparent" }}
+                    className="max-h-36 min-h-[28px] flex-1 resize-none bg-transparent px-1 py-1 text-[15px] leading-6 outline-none placeholder:text-[#8f8f8f]"
+                  />
+                  {sending ? (
+                    <button type="button" onClick={stop} aria-label="Stop generating" className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[#0d0d0d] text-white">
+                      <Square className="h-3 w-3 fill-current" />
+                    </button>
+                  ) : (
+                    <button type="submit" disabled={!draft.trim()} aria-label="Send message" className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[#0d0d0d] text-white transition disabled:bg-[#d0d0d0]">
+                      <ArrowUp className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-center text-[11px] text-[#8f8f8f]">
+                  {label} can make mistakes. Check important information and school details.
+                </p>
+              </form>
             </div>
-            <p className="mt-2 text-center text-xs text-[#8e8e8e]">AOH AI can make mistakes. Check important information and school details.</p>
-          </form>
+          </div>
         </div>
       )}
     </>
