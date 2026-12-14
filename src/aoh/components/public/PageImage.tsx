@@ -10,7 +10,6 @@ export const PUBLIC_PAGE_IMAGE_PAGES = [
   { key: "blog", label: "Blog page header" },
   { key: "policies", label: "Policies page header" },
   { key: "transparency", label: "Transparency page header" },
-  { key: "donate", label: "Donate page header" },
   { key: "verify", label: "Verify page header" },
   { key: "admissions", label: "Admissions section header" },
   { key: "support", label: "Support section header" },

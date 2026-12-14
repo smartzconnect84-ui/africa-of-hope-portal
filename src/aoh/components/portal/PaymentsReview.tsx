@@ -323,7 +323,7 @@ function ChannelsTab() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit channel" : "New payment channel"}</DialogTitle>
-            <DialogDescription>Students see active channels on the Pay fees screen.</DialogDescription>
+            <DialogDescription>Active channels are the official accounts the school publishes.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -381,7 +381,7 @@ export default function PaymentsReview() {
     // fees.manage only: channel setup, no submission review authority.
     return (
       <div className="space-y-5">
-        <SectionHeader title="Payment channels" subtitle="Manage mobile money accounts students can pay into." />
+        <SectionHeader title="Payment channels" subtitle="Manage the mobile money accounts the school receives fees and gifts into." />
         <ChannelsTab />
       </div>
     );

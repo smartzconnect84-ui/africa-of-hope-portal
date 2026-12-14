@@ -1,7 +1,7 @@
 /**
  * Clean-URL routing for the public marketing site.
  * Canonical paths (no `#`): /, /about, /programmes, /admissions,
- * /term-dates, /verify, /donate, /transparency, /team, /blog,
+ * /term-dates, /verify, /transparency, /team, /blog,
  * /blog/:slug, /policies, /campus-life, /cookies, /newsletter/confirm,
  * /newsletter/unsubscribe.
  * Home section jumps use `?section=<id>` (e.g. /?section=support&support=donation)
@@ -19,10 +19,6 @@ export type PublicView =
   | { type: "policies" }
   | { type: "transparency" }
   | { type: "cookies" }
-  | { type: "donate" }
-  | { type: "donateCheckout" }
-  | { type: "donateSuccess"; reference: string | null }
-  | { type: "donateCancelled" }
   | { type: "blog" }
   | { type: "about" }
   | { type: "team" }
@@ -51,11 +47,10 @@ export function parsePublicPath(pathname: string, search = ""): PublicView {
   if (path === "/policies") return { type: "policies" };
   if (path === "/transparency") return { type: "transparency" };
   if (path === "/cookies") return { type: "cookies" };
-  // Donation checkout steps sit under /donate and must be matched first.
-  if (path === "/donate/checkout") return { type: "donateCheckout" };
-  if (path === "/donate/success") return { type: "donateSuccess", reference: params.get("reference") };
-  if (path === "/donate/cancelled" || path === "/donate/canceled") return { type: "donateCancelled" };
-  if (path === "/donate") return { type: "donate" };
+  // Giving now lives in the Home support section.
+  if (path === "/donate" || path.startsWith("/donate/")) {
+    return { type: "home", anchor: "support" };
+  }
   if (path === "/blog") return { type: "blog" };
   if (path === "/team" || path === "/our-team") return { type: "team" };
   if (path === "/campus-life" || path === "/campus") return { type: "campus" };
@@ -102,14 +97,6 @@ export function viewToPath(view: PublicView): string {
       return "/transparency";
     case "cookies":
       return "/cookies";
-    case "donate":
-      return "/donate";
-    case "donateCheckout":
-      return "/donate/checkout";
-    case "donateSuccess":
-      return view.reference ? `/donate/success?reference=${encodeURIComponent(view.reference)}` : "/donate/success";
-    case "donateCancelled":
-      return "/donate/cancelled";
     case "blog":
       return "/blog";
     case "team":
@@ -146,7 +133,7 @@ export function legacyHashToPath(hash: string): string | null {
   if (/^#term-dates\/?$/i.test(h)) return "/term-dates";
   if (/^#policies\/?$/i.test(h)) return "/policies";
   if (/^#cookies\/?$/i.test(h)) return "/cookies";
-  if (/^#donate\/?$/i.test(h)) return "/donate";
+  if (/^#donate\/?$/i.test(h)) return "/?section=support&support=donation";
   if (/^#transparency\/?$/i.test(h)) return "/transparency";
   if (/^#\/?(team|our-team)\/?$/i.test(h)) return "/team";
   if (/^#(admissions|apply|apply-online)\/?$/i.test(h)) return "/admissions";

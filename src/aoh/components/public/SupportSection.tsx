@@ -29,8 +29,6 @@ const kindFromLocation = (): SupportKind | null => {
 
 const kindFromHash = kindFromLocation;
 
-const AMOUNTS = [2000, 5000, 10000, 25000, 50000];
-
 export default function SupportSection({ onApply }: { onApply: () => void }) {
   const { state } = useApp();
   const [kind, setKind] = useState<SupportKind>(() => kindFromHash() ?? "donation");
@@ -152,39 +150,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
           </div>
 
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm sm:p-8">
-            {!done && kind === "donation" ? (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <HandHeart className="h-4 w-4 text-amber-600" />
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700">Give online</h3>
-                </div>
-                <p className="text-sm leading-6 text-slate-600">
-                  Give from MTN Mobile Money, Orange Money or a card. Choose your amount and appeal, review the gift,
-                  then approve the payment. Your receipt is emailed once finance confirms the money.
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {AMOUNTS.map((a) => (
-                    <a
-                      key={a}
-                      href="/donate"
-                      className="rounded-xl border border-slate-200 px-2 py-2.5 text-center text-sm font-semibold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-800"
-                    >
-                      {currency}{a.toLocaleString()}
-                    </a>
-                  ))}
-                </div>
-                <a
-                  href="/donate"
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#16803C] text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800"
-                >
-                  <HeartHandshake className="h-4 w-4" /> Continue to secure checkout
-                </a>
-                <p className="text-center text-[11px] leading-5 text-slate-500">
-                  No money is taken on this page. Payment is completed on the giving checkout and only counts once the
-                  provider confirms it.
-                </p>
-              </div>
-            ) : done ? (
+            {done ? (
               <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center">
                 <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100"><CheckCircle2 className="h-7 w-7 text-emerald-700" /></span>
                 <h3 className="mt-4 text-lg font-bold text-emerald-950">

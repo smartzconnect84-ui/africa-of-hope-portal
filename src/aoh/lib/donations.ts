@@ -40,28 +40,6 @@ export interface DonationCampaign {
   sort: number;
 }
 
-export type DonationState = "pending" | "successful" | "failed";
-
-export interface OnlineDonation {
-  id: string;
-  reference: string;
-  provider: PaymentProvider;
-  providerLabel: string;
-  amount: number;
-  currency: PaymentCurrency;
-  purpose: string;
-  campaign: string | null;
-  state: DonationState;
-  providerStatus: string | null;
-  providerVerified: boolean;
-  providerError: string | null;
-  checkoutUrl: string | null;
-  receiptNumber: string | null;
-  confirmed: boolean;
-  rejected: boolean;
-  message: string;
-}
-
 export interface DonationRecord {
   id: string;
   donorName: string;
@@ -162,10 +140,6 @@ export function explainDonationError(message: string | null | undefined): string
 
 export type DonationsApiClient = typeof import("../integrations/supabase/client.ts")["supabase"];
 
-export function newDonationKey(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `aoh-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export function createDonationsApi(client: DonationsApiClient) {
   async function campaigns(): Promise<DonationCampaign[]> {
     const { data, error } = await client
@@ -184,45 +158,6 @@ export function createDonationsApi(client: DonationsApiClient) {
       currency: row.currency,
       sort: row.sort,
     }));
-  }
-
-  /** Starts a gift through the public Edge Function; the browser never sees a key. */
-  async function initiate(input: {
-    donorName: string;
-    donorEmail: string;
-    donorPhone?: string;
-    anonymous?: boolean;
-    campaignSlug?: string;
-    purpose: string;
-    amount: number;
-    currency: PaymentCurrency;
-    provider: PaymentProvider;
-    idempotencyKey: string;
-  }): Promise<OnlineDonation> {
-    if (!(input.amount >= 1)) throw new Error("Enter the amount you want to give.");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.donorEmail.trim())) {
-      throw new Error("Enter a valid email so the receipt can be sent.");
-    }
-    const { data, error } = await client.functions.invoke("winaggregator-donations", {
-      body: { action: "initiate", ...input },
-    });
-    if (error) throw new Error(await readFunctionError(error));
-    const payload = data as { donation?: OnlineDonation; error?: string } | null;
-    if (!payload?.donation) {
-      throw new Error(explainDonationError(payload?.error) ?? "Your gift could not be started.");
-    }
-    return payload.donation;
-  }
-
-  /** Re-reads a gift by its public reference (the donor may have no account). */
-  async function status(reference: string): Promise<OnlineDonation> {
-    const { data, error } = await client.functions.invoke("winaggregator-donations", {
-      body: { action: "status", reference },
-    });
-    if (error) throw new Error(await readFunctionError(error));
-    const payload = data as { donation?: OnlineDonation; error?: string } | null;
-    if (!payload?.donation) throw new Error(explainDonationError(payload?.error) ?? "That gift could not be found.");
-    return payload.donation;
   }
 
   /** Finance: every gift, newest first, with its campaign title. */
@@ -282,7 +217,7 @@ export function createDonationsApi(client: DonationsApiClient) {
     }));
   }
 
-  return { campaigns, initiate, status, all, review, report };
+  return { campaigns, all, review, report };
 }
 
 export interface RevenueRow {
@@ -317,23 +252,6 @@ interface RevenueRowRaw {
   receipt_number: string | null;
   campaign_title: string | null;
   created_at: string;
-}
-
-async function readFunctionError(error: unknown): Promise<string> {
-  const context = (error as { context?: Response }).context;
-  if (context && typeof context.json === "function") {
-    try {
-      const parsed = (await context.json()) as { error?: string; message?: string } | null;
-      const message = parsed?.message ?? parsed?.error;
-      if (message) return explainDonationError(message) ?? message;
-    } catch {
-      /* fall through */
-    }
-  }
-  const fallback = error instanceof Error ? error.message : String(error);
-  return /failed to send|network|fetch/i.test(fallback)
-    ? "The giving service could not be reached. Check your connection and try again."
-    : fallback;
 }
 
 /** CSV of report rows, for the finance office's own records. */

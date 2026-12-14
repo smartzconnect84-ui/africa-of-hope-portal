@@ -22,7 +22,6 @@ import {
   GraduationCap,
   Gavel,
   Newspaper,
-  Smartphone,
   Mail,
   Bell,
   Activity,
@@ -75,7 +74,6 @@ const MessagingWorkspace = lazy(() => import("./components/messaging/MessagingWo
 const BlogManager = lazy(() => import("./components/portal/BlogManager"));
 const SchoolPolicies = lazy(() => import("./components/policies/SchoolPolicies"));
 const RecommendedTraining = lazy(() => import("./components/portal/RecommendedTraining"));
-const StudentPayments = lazy(() => import("./components/portal/StudentPayments"));
 const PaymentsReview = lazy(() => import("./components/portal/PaymentsReview"));
 const EmailOutboxPanel = lazy(() => import("./components/portal/EmailOutboxPanel"));
 const EngagementInbox = lazy(() => import("./components/portal/EngagementInbox"));
@@ -100,7 +98,6 @@ const ReferenceLetters = lazy(() => import("./components/portal/ReferenceLetters
 const EntranceTest = lazy(() => import("./components/portal/EntranceTest"));
 const EntranceTestAdmin = lazy(() => import("./components/admin/EntranceTestAdmin"));
 const EntrancePrepPack = lazy(() => import("./components/public/EntrancePrepPack"));
-const DonatePage = lazy(() => import("./components/public/DonatePage"));
 
 /** Everything a view's `visible`/`render` function needs, computed once per render. */
 export interface PortalViewContext extends PermissionsApi {
@@ -425,25 +422,11 @@ export const PORTAL_VIEWS: PortalView[] = [
     render: () => <FeeRegister />,
   },
   {
-    key: "payments",
-    label: "Pay fees",
-    icon: Smartphone,
-    visible: (ctx) => ctx.can("payments.submit") && !ctx.can("payments.confirm"),
-    render: () => <StudentPayments />,
-  },
-  {
     key: "payment-review",
     label: "Payment confirmations",
     icon: ReceiptText,
     visible: (ctx) => ctx.can("payments.confirm"),
     render: () => <PaymentsReview />,
-  },
-  {
-    key: "donate",
-    label: "Donate",
-    icon: HeartHandshake,
-    visible: (ctx) => ctx.isSignedIn,
-    render: () => <DonatePage onLogin={() => window.dispatchEvent(new Event("aoh-open-donate"))} />,
   },
   {
     key: "certificates",
@@ -598,7 +581,6 @@ const NAV_RELEVANCE_ORDER = [
   "training-library",
   "entrance-control",
   "fees",
-  "payments",
   "payment-review",
   "certificates",
   "verification",
@@ -608,7 +590,6 @@ const NAV_RELEVANCE_ORDER = [
   "policies",
   "blog",
   "opportunities",
-  "donate",
   "my-files",
   "operations",
   "website",
@@ -672,12 +653,12 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
   {
     id: "finance",
     label: "Finance & Records",
-    keys: ["fees", "finance-documents", "payments", "payment-review", "certificates", "verification"],
+    keys: ["fees", "finance-documents", "payment-review", "certificates", "verification"],
   },
   {
     id: "community",
     label: "Support & Community",
-    keys: ["announcements", "helpdesk", "grade-appeals", "policies", "blog", "opportunities", "donate"],
+    keys: ["announcements", "helpdesk", "grade-appeals", "policies", "blog", "opportunities"],
   },
   {
     id: "system",

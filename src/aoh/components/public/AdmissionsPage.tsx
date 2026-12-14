@@ -113,7 +113,7 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
                 Sign in to pay fees <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             )}
-            <a href="/donate" className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-[#16803C]">
+            <a href="/?section=support&support=donation" className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-[#16803C]">
               Support a learner instead
             </a>
           </div>

@@ -1,6 +1,6 @@
 {
   "entrypoint": "index.js",
-  "compatibilityDate": "2026-12-08",
+  "compatibilityDate": "2026-12-14",
   "modules": [
     {
       "name": "index.js",

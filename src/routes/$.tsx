@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
  *
  * The whole product is a client-side app mounted by the root route, which owns
  * URL parsing (src/aoh/lib/publicRoutes.ts). TanStack Start still needs a route
- * to match a deep link such as /donate/checkout, otherwise the dev server (and
+ * to match a deep link such as /programmes/computer-basics, otherwise the dev server (and
  * SSR) answers 404 before the client app can render. This catch-all renders no
  * server content of its own — exactly like src/routes/index.tsx — and leaves
  * routing to the app.

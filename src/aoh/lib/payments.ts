@@ -8,23 +8,6 @@ export const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = {
   stripe: "Card (Stripe)",
 };
 
-/** Mobile money rails need a wallet number; the card rail does not. */
-export const MOBILE_MONEY_PROVIDERS: ReadonlyArray<PaymentProvider> = ["mtn_momo", "orange_money"];
-
-export const isMobileMoneyProvider = (provider: PaymentProvider): boolean =>
-  MOBILE_MONEY_PROVIDERS.includes(provider);
-
-/** Currencies each rail collects in: mobile money in LRD, Stripe cards in USD. */
-export const PROVIDER_CURRENCIES: Record<PaymentProvider, ReadonlyArray<PaymentCurrency>> = {
-  mtn_momo: ["LRD", "USD"],
-  orange_money: ["LRD"],
-  stripe: ["USD"],
-};
-
-/** The currency to preselect for a rail, and the only one when it has one. */
-export const defaultCurrencyFor = (provider: PaymentProvider): PaymentCurrency =>
-  PROVIDER_CURRENCIES[provider][0];
-
 /** Academic charges collected from students. */
 export const STUDENT_FEE_CATEGORIES = [
   "Admission",
@@ -103,37 +86,6 @@ export interface PaymentSubmission {
   initiatedOnline: boolean;
   createdAt: string;
   updatedAt: string;
-}
-
-export type OnlinePaymentState = "pending" | "successful" | "failed";
-
-export interface OnlinePayment {
-  id: string;
-  provider: PaymentProvider;
-  providerLabel: string;
-  amount: number;
-  currency: PaymentCurrency;
-  reference: string;
-  providerReference: string | null;
-  providerStatus: string | null;
-  providerVerified: boolean;
-  providerError: string | null;
-  /** Hosted card checkout the payer must open (Stripe only). */
-  checkoutUrl: string | null;
-  submissionStatus: PaymentSubmissionStatus;
-  state: OnlinePaymentState;
-  message: string;
-}
-
-export interface SubmitPaymentInput {
-  channelId: string;
-  amount: number;
-  currency: PaymentCurrency;
-  category: string;
-  payerPhone: string;
-  transactionReference: string;
-  paidOn: string;
-  note?: string;
 }
 
 export type PaymentsApiClient = typeof import("../integrations/supabase/client.ts")["supabase"];
@@ -277,21 +229,6 @@ export function explainPaymentError(error: { message: string; code?: string } | 
   if (error.message === "phone_provider_mismatch") {
     return "That number is not on the network you chose. MTN numbers start 055 or 088; Orange numbers start 077.";
   }
-  if (error.message === "orange_unavailable") {
-    return "Orange Money online payments are not enabled yet. Pay the Orange Money number shown and report the transaction instead.";
-  }
-  if (error.message === "stripe_unavailable") {
-    return "Card payments are not enabled yet. Pay with MTN or Orange Money instead.";
-  }
-  if (error.message === "currency_not_supported_by_provider") {
-    return "That currency is not available for the payment method you chose. Mobile money is charged in LRD and cards in USD.";
-  }
-  if (error.message === "provider_not_configured") {
-    return "Online mobile money payments are not switched on yet. Report the payment below instead.";
-  }
-  if (error.message === "not_authenticated") {
-    return "Sign in again to pay online.";
-  }
   if (error.message === "category_too_long") {
     return "Shorten the category to 60 characters or fewer.";
   }
@@ -308,59 +245,6 @@ export function explainPaymentError(error: { message: string; code?: string } | 
     return "Enter a USD ledger amount greater than zero (after rounding to cents) for this payment.";
   }
   return error.message;
-}
-
-/**
- * Normalises a Liberian mobile number to its 9-digit national significant
- * number (`077 123 4567` → `771234567`), or null when it is not one.
- */
-export function normalizeLiberianMsisdn(input: string): string | null {
-  let digits = input.trim().replace(/[\s()\-.]/g, "").replace(/^\+/, "");
-  if (!/^\d+$/.test(digits)) return null;
-  if (digits.startsWith("231")) digits = digits.slice(3);
-  else if (digits.startsWith("0")) digits = digits.slice(1);
-  return /^\d{9}$/.test(digits) ? digits : null;
-}
-
-/**
- * Network prefixes from Liberia's numbering plan: Lonestar Cell MTN 055/088,
- * Orange Liberia 077. Number portability exists, so this is a best-effort hint.
- */
-export function providerAcceptsMsisdn(provider: PaymentProvider, nsn: string): boolean {
-  if (provider === "stripe") return false;
-  return provider === "mtn_momo" ? nsn.startsWith("55") || nsn.startsWith("88") : nsn.startsWith("77");
-}
-
-/** Validates a number for the chosen provider and returns it as `231XXXXXXXX`. */
-export function validateProviderPhone(
-  provider: PaymentProvider,
-  input: string,
-): { ok: true; msisdn: string } | { ok: false; error: string } {
-  if (!isMobileMoneyProvider(provider)) {
-    return { ok: false, error: "Card payments do not use a phone number." };
-  }
-  const nsn = normalizeLiberianMsisdn(input);
-  if (!nsn) return { ok: false, error: "Enter a valid Liberian mobile money number, e.g. +231 77 123 4567." };
-  if (!providerAcceptsMsisdn(provider, nsn)) {
-    return {
-      ok: false,
-      error: `That number is not on ${PAYMENT_PROVIDER_LABELS[provider]}. ${provider === "mtn_momo" ? "MTN" : "Orange"} numbers start ${provider === "mtn_momo" ? "055 or 088" : "077"}.`,
-    };
-  }
-  return { ok: true, msisdn: `231${nsn}` };
-}
-
-/** Loosely validates a Liberian mobile number: optional +231/231/0 prefix, 7-15 digits after it. */
-export function isValidPaymentPhone(input: string): boolean {
-  // Mirrors submit_payment: strip spaces and dashes, then 7-15 digits with an optional leading +.
-  const cleaned = input.trim().replace(/[\s-]/g, "");
-  return /^\+?[0-9]{7,15}$/.test(cleaned);
-}
-
-/** The DB trims and upper-cases the reference; this mirrors its 4..64 char length check. */
-export function isValidTransactionReference(input: string): boolean {
-  const trimmed = input.trim();
-  return trimmed.length >= 4 && trimmed.length <= 64;
 }
 
 export function createPaymentsApi(client: PaymentsApiClient) {
@@ -437,11 +321,6 @@ export function createPaymentsApi(client: PaymentsApiClient) {
       if (message) throw new Error(message);
     },
 
-    /** The signed-in student's own reported payments, newest first. */
-    async mySubmissions(studentId: string): Promise<PaymentSubmission[]> {
-      return submissionRows((q) => q.eq("student_id", studentId).order("created_at", { ascending: false }));
-    },
-
     /** Admin view across every student; optionally scoped to one status. */
     async allSubmissions(filters: { status?: PaymentSubmissionStatus } = {}): Promise<PaymentSubmission[]> {
       return submissionRows((q) => {
@@ -449,32 +328,6 @@ export function createPaymentsApi(client: PaymentsApiClient) {
         if (filters.status) next = next.eq("status", filters.status);
         return next;
       });
-    },
-
-    /** Reports a mobile money payment for confirmation via the `submit_payment` RPC. */
-    async submit(input: SubmitPaymentInput): Promise<string> {
-      if (!isValidPaymentPhone(input.payerPhone)) {
-        throw new Error("Enter a valid mobile money number, e.g. +231 77 667 9963.");
-      }
-      if (!isValidTransactionReference(input.transactionReference)) {
-        throw new Error("Enter the transaction ID from your mobile money confirmation message (4-64 characters).");
-      }
-      if (!(input.amount > 0)) {
-        throw new Error("Enter the amount you paid.");
-      }
-      const { data, error } = await client.rpc("submit_payment", {
-        p_channel_id: input.channelId,
-        p_amount: input.amount,
-        p_currency: input.currency,
-        p_category: input.category,
-        p_payer_phone: input.payerPhone.trim(),
-        p_transaction_reference: input.transactionReference.trim(),
-        p_paid_on: input.paidOn,
-        p_note: input.note ?? "",
-      });
-      const message = explainPaymentError(error);
-      if (message) throw new Error(message);
-      return data as string;
     },
 
     /**
@@ -503,79 +356,7 @@ export function createPaymentsApi(client: PaymentsApiClient) {
       if (message) throw new Error(message);
       return data as { id: string; status: PaymentSubmissionStatus; receipt_number: string | null };
     },
-
-    /**
-     * Pushes a collection request to the student's wallet through the
-     * authenticated `winaggregator-payments` Edge Function, which holds the
-     * merchant credentials. The browser never sees a provider key.
-     */
-    async initiateOnline(input: {
-      provider: PaymentProvider;
-      amount: number;
-      currency: PaymentCurrency;
-      category: string;
-      /** Wallet number; ignored for the card rail. */
-      phone?: string;
-      idempotencyKey: string;
-    }): Promise<OnlinePayment> {
-      if (!(input.amount > 0)) throw new Error("Enter the amount you want to pay.");
-      if (!PROVIDER_CURRENCIES[input.provider].includes(input.currency)) {
-        throw new Error("That currency is not available for the payment method you chose. Mobile money is charged in LRD and cards in USD.");
-      }
-
-      let phone: string | null = null;
-      if (isMobileMoneyProvider(input.provider)) {
-        const checked = validateProviderPhone(input.provider, input.phone ?? "");
-        if (!checked.ok) throw new Error(checked.error);
-        phone = checked.msisdn;
-      }
-
-      const { data, error } = await client.functions.invoke("winaggregator-payments", {
-        body: {
-          action: "initiate",
-          provider: input.provider,
-          amount: input.amount,
-          currency: input.currency,
-          category: input.category,
-          ...(phone ? { phone } : {}),
-          idempotencyKey: input.idempotencyKey,
-        },
-      });
-      if (error) throw new Error(await explainFunctionError(error));
-      const payload = data as { payment?: OnlinePayment; error?: string } | null;
-      if (!payload?.payment) throw new Error(payload?.error ? explainPaymentError({ message: payload.error }) ?? payload.error : "The payment could not be started.");
-      return payload.payment;
-    },
-
-    /** Re-reads one online payment's provider state (own submissions only). */
-    async onlineStatus(submissionId: string): Promise<OnlinePayment> {
-      const { data, error } = await client.functions.invoke("winaggregator-payments", {
-        body: { action: "status", submissionId },
-      });
-      if (error) throw new Error(await explainFunctionError(error));
-      const payload = data as { payment?: OnlinePayment; error?: string } | null;
-      if (!payload?.payment) throw new Error(payload?.error ?? "The payment status could not be read.");
-      return payload.payment;
-    },
   };
-}
-
-/** Reads the JSON error body an Edge Function returned, when there is one. */
-async function explainFunctionError(error: unknown): Promise<string> {
-  const context = (error as { context?: Response }).context;
-  if (context && typeof context.json === "function") {
-    try {
-      const parsed = (await context.json()) as { error?: string; message?: string } | null;
-      const message = parsed?.message ?? parsed?.error;
-      if (message) return explainPaymentError({ message }) ?? message;
-    } catch {
-      /* fall through to the generic message */
-    }
-  }
-  const fallback = error instanceof Error ? error.message : String(error);
-  return /failed to send|network|fetch/i.test(fallback)
-    ? "The payment service could not be reached. Check your connection and try again."
-    : fallback;
 }
 
 export const paymentsApi = createPaymentsApi(supabase);

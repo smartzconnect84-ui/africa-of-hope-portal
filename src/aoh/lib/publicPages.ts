@@ -181,22 +181,6 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     },
   },
   {
-    key: "donate",
-    label: "Donate",
-    href: "#donate",
-    hint: "Tuition-free mission support and pledge form.",
-    imageFolder: "pages/donate",
-    canDisable: true,
-    defaults: {
-      enabled: true,
-      title: "Fuel a tuition-free education.",
-      eyebrow: "Support the mission",
-      subtitle: "Every franc stays in the classroom.",
-      body: "Your gift covers data bundles, mentors, certificates and exam fees for learners across Africa.",
-      image: "",
-    },
-  },
-  {
     key: "support",
     label: "Get involved",
     href: "#support",

@@ -135,19 +135,16 @@ function Portal({ onExitToPublic, initialTab }: { onExitToPublic: () => void; in
     const openView = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (typeof v === "string" && v) setView(v); };
     window.addEventListener("aoh-open-view", openView);
     const appeals = () => setView("grade-appeals");
-    const donate = () => setView("donate");
     window.addEventListener("aoh-resume-learning", resume);
     window.addEventListener("aoh-push-navigate", pushNav);
     window.addEventListener("aoh-open-helpdesk", helpdesk);
     window.addEventListener("aoh-open-appeals", appeals);
-    window.addEventListener("aoh-open-donate", donate);
     return () => {
       window.removeEventListener("aoh-resume-learning", resume);
       window.removeEventListener("aoh-push-navigate", pushNav);
       window.removeEventListener("aoh-open-helpdesk", helpdesk);
       window.removeEventListener("aoh-open-view", openView);
       window.removeEventListener("aoh-open-appeals", appeals);
-      window.removeEventListener("aoh-open-donate", donate);
     };
   }, []);
 

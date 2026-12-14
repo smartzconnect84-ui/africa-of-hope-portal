@@ -68,7 +68,6 @@ export const PERMISSION_KEYS = [
   "quizzes.view_results",
   "fees.view",
   "fees.manage",
-  "payments.submit",
   "payments.confirm",
   "certificates.manage",
   "announcements.manage",
@@ -128,7 +127,6 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "quizzes.view_results", group: "Quizzes", label: "View quiz results", description: "See attempts and scores for quizzes you can manage.", sort: 63 },
   { key: "fees.view", group: "Finance", label: "View fees", description: "See fee transactions and balances for students.", sort: 140 },
   { key: "fees.manage", group: "Finance", label: "Manage fees", description: "Record payments and edit fee transactions.", sort: 150 },
-  { key: "payments.submit", group: "Finance", label: "Submit mobile money payments", description: "Report own MTN MoMo or Orange Money fee payments for confirmation.", sort: 151 },
   { key: "payments.confirm", group: "Finance", label: "Confirm mobile money payments", description: "Confirm or reject reported payments and issue receipts.", sort: 152 },
   { key: "certificates.manage", group: "Certificates", label: "Manage certificates", description: "Issue, edit and revoke certificates.", sort: 160 },
   { key: "announcements.manage", group: "Comms", label: "Post announcements", description: "Create and edit bulletin board announcements.", sort: 170 },
@@ -400,8 +398,27 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Exclude<Role, "Super Admin">, Perm
     "materials.manage",
     "people.view",
   ],
-  Student: ["assistant.use", "chat.use", "courses.enroll", "payments.submit", "quizzes.take"],
+  Student: ["assistant.use", "chat.use", "courses.enroll", "quizzes.take"],
 };
+
+/**
+ * The permission labels a role really holds, read from the matrix itself.
+ * The summary boxes use this so their text always matches the switches.
+ * Pass `rolePermissions` (the live matrix) when it is loaded; otherwise the
+ * defaults in this file are used.
+ */
+export function permissionLabelsFor(
+  role: Role,
+  rolePermissions?: Record<string, readonly string[] | undefined> | null,
+): string[] {
+  const keys: readonly string[] =
+    role === "Super Admin"
+      ? PERMISSION_KEYS
+      : (rolePermissions?.[role] ?? DEFAULT_ROLE_PERMISSIONS[role as Exclude<Role, "Super Admin">] ?? []);
+  return keys
+    .map((key) => PERMISSIONS.find((p) => p.key === key)?.label ?? key)
+    .sort((a, b) => a.localeCompare(b));
+}
 
 /** True when `role` has `key`, using Super Admin's implicit all-access rule. */
 export function roleHasPermission(

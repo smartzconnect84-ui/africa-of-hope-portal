@@ -181,7 +181,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
               >
                 Apply now <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
-              <a href="/donate" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+              <a href="/?section=support&support=donation" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
                 <HeartHandshake className="h-4 w-4" aria-hidden="true" /> Support the mission
               </a>
               <a href="/verify" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">

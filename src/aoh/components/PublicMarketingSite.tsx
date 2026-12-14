@@ -23,10 +23,6 @@ import BrandLockup from "./brand/BrandLockup";
 import ProgrammesPage from "./public/ProgrammesPage";
 import ProgrammeDetailPage from "./public/ProgrammeDetailPage";
 import PoliciesPage from "./public/PoliciesPage";
-import DonatePage from "./public/DonatePage";
-import {
-  DonationCancelledPage, DonationCheckoutPage, DonationSuccessPage,
-} from "./public/DonationCheckoutPages";
 import CookiesPage from "./public/CookiesPage";
 import AboutPage from "./public/AboutPage";
 import TeamPage, { TeamProfiles } from "./public/TeamPage";
@@ -74,7 +70,6 @@ function pageKeyForHref(href: string): string | null {
   if (h.startsWith("/policies")) return "policies";
   if (h.startsWith("/transparency")) return "transparency";
   if (h === "/impact" || h.startsWith("/impact/")) return "impact";
-  if (h.startsWith("/donate")) return "donate";
   if (h === "/" || h.startsWith("/?section=support")) return "support";
   if (h.startsWith("/verify")) return "verify";
   if (h.startsWith("/cookies")) return "cookies";
@@ -91,10 +86,6 @@ function viewPageKey(view: PublicView): string | null {
     case "transparency": return "transparency";
     case "impact": return "impact";
     case "cookies": return "cookies";
-    case "donate":
-    case "donateCheckout":
-    case "donateSuccess":
-    case "donateCancelled": return "donate";
     case "about": return "about";
     case "team": return "team";
     case "blog":
@@ -125,7 +116,6 @@ const NAV_LINKS: [string, string][] = [
   ["/blog", "Blog"],
   ["/campus-life", "Campus Life"],
   ["/policies", "Policies"],
-  ["/donate", "Donate"],
   ["/?section=support", "Get involved"],
   ["/verify", "Verify"],
   ["/admissions", "Admissions"],
@@ -134,7 +124,6 @@ const NAV_LINKS: [string, string][] = [
 const PROGRAMMES_RE = /^\/(programmes|programs)\/?$/i;
 const TERM_DATES_RE = /^\/term-dates\/?$/i;
 const POLICIES_RE = /^\/policies\/?$/i;
-const DONATE_RE = /^\/donate\/?$/i;
 const ADMISSIONS_RE = /^\/(admissions|apply|apply-online)\/?$/i;
 const CAMPUS_RE = /^\/campus-life\/?$/i;
 const HOME_RE = /^\/(\?section=.*)?$/i;
@@ -212,14 +201,10 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       links = [...links, { id: "nav-admissions", href: "/admissions", label: "Admissions" }];
     if (!links.some((l) => CAMPUS_RE.test(l.href.trim())))
       links = [...links, { id: "nav-campus", href: "/campus-life", label: "Campus Life" }];
-    // Donate stays in the menu so the giving checkout is always one click away;
-    // secondary reference pages (policies, term dates, transparency) remain in
+    // Secondary reference pages (policies, term dates, transparency) remain in
     // the footer only. CMS wiring: hidden (deleted) pages drop out automatically.
     const withoutSecondary = links.filter((l) => !/\/?(policies|term-dates|transparency)\/?$/i.test(l.href.trim()));
-    const withDonate = withoutSecondary.some((l) => DONATE_RE.test(l.href.trim()))
-      ? withoutSecondary
-      : [...withoutSecondary, { id: "nav-donate", href: "/donate", label: "Donate" }];
-    return withDonate.filter((l) => {
+    return withoutSecondary.filter((l) => {
       const key = pageKeyForHref(l.href);
       return !key || isPublicPageEnabled(w, key);
     });
@@ -262,7 +247,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
 
   // Visual edits #8/#10: homepage #support and #verify stay removed until the
   // visitor explicitly asks for them via a Donate / Verify Certificate action
-  // anywhere on the public site. Dedicated /donate and /verify pages remain.
+  // anywhere on the public site. The support section and /verify page remain.
   useEffect(() => {
     const onClick = (e: Event) => {
       const el = (e.target as HTMLElement | null)?.closest?.("a,button") as HTMLElement | null;
@@ -303,6 +288,11 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
   const view = useMemo(() => viewFromLocation(location.pathname, location.search), [location.pathname, location.search]);
   const hiddenKey = viewPageKey(view);
   const isCurrentPageVisible = !hiddenKey || isPublicPageEnabled(w, hiddenKey);
+
+  // Old /donate links land on the Home support section, so reveal it.
+  useEffect(() => {
+    if (view.type === "home" && view.anchor === "support") setSupportRevealed(true);
+  }, [view]);
 
   // Scroll behaviour per view: top for Programmes/Blog/BlogPost and bare
   // Home. Section anchors on Home (`#about`, `#verify`, …) are scrolled to by
@@ -595,10 +585,6 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           {view.type === "about" && <AboutPage />}
           {view.type === "team" && <TeamPage />}
           {view.type === "newsletter" && <NewsletterAction key={`${view.action}:${view.params}`} action={view.action} params={view.params} />}
-          {view.type === "donate" && <DonatePage onLogin={openLogin} />}
-          {view.type === "donateCheckout" && <DonationCheckoutPage />}
-          {view.type === "donateSuccess" && <DonationSuccessPage reference={view.reference} />}
-          {view.type === "donateCancelled" && <DonationCancelledPage />}
           {view.type === "blog" && <BlogListPage onApply={openApply} />}
           {view.type === "blogPost" && (
             <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading story…</section>}>
@@ -782,7 +768,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
               <li><a href="/admissions" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.apply"]}</a></li>
               <li><button type="button" onClick={openLogin} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.portal"]}</button></li>
-              <li><a href="/donate" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.donate']}</a></li>
+              <li><a href="/?section=support&support=donation" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.donate']}</a></li>
               <li><a href="/?section=support&support=volunteer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.volunteer']}</a></li>
               <li><a href="/?section=support&support=partner" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Partner</a></li>
               <li><a href="/?section=support&support=staff" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Join our staff</a></li>

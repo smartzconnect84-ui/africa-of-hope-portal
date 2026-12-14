@@ -95,7 +95,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
   const { state } = useApp();
   /** Canonical page paths, opened as normal document navigations (as the site nav does). */
   const programmesHref = "/programmes";
-  const donateHref = "/donate";
+  const donateHref = "/?section=support&support=donation";
 
   const rawSlides =
     state.websiteSettings.heroSlides.length > 0 ? state.websiteSettings.heroSlides : FALLBACK_SLIDES;
