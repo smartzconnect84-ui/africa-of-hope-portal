@@ -85,6 +85,8 @@ export default function HopeAssistant() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const userKey = currentUser?.id ?? null;
+  // Hooks must run on every render, before any early return below.
+  const suggestions = useMemo(() => suggestionsFor(currentUser?.role ?? null), [currentUser?.role]);
 
   // Load this account's saved chats. Never carry another account's history.
   useEffect(() => {
@@ -285,7 +287,6 @@ export default function HopeAssistant() {
   }
 
   const firstName = currentUser?.name?.split(" ")[0];
-  const suggestions = useMemo(() => suggestionsFor(currentUser?.role ?? null), [currentUser?.role]);
   const recentChats = chats.slice(0, 12);
 
   return (
