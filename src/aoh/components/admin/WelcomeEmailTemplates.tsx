@@ -95,13 +95,13 @@ export default function WelcomeEmailTemplates() {
 
   if (loading) {
     return (
-      <div className={`${panelClass} p-5 text-sm text-slate-500`}>Loading welcome emails…</div>
+      <div className={`${panelClass} p-4 text-sm text-slate-500 sm:p-5`}>Loading welcome emails…</div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className={`${panelClass} p-5`}>
+      <div className={`${panelClass} p-4 sm:p-5`}>
         <SectionHeader
           title="Welcome emails"
           subtitle="Two separate messages: one for staff and volunteers, one for students and applicants. Changes apply to every account email queued after saving."
@@ -113,10 +113,10 @@ export default function WelcomeEmailTemplates() {
       {(["student", "staff"] as Audience[]).map((audience) => {
         const tpl = templates[audience];
         return (
-          <div key={audience} className={`${panelClass} p-5`}>
+          <div key={audience} className={`${panelClass} p-4 sm:p-5`}>
             <div className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-4 w-4 text-emerald-700" />
-              <div>
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-slate-800">{LABELS[audience].title}</h3>
                 <p className="mt-0.5 text-xs text-slate-500">{LABELS[audience].hint}</p>
               </div>
@@ -147,7 +147,7 @@ export default function WelcomeEmailTemplates() {
                 <Button
                   onClick={() => save(audience)}
                   disabled={saving === audience}
-                  className="bg-emerald-700 hover:bg-emerald-800"
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 sm:w-auto"
                 >
                   <Save className="mr-1.5 h-4 w-4" />
                   {saving === audience ? "Saving…" : `Save ${audience === "student" ? "student" : "staff"} email`}

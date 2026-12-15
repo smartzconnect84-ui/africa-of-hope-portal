@@ -28,7 +28,7 @@ const CURRENCIES = ["$", "₦", "KSh", "€", "GHS", "R"];
 const INTAKES = ["Open", "Closing soon", "Waitlist", "Closed"];
 import { STAFF_ROLES } from "@/aoh/lib/permissions";
 
-const TAB = "data-[state=active]:bg-emerald-800 data-[state=active]:text-white";
+const TAB = "h-auto min-h-9 flex-1 justify-start whitespace-normal px-2 py-1.5 text-left text-xs leading-tight data-[state=active]:bg-emerald-800 data-[state=active]:text-white sm:flex-none sm:justify-center sm:whitespace-nowrap sm:text-sm";
 const SELECT =
   "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15";
 
@@ -251,12 +251,12 @@ export default function AdminSystemSettings() {
   const staff = state.users.filter((u) => STAFF_ROLES.includes(u.role) && u.status === "Active");
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 max-w-full space-y-5">
       <SectionHeader
         title="System Settings"
         subtitle="Configure branding, admissions rules, marketing content and data controls"
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setDraft(state.settings)}>
               <Undo2 className="mr-1.5 h-4 w-4" /> Discard
             </Button>
@@ -275,7 +275,7 @@ export default function AdminSystemSettings() {
       </div>
 
       <Tabs defaultValue="branding">
-        <TabsList className="flex w-full flex-wrap justify-start gap-1 bg-emerald-50 p-1">
+        <TabsList className="grid h-auto min-h-9 w-full grid-cols-2 gap-1 bg-emerald-50 p-1 sm:flex sm:flex-wrap sm:justify-start">
           <TabsTrigger value="branding" className={TAB}><Palette className="mr-1.5 h-4 w-4" /> Branding</TabsTrigger>
           <TabsTrigger value="appearance" className={TAB}><Paintbrush className="mr-1.5 h-4 w-4" /> Appearance</TabsTrigger>
           <TabsTrigger value="academic" className={TAB}><Percent className="mr-1.5 h-4 w-4" /> Academic rules</TabsTrigger>
@@ -287,7 +287,7 @@ export default function AdminSystemSettings() {
         </TabsList>
 
         <TabsContent value="branding" className="mt-4">
-          <div className={`${panelClass} p-5`}>
+          <div className={`${panelClass} p-4 sm:p-5`}>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Academy name</Label>
@@ -321,7 +321,7 @@ export default function AdminSystemSettings() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Academic year</Label>
                   <Input value={draft.academicYear} onChange={(e) => set("academicYear", e.target.value)} />
@@ -339,7 +339,7 @@ export default function AdminSystemSettings() {
         </TabsContent>
 
         <TabsContent value="appearance" className="mt-4">
-          <div className={`${panelClass} space-y-5 p-5`}>
+          <div className={`${panelClass} space-y-5 p-4 sm:p-5`}>
             <div>
               <h3 className="text-sm font-semibold text-slate-800">Portal appearance</h3>
               <p className="mt-1 text-xs text-slate-500">
@@ -452,7 +452,7 @@ export default function AdminSystemSettings() {
               </div>
               <div className="col-span-full space-y-2">
                 <Label>Sidebar theme</Label>
-                <div role="radiogroup" aria-label="Sidebar theme" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div role="radiogroup" aria-label="Sidebar theme" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
                   {(Object.keys(THEME_PREVIEW) as PortalThemeSettings["sidebarTheme"][]).map((key) => {
                     const t = THEME_PREVIEW[key];
                     const active = themeDraft.sidebarTheme === key;
@@ -483,7 +483,7 @@ export default function AdminSystemSettings() {
                             <span className="h-2 w-2/3 rounded" style={{ background: t.accent }} />
                           </span>
                         </span>
-                        <span className="mt-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
+                        <span className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-xs font-semibold leading-tight text-slate-700">
                           {t.name}
                           {active && <span className="text-emerald-700">Selected</span>}
                         </span>
@@ -533,7 +533,7 @@ export default function AdminSystemSettings() {
                 <div className="flex items-end">
                   <Button
                     type="button"
-                    className="bg-emerald-700 hover:bg-emerald-800"
+                    className="w-full bg-emerald-700 hover:bg-emerald-800 sm:w-auto"
                     onClick={() => {
                       const label = moduleLabel.trim();
                       if (!label) { toast.error("Give the module a label"); return; }
@@ -556,12 +556,12 @@ export default function AdminSystemSettings() {
                   <p className="text-xs text-slate-500">No custom modules yet.</p>
                 ) : (
                   (themeDraft.customModules ?? []).map((m) => (
-                    <div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                      <span>
+                    <div key={m.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                      <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-slate-800">{m.label}</span>
                         <span className="block text-[11px] text-slate-500">{(() => { const f = PORTAL_VIEWS.find((v) => v.key === m.viewKey); return f && typeof f.label === "string" ? f.label : m.viewKey; })()}</span>
                       </span>
-                      <span className="flex gap-2">
+                      <span className="flex shrink-0 gap-2">
                         <Button variant="outline" size="sm" type="button" onClick={() => { setEditingModuleId(m.id); setModuleLabel(m.label); setModuleViewKey(m.viewKey); }}>Edit</Button>
                         <Button variant="outline" size="sm" type="button" className="text-rose-700" onClick={() => setTheme("customModules", (themeDraft.customModules ?? []).filter((x) => x.id !== m.id))}>Delete</Button>
                       </span>
@@ -596,7 +596,7 @@ export default function AdminSystemSettings() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => setThemeDraft(state.themeSettings)}>
                 <Undo2 className="mr-1.5 h-4 w-4" /> Discard
               </Button>
@@ -608,7 +608,7 @@ export default function AdminSystemSettings() {
         </TabsContent>
 
         <TabsContent value="academic" className="mt-4">
-          <div className={`${panelClass} space-y-4 p-5`}>
+          <div className={`${panelClass} space-y-4 p-4 sm:p-5`}>
             <ToggleRow
               title="Self-registration open"
               hint="When closed, the public registration form and application dialog are disabled."
@@ -646,7 +646,7 @@ export default function AdminSystemSettings() {
         </TabsContent>
 
         <TabsContent value="marketing" className="mt-4">
-          <div className={`${panelClass} space-y-4 p-5`}>
+          <div className={`${panelClass} space-y-4 p-4 sm:p-5`}>
             <ToggleRow
               title="Public website is live"
               hint="Publish the institutional marketing site to visitors. Turn off to take it offline."
@@ -704,7 +704,7 @@ export default function AdminSystemSettings() {
 
         <TabsContent value="data" className="mt-4">
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className={`${panelClass} p-5`}>
+            <div className={`${panelClass} p-4 sm:p-5`}>
               <h3 className="text-sm font-semibold text-slate-800">Backup and restore</h3>
               <p className="mt-1 text-xs text-slate-500">
                 Export records visible to this account as JSON. This is not a complete database, Auth or storage backup. Live restore is disabled to preserve real records.
@@ -726,7 +726,7 @@ export default function AdminSystemSettings() {
               </div>
             </div>
 
-            <div className={`${panelClass} p-5`}>
+            <div className={`${panelClass} p-4 sm:p-5`}>
               <h3 className="text-sm font-semibold text-slate-800">Data maintenance</h3>
               <p className="mt-1 text-xs text-slate-500">
                 Real operational records are protected. Reloading fetches current data without deleting records.
@@ -761,7 +761,7 @@ export default function AdminSystemSettings() {
 
         <TabsContent value="security" className="mt-4">
           <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-            <div className={`${panelClass} p-5`}>
+            <div className={`${panelClass} p-4 sm:p-5`}>
               <h3 className="text-sm font-semibold text-slate-800">Authorised staff and administrators</h3>
               <p className="mt-1 text-xs text-slate-500">
                 Role-based access control: these accounts can sign in to the staff portal.
@@ -771,10 +771,10 @@ export default function AdminSystemSettings() {
                   <p className="py-4 text-xs text-slate-500">No active staff accounts found.</p>
                 ) : (
                   staff.map((u) => (
-                    <div key={u.id} className="flex items-center justify-between gap-3 py-3">
+                    <div key={u.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-800">{u.name}</p>
-                        <p className="truncate text-[11px] text-slate-500">{u.email}</p>
+                        <p className="break-words text-sm font-medium text-slate-800">{u.name}</p>
+                        <p className="break-all text-[11px] text-slate-500">{u.email}</p>
                       </div>
                       <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
                         {displayRole(u.role)}
@@ -785,7 +785,7 @@ export default function AdminSystemSettings() {
               </div>
             </div>
 
-            <div className={`${panelClass} space-y-3 p-5`}>
+            <div className={`${panelClass} space-y-3 p-4 sm:p-5`}>
               <h3 className="text-sm font-semibold text-slate-800">Session and access</h3>
               {[
                 ["Session storage", "Supabase Auth session, refreshed automatically"],
@@ -817,7 +817,7 @@ export default function AdminSystemSettings() {
       </Tabs>
 
       <Dialog open={confirm !== null} onOpenChange={(o) => { if (!o) setConfirm(null); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-600" />

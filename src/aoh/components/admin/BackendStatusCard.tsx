@@ -98,7 +98,7 @@ export default function BackendStatusCard() {
     : "https://supabase.com/dashboard";
 
   return (
-    <div className={`${panelClass} space-y-5 p-5`}>
+    <div className={`${panelClass} space-y-5 p-4 sm:p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -172,11 +172,11 @@ export default function BackendStatusCard() {
               </h4>
               <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
                 {result.tables.map((t) => (
-                  <li key={t.table} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                    <span className="flex items-center gap-2 font-mono text-xs text-slate-700">
+                  <li key={t.table} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                    <span className="flex min-w-0 items-center gap-2 break-all font-mono text-xs text-slate-700">
                       <StatusDot ok={t.ok} /> {t.table}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="break-all text-[11px] text-slate-500">
                       {t.ok ? (t.rows ?? 0).toLocaleString() + " rows" : t.error}
                     </span>
                   </li>
@@ -190,8 +190,8 @@ export default function BackendStatusCard() {
                 </h4>
                 <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
                   {result.buckets.map((b) => (
-                    <li key={b.name} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                      <span className="flex items-center gap-2 font-mono text-xs text-slate-700">
+                    <li key={b.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                      <span className="flex min-w-0 items-center gap-2 break-all font-mono text-xs text-slate-700">
                         {b.ok ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                         ) : (
@@ -199,14 +199,14 @@ export default function BackendStatusCard() {
                         )}
                         {b.name}
                       </span>
-                      <span className="text-[11px] text-slate-500">{b.ok ? "Ready" : b.error}</span>
+                      <span className="break-all text-[11px] text-slate-500">{b.ok ? "Ready" : b.error}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               {bucketsMissing && (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold">Create the missing buckets</p>
                     <Button variant="outline" size="sm" onClick={() => copyText("sql", STORAGE_BUCKET_SQL)}>
                       <Copy className="mr-1.5 h-3.5 w-3.5" /> {copied === "sql" ? "Copied" : "Copy SQL"}
@@ -219,7 +219,7 @@ export default function BackendStatusCard() {
                     </a>
                     , paste this script and run it, then press Re-check. It does not touch system_settings, so the earlier column error will not roll the buckets back.
                   </p>
-                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-amber-900">
+                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-amber-900">
                     {STORAGE_BUCKET_SQL}
                   </pre>
                   {copyError && (
@@ -230,7 +230,7 @@ export default function BackendStatusCard() {
                 </div>
               )}
               <div className="rounded-2xl bg-slate-900 p-4 text-slate-100">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold">Point the app at another project</p>
                   <Button
                     variant="outline"
@@ -241,7 +241,7 @@ export default function BackendStatusCard() {
                     <Copy className="mr-1.5 h-3.5 w-3.5" /> {copied === "env" ? "Copied" : "Copy"}
                   </Button>
                 </div>
-                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-emerald-200">
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-emerald-200">
                   {ENV_SNIPPET}
                 </pre>
                 <p className="mt-2 text-[11px] text-slate-300">
