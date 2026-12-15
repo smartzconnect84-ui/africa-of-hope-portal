@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Globe, Activity, ChevronDown, Loader2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { PORTAL_NAV_GROUPS, useVisiblePortalViews } from "@/aoh/portalViews";
 import { displayGroupForRole } from "@/aoh/lib/roleDisplay";
 import { useApp } from "@/aoh/context/AppContext";
@@ -123,7 +124,9 @@ export default function PortalSidebar({
     if (reloading) return;
     setReloading(true);
     try {
-      await reloadLiveData();
+      const ok = await reloadLiveData();
+      if (ok) toast.success("Portal data is up to date.");
+      else toast.error("Could not reach the live database. Check your connection and try again.");
     } finally {
       setReloading(false);
     }

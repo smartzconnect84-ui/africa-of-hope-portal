@@ -98,8 +98,8 @@ interface AppContextValue {
   live: boolean;
   /** Bumped by resetDemoData(); components that fetch their own data outside `state` (e.g. payments, blog) should include this in their refetch effect's dependencies so the "Reload live data" action refreshes them too. */
   reloadKey: number;
-  refresh: () => Promise<void>;
-  reloadLiveData: () => Promise<void>;
+  refresh: (quiet?: boolean) => Promise<boolean>;
+  reloadLiveData: () => Promise<boolean>;
   /** Resolves to an error message, or null on success. */
   login: (emailOrUserId: string, password?: string) => Promise<string | null>;
   logout: () => void;
@@ -146,7 +146,7 @@ interface AppContextValue {
   publishThemeSettings: (next: PortalThemeSettings) => Promise<string | null>;
   clearTransactionalData: () => string;
   importSystemData: (data: Partial<AppState>) => void;
-  resetDemoData: () => void;
+  resetDemoData: () => Promise<boolean>;
   /** Thin wrapper around the admin-users edge function; toasts and refreshes. Resolves to an error message, or null on success. */
   adminUsers: (action: string, body: Record<string, unknown>) => Promise<string | null>;
   /** Sets a student's programmes and diffs cohort_students to match the given cohorts. */
@@ -228,12 +228,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     stateRef.current = state;
   }, [state]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (quiet = false): Promise<boolean> => {
     const version = ++refreshVersion.current;
     const identity = identityRef.current;
     try {
       const { state: next, failed } = await fetchState(stateRef.current);
-      if (version !== refreshVersion.current || identity !== identityRef.current) return;
+      if (version !== refreshVersion.current || identity !== identityRef.current) return true;
       stateRef.current = next;
       setState(next);
       setLive(true);
@@ -248,16 +248,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Visitors are expected to lack access to private tables; only log it.
         console.warn(`Some portal data could not be read: ${failed.join(", ")}`);
       }
+      return true;
     } catch (err) {
-      if (version !== refreshVersion.current || identity !== identityRef.current) return;
+      if (version !== refreshVersion.current || identity !== identityRef.current) return true;
       setLive(false);
       // Anonymous visitors on the public and login pages cannot read private
       // tables, so never shout "live data unavailable" at them; a genuinely
       // disconnected build is already explained by the sign-in notice. Signed-in
       // users still get the toast when their data cannot be read.
       const message = err instanceof Error ? err.message : String(err);
-      if (identity) toast.error(`Live data unavailable: ${message}`);
+      if (identity && !quiet) toast.error(`Live data unavailable: ${message}`);
       else console.warn(`Live data unavailable: ${message}`);
+      return false;
     }
   }, []);
 
@@ -305,7 +307,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", onFocus);
       void supabase.removeChannel(channel);
     };
-  }, [authReady, sessionUserId, refresh, reloadKey]);
+  }, [authReady, sessionUserId, refresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -369,7 +371,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refresh,
       reloadLiveData: async () => {
         setReloadKey((key) => key + 1);
-        await refresh();
+        return refresh();
       },
       login: async (emailOrUserId, password) => {
         if (!password) return "Enter your portal password to sign in.";
@@ -1041,12 +1043,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       importSystemData: () => {
         throw new Error("Browser backup imports are disabled for live records. Use a reviewed, backed-up server restoration instead.");
       },
-      resetDemoData: () => {
+      resetDemoData: async () => {
         setReloadKey((k) => k + 1);
         const id = toast.loading("Refreshing portal data from the live database…");
-        void refresh()
-          .then(() => toast.success("Portal data is up to date.", { id }))
-          .catch(() => toast.error("Could not reach the live database. Check your connection and try again.", { id }));
+        const ok = await refresh(true);
+        if (ok) toast.success("Portal data is up to date.", { id });
+        else toast.error("Could not reach the live database. Check your connection and try again.", { id });
+        return ok;
       },
       adminUsers: async (action, body) => {
         const { data, error } = await supabase.functions.invoke("admin-users", {

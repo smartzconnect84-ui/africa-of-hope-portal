@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle, ChevronDown, LogOut, Menu, Search, X,
-  RefreshCw, Globe, Sparkles, type LucideIcon,
+  RefreshCw, Globe, Loader2, Sparkles, type LucideIcon,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { cn } from "@/aoh/lib/utils";
@@ -260,6 +260,7 @@ export default function Navigation({
   children: ReactNode;
 }) {
   const { state, currentUser, logout, resetDemoData } = useApp();
+  const [reloading, setReloading] = useState(false);
   // Build the visible views list directly from the static registry using the
   // current user context. This avoids calling useVisiblePortalViews() here
   // (which internally calls useApp() again) to keep the hook chain simple.
@@ -565,13 +566,20 @@ export default function Navigation({
         )}
         <button
           type="button"
-          onClick={() => resetDemoData()}
-          className="flex min-h-[40px] w-full items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[13px] font-medium leading-snug text-slate-500 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-slate-700"
+          onClick={() => {
+            if (reloading) return;
+            setReloading(true);
+            setDrawer(false);
+            void resetDemoData().finally(() => setReloading(false));
+          }}
+          disabled={reloading}
+          aria-busy={reloading}
+          className="flex min-h-[40px] w-full items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[13px] font-medium leading-snug text-slate-500 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-slate-700 disabled:opacity-70"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-slate-100 to-emerald-100/60 text-emerald-700 ring-1 ring-emerald-900/10">
-            <RefreshCw className="h-[20px] w-[20px] shrink-0" />
+            {reloading ? <Loader2 className="h-[20px] w-[20px] shrink-0 animate-spin" /> : <RefreshCw className="h-[20px] w-[20px] shrink-0" />}
           </span>
-          Reload live data
+          {reloading ? "Reloading…" : "Reload live data"}
         </button>
       </div>
     </nav>

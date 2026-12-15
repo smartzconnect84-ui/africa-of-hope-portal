@@ -18,7 +18,7 @@
  * never touched by this worker, so private student and admin data can never be
  * served from a cache.
  */
-const VERSION = "v10-push-banners";
+const VERSION = "v11-fresh-refresh";
 const BRAND_CACHE = 'aoh-public-brand-v1';
 const SHELL_CACHE = `aoh-shell-${VERSION}`;
 const ASSET_CACHE = `aoh-assets-${VERSION}`;
@@ -26,7 +26,7 @@ const IMAGE_CACHE = `aoh-images-${VERSION}`;
 const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE, IMAGE_CACHE, BRAND_CACHE];
 
 const OFFLINE_URL = "/offline.html";
-const SHELL = ["/", "/index.html", OFFLINE_URL, "/manifest.webmanifest", "/logo/aoh-logo.png", "/favicon.png", "/icons/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
+const SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest", "/logo/aoh-logo.png", "/favicon.png", "/icons/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
 const NAV_TIMEOUT = 5000;
 const IMAGE_CACHE_LIMIT = 60;
 
@@ -219,22 +219,40 @@ async function fromCache(request) {
   return (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
 }
 
+/** Keeps the cached app shell in step with the newest live page. */
+async function saveShell(response) {
+  if (!response || !response.ok) return;
+  try {
+    const cache = await caches.open(SHELL_CACHE);
+    await Promise.all([
+      cache.put("/index.html", response.clone()),
+      cache.put("/", response.clone()),
+    ]);
+  } catch {
+    /* A full or blocked cache must never block the live page. */
+  }
+}
+
 /** Network-first with a timeout so a flaky connection still renders offline. */
 async function networkFirstNavigation(request) {
+  // A refresh must ask the network for a fresh page, never the HTTP cache.
+  const network = fetch(request, { cache: "no-store" });
+  let timer;
   try {
     const response = await Promise.race([
-      fetch(request),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), NAV_TIMEOUT)),
+      network,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), NAV_TIMEOUT);
+      }),
     ]);
-    if (response && response.ok) {
-      const copy = response.clone();
-      caches
-        .open(SHELL_CACHE)
-        .then((cache) => cache.put("/index.html", copy))
-        .catch(() => undefined);
-    }
+    clearTimeout(timer);
+    void saveShell(response);
     return response;
   } catch {
+    clearTimeout(timer);
+    // A slow page that arrives after the timeout still refreshes the cache,
+    // so the next reload opens the newest version instead of an old copy.
+    network.then((response) => saveShell(response)).catch(() => undefined);
     // Any SPA route is served from the cached shell, then the offline page.
     return (
       (await caches.match("/index.html")) ||
