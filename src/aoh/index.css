@@ -1190,3 +1190,67 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
   letter-spacing: normal;
 }
+
+/* --------------------------------------------------------------------------
+   Public site motion boost.
+   Stronger hover, press and scroll movement for CTAs, buttons, cards and
+   sections. Scoped to `.aoh-public`, so the portal and assistant do not move.
+   Every effect is off for visitors who ask for reduced motion.
+   -------------------------------------------------------------------------- */
+@keyframes aoh-rise-in {
+  from { opacity: 0; transform: translate3d(0, 42px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aoh-public :is(a, button) {
+    transition:
+      transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.24s ease,
+      background-color 0.22s ease,
+      border-color 0.22s ease,
+      color 0.22s ease,
+      opacity 0.22s ease;
+  }
+  @media (hover: hover) {
+    .aoh-public :is(a, button):not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+    .aoh-public :is(a, button)[class*="bg-"]:not(:disabled):hover {
+      box-shadow: 0 12px 26px -14px rgb(4 32 22 / 0.55);
+    }
+  }
+  .aoh-public :is(a, button):not(:disabled):active {
+    transform: translateY(0) scale(0.96);
+  }
+
+  .aoh-public :is(article, .aoh-card) {
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+  @media (hover: hover) {
+    .aoh-public :is(article, .aoh-card):hover {
+      transform: translateY(-8px);
+      box-shadow: 0 24px 46px -24px rgb(4 32 22 / 0.45);
+    }
+  }
+  .aoh-public article img {
+    transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (hover: hover) {
+    .aoh-public article:hover img { transform: scale(1.05); }
+  }
+
+  /* Sections and homepage blocks rise as they enter the viewport.
+     Only browsers with scroll-driven animation run this. */
+  @supports (animation-timeline: view()) {
+    .aoh-public :is(section, .home-block) {
+      animation: aoh-rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+

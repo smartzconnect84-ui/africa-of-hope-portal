@@ -5,8 +5,11 @@ import Marquee from "@/aoh/components/animata/container/marquee";
 import type { Announcement } from "@/aoh/types";
 
 function visibleTo(a: Announcement, role: string, now: number): boolean {
-  if ((a.status ?? "published") !== "published") return false;
+  const status = a.status ?? "published";
+  // A scheduled bulletin goes live at its time, even before anyone edits it.
+  if (status !== "published" && status !== "scheduled") return false;
   if (a.scheduledAt && new Date(a.scheduledAt).getTime() > now) return false;
+  if (status === "scheduled" && !a.scheduledAt) return false;
   if (a.expiresAt && new Date(a.expiresAt).getTime() < now) return false;
   const audience = a.audience ?? "all";
   if (audience === "students") return role === "Student" || role !== "Teacher-Instructor";

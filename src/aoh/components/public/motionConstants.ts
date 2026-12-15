@@ -9,18 +9,18 @@ import type { Variants } from "framer-motion";
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
 export const fadeUpVariants: Variants = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
+  hidden: { opacity: 0, y: 38, scale: 0.98 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.7, ease: EASE } },
 };
 
 export const staggerContainer: Variants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.04 } },
+  visible: { transition: { staggerChildren: 0.14, delayChildren: 0.06 } },
 };
 
 /** Press/hover affordance for buttons and tappable chips (scale only — no layout shift). */
 export const buttonMotionProps = {
-  whileHover: { scale: 1.02 },
-  whileTap: { scale: 0.98 },
-  transition: { duration: 0.15, ease: EASE },
+  whileHover: { scale: 1.05, y: -2 },
+  whileTap: { scale: 0.94 },
+  transition: { duration: 0.18, ease: EASE },
 };
