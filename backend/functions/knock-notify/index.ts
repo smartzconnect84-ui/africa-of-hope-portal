@@ -36,12 +36,32 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Only staff who manage announcements may trigger arbitrary Knock workflows.
+  // Without this gate any signed-in account could push or email any user.
+  const { data: allowed, error: permissionError } = await supabase.rpc("has_permission", {
+    perm: "announcements.manage",
+  });
+  if (permissionError || allowed !== true) {
+    return new Response(JSON.stringify({ error: "Forbidden" }), {
+      status: 403,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   const body = await req.json().catch(() => ({}));
   const workflow = String(body?.workflow ?? "");
   const recipients = Array.isArray(body?.recipients) ? body.recipients : [];
   const data = body?.data ?? {};
-  if (!workflow || recipients.length === 0) {
+  if (!workflow || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(workflow) || recipients.length === 0 || recipients.length > 500) {
     return new Response(JSON.stringify({ error: "workflow and recipients required" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const cleanRecipients = recipients.map((r) => (typeof r === "object" && r !== null ? r.id : r));
+  if (cleanRecipients.some((r) => typeof r !== "string" || !uuidPattern.test(r))) {
+    return new Response(JSON.stringify({ error: "Recipients must be user IDs" }), {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
@@ -55,7 +75,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${KNOCK_API_KEY}`,
       },
-      body: JSON.stringify({ recipients, data, actor: user.id }),
+      body: JSON.stringify({ recipients: cleanRecipients, data, actor: user.id }),
     },
   );
   const text = await res.text();

@@ -272,10 +272,18 @@ Deno.serve(async (req) => {
 
   const audience = String(body.audience ?? 'all').toLowerCase().slice(0, 40);
   const direct = String(body.user_id ?? (audience.startsWith('user:') ? audience.slice(5) : '')).trim();
+  const AUDIENCES = ['all', 'all_users', 'students', 'teachers', 'admins', 'staff'];
+  const isDirect = Boolean(direct);
+  if (!isDirect && !AUDIENCES.includes(audience)) {
+    return json({ error: 'Unknown audience.' }, 400);
+  }
+  if (isDirect && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(direct)) {
+    return json({ error: 'Invalid user_id.' }, 400);
+  }
 
   // Teachers and other staff may target classes, but an institution-wide send is
   // an administrator decision — the same rule the older sender enforced.
-  if ((audience === 'all' || audience === 'all_users') && !canBroadcast(String(profile?.role ?? ''))) {
+  if (!isDirect && (audience === 'all' || audience === 'all_users') && !canBroadcast(String(profile?.role ?? ''))) {
     return json({ error: 'Institution-wide sends require an administrator or registrar.' }, 403);
   }
 
