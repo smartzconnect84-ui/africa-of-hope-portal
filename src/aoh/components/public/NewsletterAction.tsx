@@ -21,7 +21,7 @@ export default function NewsletterAction({ action, params }: { action: 'confirm'
   return <section className="bg-[#f6f8f7] px-4 py-16 sm:py-24">
     <div className="aoh-card mx-auto max-w-xl rounded-2xl bg-white p-6 sm:p-10">
       {message ? <CheckCircle2 className="h-10 w-10 text-[#D4AF37]" aria-hidden="true" /> : <Mail className="h-10 w-10 text-[#D4AF37]" aria-hidden="true" />}
-      <h1 className="mt-5 text-2xl font-bold text-[#D4AF37]">{action === 'confirm' ? 'Confirm your newsletter subscription' : 'Unsubscribe from the newsletter'}</h1>
+      <h1 className="mt-5 text-2xl font-bold text-[#D4AF37]!">{action === 'confirm' ? 'Confirm your newsletter subscription' : 'Unsubscribe from the newsletter'}</h1>
       {!message && <p className="mt-4 text-sm leading-6 text-slate-600">{action === 'confirm' ? 'Choose Confirm subscription to receive news from AFRICA OF HOPE. You can unsubscribe at any time.' : 'Choose Unsubscribe to stop newsletters. Your school and account notifications will not be affected.'}</p>}
       {!valid && <p role="alert" className="mt-4 text-sm text-red-700">This link is invalid. Please use the complete link in your email or request a new confirmation below.</p>}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
