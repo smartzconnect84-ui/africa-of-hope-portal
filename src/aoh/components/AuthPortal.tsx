@@ -1021,7 +1021,7 @@ export default function AuthPortal({
                 size="lg"
                 showTagline={false}
                 showName={false}
-                className="mx-auto flex-col gap-1.5 [&_img]:origin-center [&_img]:scale-[1.4]"
+                className="mx-auto flex-col gap-1.5 [&_img]:origin-center [&_img]:scale-[1.75]"
                 nameClassName="text-center text-lg font-black normal-case tracking-normal sm:text-xl"
               />
               <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-[1.75rem]">{heading}</h2>

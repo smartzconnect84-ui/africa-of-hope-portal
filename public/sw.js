@@ -28,7 +28,7 @@ const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE, IMAGE_CACHE, BRAND_CACHE];
 const OFFLINE_URL = "/offline.html";
 // Keep the install pre-cache small. Big logos and PWA icons are cached only
 // when a page actually uses them, so first load keeps its bandwidth for the app.
-const SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest", "/favicon.png"];
+const SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest", "/favicon.png", "/favicon.ico"];
 const NAV_TIMEOUT = 2500;
 const IMAGE_CACHE_LIMIT = 60;
 

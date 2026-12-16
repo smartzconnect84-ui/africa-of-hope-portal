@@ -12,8 +12,6 @@ export function restorePublicLaunch() {
     if (!saved) return;
     const image = document.querySelector<HTMLImageElement>('#aoh-splash img');
     if (image && typeof saved.image === 'string' && safeImage(saved.image)) image.src = safeImage(saved.image);
-    const text = document.querySelector('#aoh-splash .aoh-splash-name');
-    if (text && typeof saved.text === 'string') text.textContent = saved.text.slice(0, 120);
   } catch { /* Static launch identity remains available. */ }
 }
 export function applyPublicBranding(w: WebsiteSettings) {
@@ -40,7 +38,7 @@ export function applyPublicBranding(w: WebsiteSettings) {
     if (!meta) { meta = document.createElement('meta'); meta.name = name; document.head.appendChild(meta); }
     meta.content = content;
   }
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ image: safeImage(pwa.splashImage), text: pwa.splashText })); } catch { /* Storage is optional. */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ image: safeImage(pwa.splashImage) })); } catch { /* Storage is optional. */ }
   restorePublicLaunch();
   if (!('serviceWorker' in navigator)) return;
   let cancelled = false;

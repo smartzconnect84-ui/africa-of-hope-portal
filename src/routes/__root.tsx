@@ -33,8 +33,8 @@ const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@4
 // Server-rendered launch screen: paints with the HTML, before any JS or CSS
 // file arrives. It also hides itself after 12s if JavaScript never runs.
 const SPLASH_CSS = `
-#aoh-splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;color:#16803C;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;letter-spacing:.18em;font-size:14px;text-align:center;padding:24px;transition:opacity .35s ease,visibility .35s ease}
-#aoh-splash img{width:132px;height:132px;object-fit:contain}
+#aoh-splash{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff;padding:24px;transition:opacity .35s ease,visibility .35s ease}
+#aoh-splash img{width:264px;height:264px;max-width:calc(100vw - 48px);max-height:calc(100dvh - 48px);object-fit:contain}
 #aoh-splash[data-hidden="true"]{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes aoh-splash-auto{to{opacity:0;visibility:hidden}}
 #aoh-splash{animation:aoh-splash-auto .3s ease 12s forwards}
@@ -111,8 +111,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
       // The web app manifest MUST be linked in the document itself. Without
       // this link Chrome never treats the page as installable, so the
       // "Install app" prompt (beforeinstallprompt) never fires.
@@ -175,8 +176,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body suppressHydrationWarning>
         <div id="aoh-splash" aria-hidden="true">
-          <img src="/icons/icon-192.png" alt="" width={132} height={132} />
-          <span className="aoh-splash-name">AFRICA OF HOPE</span>
+          <img src="/icons/icon-512.png" alt="" width={264} height={264} />
         </div>
         {children}
         {/* No-JS and non-rendering crawlers: plain, crawlable summary + links.
