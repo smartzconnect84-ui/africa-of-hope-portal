@@ -441,8 +441,8 @@ export async function listSubmissions(activityId: string): Promise<SelfPacedSubm
 export async function submitActivity(input: {
   activityId: string;
   userId: string;
-  content?: string;
-  fileUrl?: string;
+  content?: string | null;
+  fileUrl?: string | null;
 }): Promise<SelfPacedSubmission> {
   const { data, error } = await supabase
     .from("self_paced_submissions")

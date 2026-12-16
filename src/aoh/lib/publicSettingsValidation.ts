@@ -66,11 +66,13 @@ export function publicDestination(value: string): string {
 export function resolvedPwa(settings: WebsiteSettings) {
   const pwa = { ...DEFAULT_PWA, ...settings.pwa };
   const color = (v: unknown, fallback: string) => /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fallback;
+  const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
+    typeof value === 'string' && (allowed as readonly string[]).includes(value) ? value as T : fallback;
   return { ...pwa, name: pwa.name.trim() || DEFAULT_PWA.name, shortName: pwa.shortName.trim() || DEFAULT_PWA.shortName,
     themeColor: color((pwa as { themeColor?: unknown }).themeColor, DEFAULT_PWA.themeColor),
     backgroundColor: color((pwa as { backgroundColor?: unknown }).backgroundColor, DEFAULT_PWA.backgroundColor),
-    display: (['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const).includes((pwa as { display?: 'standalone' }).display) ? pwa.display : DEFAULT_PWA.display,
-    orientation: (['any', 'portrait', 'landscape'] as const).includes((pwa as { orientation?: 'any' }).orientation) ? pwa.orientation : DEFAULT_PWA.orientation,
+    display: pick((pwa as { display?: unknown }).display, ['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const, DEFAULT_PWA.display),
+    orientation: pick((pwa as { orientation?: unknown }).orientation, ['any', 'portrait', 'landscape'] as const, DEFAULT_PWA.orientation),
     ...Object.fromEntries((['icon192', 'icon512', 'maskable', 'touchIcon', 'splashImage'] as const).map(key => [key, publicImage(pwa[key], DEFAULT_PWA[key])])) };
 }
 

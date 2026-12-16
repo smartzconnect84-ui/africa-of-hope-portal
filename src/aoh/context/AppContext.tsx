@@ -728,7 +728,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message)) {
               const { code: _c, ...legacy } = row;
               if (Object.keys(legacy).length) res = await supabase.from("programs").update(legacy).eq("id", id);
-              else res = { error: null } as typeof res;
+              else res = { error: null } as unknown as typeof res;
             } else if (res.error && /delivery_modes|study_plan|image_url|published/i.test(res.error.message)) {
               const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, code: _c, ...base } = row;
               // Retry with code first (live table requires it), then without.
@@ -738,14 +738,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 const withCode = { ...base, ...(row.code !== undefined ? { code: row.code } : {}) };
                 res = Object.keys(withCode).length
                   ? await supabase.from("programs").update(withCode).eq("id", id)
-                  : ({ error: null } as typeof res);
+                  : ({ error: null } as unknown as typeof res);
                 if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message) && Object.keys(base).length) {
                   res = await supabase.from("programs").update(base).eq("id", id);
                 }
               } else if (Object.keys(dropNew).length) {
                 void dropNew;
-                res = { error: null } as typeof res;
-              } else res = { error: null } as typeof res;
+                res = { error: null } as unknown as typeof res;
+              } else res = { error: null } as unknown as typeof res;
             }
             if (res.error) return migrationHint(res.error.message, "Programme catalogue");
           }
