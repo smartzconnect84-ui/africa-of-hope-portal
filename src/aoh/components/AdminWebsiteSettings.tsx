@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import PublicContentEditor from './PublicContentEditor';
-import PublicPagesEditor from './PublicPagesEditor';
 import PwaSettingsEditor from './PwaSettingsEditor';
 import { resolvedPwa, validatePublicSettings, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
 import { DEFAULT_LAYOUT, DEFAULT_PWA } from '@/aoh/data/publicPresentation';

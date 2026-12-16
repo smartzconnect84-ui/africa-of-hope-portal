@@ -156,12 +156,6 @@ export const uploadSiteAsset = (folder: string, file: File) =>
 export const pruneSiteAssets = (folder: string, keepUrl?: string) =>
   pruneFolder(SITE_ASSETS_BUCKET, folder, keepUrl);
 
-export const uploadAuthBackground = (folder: string, file: File) =>
-  uploadPublicImage(SITE_ASSETS_BUCKET, `auth-background/${safeName(folder)}`, file);
-
-export const pruneAuthBackground = (folder: string, keepUrl?: string) =>
-  pruneFolder(SITE_ASSETS_BUCKET, `auth-background/${safeName(folder)}`, keepUrl);
-
 // ── Personal documents (private bucket, "profiles/<uid>/<ts>__<category>__<name>") ──
 
 const docFolder = (userId: string) => `profiles/${userId}`;
