@@ -46,6 +46,7 @@ const SEARCH_HINTS: Record<string, string> = {
   certificates: "awards diploma download",
   verification: "verify certificate check serial",
   announcements: "notices bulletin news notifications",
+  promotions: "campaigns popup pop-up promotions advertisements seasonal greetings marketing",
   blog: "news articles posts",
   policies: "rules terms school policy",
   "training-library": "materials resources library",

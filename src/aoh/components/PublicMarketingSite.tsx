@@ -38,6 +38,7 @@ import { listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib
 import { setPendingProgramApply } from "@/aoh/lib/programApply";
 import PublicNav from "./public/PublicNav";
 import ProgramAnnouncementPopup from "./public/ProgramAnnouncementPopup";
+import PromotionSpotlight from "./promotions/PromotionSpotlight";
 import WhatsAppEnquiry from "./public/WhatsAppEnquiry";
 import TermDatesPage from "./public/TermDatesPage";
 import AdmissionsPage from "./public/AdmissionsPage";
@@ -801,6 +802,12 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
         paused={menu}
         onExplore={() => { navigate("/programmes"); }}
         onApply={openApply}
+      />
+      <PromotionSpotlight
+        surface="public"
+        path={location.pathname}
+        pageKey={pageKeyForHref(location.pathname) || viewPageKey(view)}
+        paused={menu}
       />
       <CookieConsent />
 

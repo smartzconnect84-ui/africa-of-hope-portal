@@ -7,6 +7,7 @@ import Navigation from "./Navigation";
 import { useVisiblePortalViews, getPortalView } from "../portalViews";
 import AuthPortal, { type AuthTab } from "./AuthPortal";
 import PortalBulletinBanner from "./portal/PortalBulletinBanner";
+import PromotionSpotlight from "./promotions/PromotionSpotlight";
 import KnockProviderShell from "./notifications/KnockProviderShell";
 import PushPermissionPrompt from "./pwa/PushPermissionPrompt";
 import { Button } from "@/aoh/components/ui/button";
@@ -141,6 +142,7 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
         </Suspense>
       </div>
     </Navigation>
+    <PromotionSpotlight surface="portal" role={currentUser.role} view={activeKey} />
     <PushPermissionPrompt />
     </KnockProviderShell>
   );

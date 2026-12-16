@@ -70,6 +70,7 @@ const QuizBuilder = lazy(() => import("./components/quiz/QuizBuilder"));
 const StudentQuizzes = lazy(() => import("./components/quiz/StudentQuizzes"));
 const AcademicPlanning = lazy(() => import("./components/AcademicPlanning"));
 const AnnouncementManager = lazy(() => import("./components/AnnouncementManager"));
+const PromotionManager = lazy(() => import("./components/promotions/PromotionManager"));
 const MessagingWorkspace = lazy(() => import("./components/messaging/MessagingWorkspace"));
 const BlogManager = lazy(() => import("./components/portal/BlogManager"));
 const SchoolPolicies = lazy(() => import("./components/policies/SchoolPolicies"));
@@ -450,6 +451,13 @@ export const PORTAL_VIEWS: PortalView[] = [
     render: (ctx) => <BulletinHub ctx={ctx} />,
   },
   {
+    key: "promotions",
+    label: "Promotions & Pop-up Manager",
+    icon: Megaphone,
+    visible: (ctx) => ctx.canAny("cms.manage", "announcements.manage"),
+    render: () => <PromotionManager />,
+  },
+  {
     key: "blog",
     label: "Blog",
     icon: Newspaper,
@@ -585,6 +593,7 @@ const NAV_RELEVANCE_ORDER = [
   "certificates",
   "verification",
   "announcements",
+  "promotions",
   "helpdesk",
   "grade-appeals",
   "policies",
@@ -658,7 +667,7 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
   {
     id: "community",
     label: "Support & Community",
-    keys: ["announcements", "helpdesk", "grade-appeals", "policies", "blog", "opportunities"],
+    keys: ["announcements", "promotions", "helpdesk", "grade-appeals", "policies", "blog", "opportunities"],
   },
   {
     id: "system",
