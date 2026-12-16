@@ -245,9 +245,10 @@ export function createBlogApi(client: BlogApiClient, now: () => number = Date.no
     },
 
     async remove(id: string, coverImagePath?: string | null): Promise<void> {
-      const { error } = await client.from("blog_posts").delete().eq("id", id);
+      const { data, error } = await client.from("blog_posts").delete().eq("id", id).select("id");
       const message = explainBlogError(error);
       if (message) throw new Error(message);
+      if (!data || data.length === 0) throw new Error("Nothing was deleted. Your account may not have permission, or the post is already gone.");
       await removeCoverBestEffort(coverImagePath);
     },
 

@@ -1,4 +1,5 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 
 export interface YearbookEntry {
   id: string;
@@ -67,6 +68,5 @@ export async function setYearbookApproved(id: string, approved: boolean): Promis
 }
 
 export async function deleteYearbookEntry(id: string): Promise<void> {
-  const { error } = await supabase.from("yearbook_entries").delete().eq("id", id);
-  if (error) throw error;
+  await deleteRowById("yearbook_entries", id);
 }

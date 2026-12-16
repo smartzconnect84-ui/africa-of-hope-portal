@@ -1,4 +1,5 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 
 export interface Enquiry {
   id: string;
@@ -76,8 +77,7 @@ export async function updateEnquiry(id: string, patch: Pick<Partial<Enquiry>, "r
 }
 
 export async function removeEnquiry(id: string): Promise<void> {
-  const { error } = await supabase.from("website_enquiries").delete().eq("id", id);
-  if (error) throw error;
+  await deleteRowById("website_enquiries", id);
 }
 
 /** Extract a dialable WhatsApp number from the free-form contact setting. */

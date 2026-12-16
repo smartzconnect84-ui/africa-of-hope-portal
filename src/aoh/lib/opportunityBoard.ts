@@ -1,4 +1,5 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 import { uploadBusinessLogo, uploadSiteAsset } from "./storage";
 
 export interface Vacancy {
@@ -172,8 +173,7 @@ export async function updateVacancy(
 }
 
 export async function deleteVacancy(id: string): Promise<void> {
-  const { error } = await supabase.from("staff_vacancies").delete().eq("id", id);
-  if (error) throw error instanceof Error ? error : new Error("Could not delete vacancy.");
+  await deleteRowById("staff_vacancies", id);
 }
 
 /* ---------- Staff admin: applications queue ---------- */
@@ -199,8 +199,7 @@ export async function setApplicationStatus(id: string, status: string): Promise<
 }
 
 export async function deleteApplication(id: string): Promise<void> {
-  const { error } = await supabase.from("vacancy_applications").delete().eq("id", id);
-  if (error) throw error instanceof Error ? error : new Error("Could not delete application.");
+  await deleteRowById("vacancy_applications", id);
 }
 
 /* ---------- Staff admin: alumni businesses ---------- */
@@ -229,8 +228,7 @@ export async function updateBusiness(
 }
 
 export async function deleteBusiness(id: string): Promise<void> {
-  const { error } = await supabase.from("alumni_businesses").delete().eq("id", id);
-  if (error) throw error instanceof Error ? error : new Error("Could not delete business.");
+  await deleteRowById("alumni_businesses", id);
 }
 
 export async function setBusinessApproved(id: string, approved: boolean): Promise<void> {
@@ -261,8 +259,7 @@ export async function listDrafts(): Promise<{ items: ApplicationDraftRow[]; back
 }
 
 export async function deleteDraft(id: string): Promise<void> {
-  const { error } = await supabase.from("application_drafts").delete().eq("id", id);
-  if (error) throw error instanceof Error ? error : new Error("Could not delete draft.");
+  await deleteRowById("application_drafts", id);
 }
 
 /* ---------- Public writes ---------- */

@@ -767,8 +767,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       deleteProgram: async (id) => {
         try {
-          const { error } = await supabase.from("programs").delete().eq("id", id);
+          const { data, error } = await supabase.from("programs").delete().eq("id", id).select("id");
           if (error) return migrationHint(error.message, "Programme catalogue");
+          if (!data?.length) return "Nothing was deleted. Your account may not have permission, or the programme is already gone.";
           setState((s) => ({ ...s, programs: s.programs.filter((p) => p.id !== id) }));
           await refresh();
           return null;
@@ -844,8 +845,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const { error: linkError } = await supabase.from("cohort_students").delete().eq("cohort_id", id);
           if (linkError) return migrationHint(linkError.message, "Enrolment");
-          const { error } = await supabase.from("cohorts").delete().eq("id", id);
+          const { data, error } = await supabase.from("cohorts").delete().eq("id", id).select("id");
           if (error) return migrationHint(error.message, "Cohorts");
+          if (!data?.length) return "Nothing was deleted. Your account may not have permission, or the cohort is already gone.";
           setState((s) => ({ ...s, cohorts: s.cohorts.filter((c) => c.id !== id) }));
           await refresh();
           return null;
@@ -917,8 +919,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       deleteAssignment: async (id) => {
         await supabase.from("submissions").delete().eq("assignment_id", id);
-        const { error } = await supabase.from("assignments").delete().eq("id", id);
+        const { data, error } = await supabase.from("assignments").delete().eq("id", id).select("id");
         if (error) throw new Error(migrationHint(error.message, "Assignments"));
+        if (!data?.length) throw new Error("Nothing was deleted. Your account may not have permission, or the assignment is already gone.");
         setState((s) => ({ ...s, assignments: s.assignments.filter((a) => a.id !== id), submissions: s.submissions.filter((x) => x.assignmentId !== id) }));
         await refresh();
       },
@@ -978,8 +981,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return null;
       },
       deleteFeeTransaction: async (id) => {
-        const { error } = await supabase.from("fee_transactions").delete().eq("id", id);
+        const { data, error } = await supabase.from("fee_transactions").delete().eq("id", id).select("id");
         if (error) return migrationHint(error.message, "Fee transactions");
+        if (!data?.length) return "Nothing was deleted. Your account may not have permission, or the transaction is already gone.";
         setState((s) => ({ ...s, fees: s.fees.filter((f) => f.id !== id) }));
         await refresh();
         return null;

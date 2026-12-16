@@ -316,9 +316,10 @@ export function createPaymentsApi(client: PaymentsApiClient) {
     },
 
     async deleteChannel(id: string): Promise<void> {
-      const { error } = await client.from("payment_channels").delete().eq("id", id);
+      const { data, error } = await client.from("payment_channels").delete().eq("id", id).select("id");
       const message = explainPaymentError(error);
       if (message) throw new Error(message);
+      if (!data || data.length === 0) throw new Error("Nothing was deleted. Your account may not have permission, or the channel is already gone.");
     },
 
     /** Admin view across every student; optionally scoped to one status. */

@@ -3,6 +3,7 @@ import { CalendarDays, Clock, MapPin, Pencil, Plus, Printer, Trash2, User } from
 import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -248,17 +249,19 @@ export default function CohortTimetable() {
   async function handleDelete(id: string) {
     const slot = slots.find((s) => s.id === id);
     if (!slot || !window.confirm(`Remove "${slot.title}" on ${DAY_LABELS[slot.day_of_week]} ${slot.starts_at.slice(0, 5)}–${slot.ends_at.slice(0, 5)}?`)) return;
-    setSlots((prev) => prev.filter((s) => s.id !== id));
-    saveLocal(loadLocal().filter((s) => s.id !== id));
     if (!id.startsWith("local-")) {
       try {
-        const { error } = await supabase.from("cohort_timetable_slots").delete().eq("id", id);
-        if (error) throw error;
+        await deleteRowById("cohort_timetable_slots", id);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Could not remove slot on server; local copy removed.");
-        return;
+        const offline = /Failed to fetch|NetworkError|Load failed|fetch/i.test(err instanceof Error ? err.message : "");
+        if (!offline) {
+          toast.error(err instanceof Error ? err.message : "Could not remove this slot.");
+          return;
+        }
       }
     }
+    setSlots((prev) => prev.filter((s) => s.id !== id));
+    saveLocal(loadLocal().filter((s) => s.id !== id));
     toast.success("Slot removed.");
   }
 

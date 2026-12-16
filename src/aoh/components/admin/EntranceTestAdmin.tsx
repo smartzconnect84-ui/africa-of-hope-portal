@@ -5,6 +5,7 @@ import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Textarea } from "@/aoh/components/ui/textarea";
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 import {
   ENTRANCE_REQUIRE_KEY,
   loadEntrancePasses,
@@ -275,14 +276,23 @@ export default function EntranceTestAdmin() {
   }
 
   async function removePrep(id: string) {
+    if (!window.confirm("Remove this entrance preparation?")) return;
+    if (!id.startsWith("local-") && id.length > 20) {
+      try {
+        await deleteRowById("aptitude_preparations", id);
+      } catch (err) {
+        const offline = /Failed to fetch|NetworkError|Load failed|fetch/i.test(err instanceof Error ? err.message : "");
+        if (!offline) {
+          toast.error(err instanceof Error ? err.message : "Could not remove this preparation.");
+          return;
+        }
+      }
+    }
     setPreps((p) => {
       const next = p.filter((x) => x.id !== id);
       try { localStorage.setItem(PREP_LS, JSON.stringify(next)); } catch { /* optional */ }
       return next;
     });
-    try {
-      await supabase.from("aptitude_preparations").delete().eq("id", id);
-    } catch { /* offline */ }
     toast.success("Preparation removed.");
   }
 

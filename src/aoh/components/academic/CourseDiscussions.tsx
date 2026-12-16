@@ -4,6 +4,7 @@ import { BadgeCheck, Loader2, MessageCircle, Pencil, Plus, Reply, Send, Trash2 }
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type LearningUnit, type DiscussionReply as ReplyRow, type DiscussionThread as Thread } from "@/aoh/lib/academics";
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById, describeDeleteError } from "@/aoh/lib/deleteRow";
 import { cachedDiscussions, patchCachedReply, patchCachedThread, pendingDiscussionCount, queueReply, queueThread, removeCachedReply, removeCachedThread, syncDiscussions } from "@/aoh/lib/discussions";
 import { toast } from "sonner";
 import { Button } from "@/aoh/components/ui/button";
@@ -167,9 +168,15 @@ export default function CourseDiscussions() {
     if (!window.confirm("Delete this question and all its replies?")) return;
     savingRef.current = true; setSaving(true);
     try {
-      const { error } = await supabase.from("discussion_threads").delete().eq("id", threadId);
-      if (error) throw error;
-    } catch { /* offline or no table yet — remove it on this device */ }
+      await deleteRowById("discussion_threads", threadId);
+    } catch (err) {
+      const offline = /Failed to fetch|NetworkError|Load failed|fetch/i.test(err instanceof Error ? err.message : "");
+      if (!offline) {
+        toast.error(err instanceof Error ? describeDeleteError({ message: err.message }) : "Could not delete this question.");
+        savingRef.current = false; setSaving(false);
+        return;
+      }
+    }
     removeCachedThread(currentUser.id, threadId);
     setThreads((prev) => prev.filter((t) => t.id !== threadId));
     if (openThread === threadId) setOpenThread("");
@@ -201,9 +208,15 @@ export default function CourseDiscussions() {
     if (!window.confirm("Delete this reply?")) return;
     savingRef.current = true; setSaving(true);
     try {
-      const { error } = await supabase.from("discussion_replies").delete().eq("id", replyId);
-      if (error) throw error;
-    } catch { /* offline or no table yet — remove it on this device */ }
+      await deleteRowById("discussion_replies", replyId);
+    } catch (err) {
+      const offline = /Failed to fetch|NetworkError|Load failed|fetch/i.test(err instanceof Error ? err.message : "");
+      if (!offline) {
+        toast.error(err instanceof Error ? describeDeleteError({ message: err.message }) : "Could not delete this reply.");
+        savingRef.current = false; setSaving(false);
+        return;
+      }
+    }
     removeCachedReply(currentUser.id, threadId, replyId);
     setThreads((prev) => prev.map((t) => (t.id === threadId ? { ...t, replies: t.replies.filter((r) => r.id !== replyId) } : t)));
     toast.success("Reply deleted.");

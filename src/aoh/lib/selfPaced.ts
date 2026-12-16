@@ -1,4 +1,5 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 
 export interface SelfPacedParticipation {
   id: string;
@@ -265,8 +266,7 @@ export async function createWeek(input: {
 }
 
 export async function deleteWeek(id: string): Promise<void> {
-  const { error } = await supabase.from("self_paced_weeks").delete().eq("id", id);
-  if (error) throw error;
+  await deleteRowById("self_paced_weeks", id);
 }
 
 export async function updateWeek(id: string, patch: { title?: string; objectives?: string | null; availableFrom?: string | null; completionRequiresPercent?: number; published?: boolean }): Promise<void> {
@@ -281,8 +281,7 @@ export async function updateWeek(id: string, patch: { title?: string; objectives
 }
 
 export async function deleteLesson(id: string): Promise<void> {
-  const { error } = await supabase.from("self_paced_lessons").delete().eq("id", id);
-  if (error) throw error;
+  await deleteRowById("self_paced_lessons", id);
 }
 
 export async function updateLesson(id: string, patch: { title?: string; content?: string | null; resourceUrls?: string[]; published?: boolean }): Promise<void> {
@@ -296,8 +295,7 @@ export async function updateLesson(id: string, patch: { title?: string; content?
 }
 
 export async function deleteActivity(id: string): Promise<void> {
-  const { error } = await supabase.from("self_paced_activities").delete().eq("id", id);
-  if (error) throw error;
+  await deleteRowById("self_paced_activities", id);
 }
 
 export async function updateActivity(id: string, patch: { title?: string; description?: string | null; published?: boolean }): Promise<void> {
@@ -354,8 +352,7 @@ export async function updateResource(id: string, patch: { title?: string; url?: 
 }
 
 export async function deleteResource(id: string): Promise<void> {
-  const { error } = await supabase.from("self_paced_resources").delete().eq("id", id);
-  if (error) throw error;
+  await deleteRowById("self_paced_resources", id);
 }
 
 // --- Lessons ---

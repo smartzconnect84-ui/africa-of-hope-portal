@@ -1,4 +1,5 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { deleteRowById } from "@/aoh/lib/deleteRow";
 import type {
   PlayerQuestion,
   Quiz,
@@ -174,8 +175,11 @@ export async function updateQuiz(id: string, draft: QuizDraft): Promise<Quiz> {
 }
 
 export async function deleteQuiz(id: string): Promise<void> {
-  const { error } = await supabase.from("quizzes").delete().eq("id", id);
-  asError(error);
+  try {
+    await deleteRowById("quizzes", id);
+  } catch (e) {
+    asError(e as { message: string } | null);
+  }
 }
 
 export interface QuestionDraft {
@@ -223,8 +227,11 @@ export async function updateQuestion(id: string, quizId: string, draft: Question
 }
 
 export async function deleteQuestion(id: string): Promise<void> {
-  const { error } = await supabase.from("quiz_questions").delete().eq("id", id);
-  asError(error);
+  try {
+    await deleteRowById("quiz_questions", id);
+  } catch (e) {
+    asError(e as { message: string } | null);
+  }
 }
 
 /** Persists a new question order after a drag-and-drop reorder in the builder. */
