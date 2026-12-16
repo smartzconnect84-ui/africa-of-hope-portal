@@ -1,7 +1,17 @@
+import { useState } from 'react';
 import { ArrowRight, GraduationCap, Quote } from 'lucide-react';
 import PartnerShowcase from './PartnerShowcase';
 import type { WebsiteSettings, SectionCopy } from '@/aoh/types';
 import { Reveal } from '../Navigation';
+
+function StoryAvatar({ src, name }: { src?: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const url = (src ?? "").trim();
+  if (url && !failed) {
+    return <img src={url} alt={`${name} photo`} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full object-cover" />;
+  }
+  return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-base font-bold text-emerald-900">{name.trim().charAt(0).toUpperCase()}</span>;
+}
 
 /** CMS-led stories: no generated quotes, star ratings or inferred graduate counts. */
 export default function ImpactSection({ copy, w }: { copy: SectionCopy; w: WebsiteSettings }) {
@@ -42,7 +52,7 @@ export default function ImpactSection({ copy, w }: { copy: SectionCopy; w: Websi
               <Quote className="h-8 w-8 text-amber-600" aria-hidden="true" />
               <blockquote className="mt-4 flex-1 whitespace-pre-line break-words text-base leading-8 sm:text-lg">{story.quote}</blockquote>
               <figcaption className="mt-6 flex min-w-0 items-center gap-3 border-t border-emerald-900/10 pt-5">
-                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-base font-bold text-emerald-900">{story.name.trim().charAt(0).toUpperCase()}</span>
+                <StoryAvatar key={story.avatar || "none"} src={story.avatar} name={story.name} />
                 <div className="min-w-0"><p className="break-words text-sm font-bold">{story.name}</p>{story.program && <p className="mt-1 break-words text-xs leading-5 text-slate-600">{story.program}</p>}</div>
               </figcaption>
             </figure>

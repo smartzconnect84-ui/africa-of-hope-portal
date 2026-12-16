@@ -247,7 +247,7 @@ export default function CampusLifeEditor({ draft, patch }: { draft: WebsiteSetti
               <>
                 <Field label="Title" value={item.title} onChange={(v) => update({ title: v })} />
                 <Field label="Type / size note" value={item.meta} onChange={(v) => update({ meta: v })} placeholder="e.g. Programme guide · JPG" />
-                <ImageBox label="File (image/PDF cover)" folder="pages/campus-life" value={item.href} onChange={(href) => update({ href })} />
+                <ImageBox label="File or image link" folder="pages/campus-life" value={item.href} onChange={(href) => update({ href })} />
               </>
             )}
           />

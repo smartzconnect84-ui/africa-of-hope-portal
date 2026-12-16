@@ -68,12 +68,17 @@ export function resolvedPwa(settings: WebsiteSettings) {
   const color = (v: unknown, fallback: string) => /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fallback;
   const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
     typeof value === 'string' && (allowed as readonly string[]).includes(value) ? value as T : fallback;
+  const assets = Object.fromEntries((['icon192', 'icon512', 'maskable', 'touchIcon', 'splashImage'] as const).map(key => [key, publicImage(pwa[key], DEFAULT_PWA[key])])) as Record<'icon192' | 'icon512' | 'maskable' | 'touchIcon' | 'splashImage', string>;
+  // Older builds saved the Branding-tab splash upload in logos.splash. Use it
+  // only when no separate PWA launch image has been published yet.
+  const legacySplash = publicImage(settings.logos?.splash, '');
+  if (assets.splashImage === DEFAULT_PWA.splashImage && legacySplash) assets.splashImage = legacySplash;
   return { ...pwa, name: pwa.name.trim() || DEFAULT_PWA.name, shortName: pwa.shortName.trim() || DEFAULT_PWA.shortName,
     themeColor: color((pwa as { themeColor?: unknown }).themeColor, DEFAULT_PWA.themeColor),
     backgroundColor: color((pwa as { backgroundColor?: unknown }).backgroundColor, DEFAULT_PWA.backgroundColor),
     display: pick((pwa as { display?: unknown }).display, ['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const, DEFAULT_PWA.display),
     orientation: pick((pwa as { orientation?: unknown }).orientation, ['any', 'portrait', 'landscape'] as const, DEFAULT_PWA.orientation),
-    ...Object.fromEntries((['icon192', 'icon512', 'maskable', 'touchIcon', 'splashImage'] as const).map(key => [key, publicImage(pwa[key], DEFAULT_PWA[key])])) };
+    ...assets };
 }
 
 export function resolvedCampusLife(settings: WebsiteSettings) {

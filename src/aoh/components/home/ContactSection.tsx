@@ -8,6 +8,7 @@ import type { WebsiteSettings, SectionCopy, SystemSettings } from "@/aoh/types";
 import { Reveal } from "../Navigation";
 import { EnquiryForm } from "./FaqSection";
 import { saveEnquiry } from "@/aoh/lib/enquiries";
+import { PageHeroImage } from "../public/PageImage";
 
 function VisitForm() {
   const [form, setForm] = useState({ name: "", contact: "", date: "", group: "" });
@@ -91,6 +92,7 @@ export default function ContactSection({
       id="contact"
       className="scroll-mt-24 bg-gradient-to-b from-[#eef4f0] via-[#f6f8f7] to-white py-10 sm:py-12"
     >
+      <PageHeroImage src={w.pageImages?.contact} alt="Contact us" />
       <div className="mx-auto max-w-6xl px-4">
         <Reveal>
           <div className="max-w-2xl">

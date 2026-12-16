@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, CalendarDays, Images, MapPin, Search, Store } from "lucide-react";
+import { BookOpen, Building2, CalendarDays, Images, MapPin, Search, Store } from "lucide-react";
 import { ScrollReveal } from "./motion";
 import { useApp } from "@/aoh/context/AppContext";
 import { resolvedCampusLife } from "@/aoh/lib/publicSettingsValidation";
@@ -12,6 +12,7 @@ const TABS = [
   { id: "events", label: "Events", icon: CalendarDays },
   { id: "vacancies", label: "Vacancies", icon: Building2 },
   { id: "businesses", label: "Businesses", icon: Store },
+  { id: "library", label: "Library", icon: BookOpen },
   { id: "yearbook", label: "Yearbook", icon: CalendarDays },
 ] as const;
 
@@ -238,6 +239,38 @@ function Businesses() {
   );
 }
 
+function Library() {
+  const { state } = useApp();
+  const cms = resolvedCampusLife(state.websiteSettings);
+  const resources = cms.resources.filter((item) => item.title.trim());
+  return (
+    <section aria-labelledby="campus-library-heading">
+      <h2 id="campus-library-heading" className="text-xl font-bold text-emerald-950">{cms.sectionTitles.library || "Library & downloads"}</h2>
+      {cms.sectionBodies.library ? <p className="mt-1 text-sm text-slate-600">{cms.sectionBodies.library}</p> : null}
+      {resources.length === 0 ? (
+        <p className={`${cardClass} mt-5 text-sm text-slate-600`}>No downloads have been published yet.</p>
+      ) : (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {resources.map((item) => {
+            const href = /^(https:\/\/|\/(?!\/))/.test(item.href.trim()) ? item.href.trim() : "";
+            return (
+              <article key={item.id} className={cardClass}>
+                {item.meta ? <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{item.meta}</p> : null}
+                <h3 className="mt-2 font-bold text-emerald-950">{item.title}</h3>
+                {href ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900">
+                    Open file
+                  </a>
+                ) : <p className="mt-3 text-xs text-slate-500">A file link has not been added yet.</p>}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function CampusLifePage() {
   const { state } = useApp();
   const cms = resolvedCampusLife(state.websiteSettings);
@@ -250,6 +283,7 @@ export default function CampusLifePage() {
     events: <Events />,
     vacancies: <Vacancies />,
     businesses: <Businesses />,
+    library: <Library />,
     yearbook: <YearbookWall />,
   }[safeTab];
 

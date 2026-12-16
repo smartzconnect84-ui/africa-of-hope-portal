@@ -1,8 +1,18 @@
+import { useState } from 'react';
 import { ArrowRight, GraduationCap, HeartHandshake, Quote, ShieldCheck, Sparkles } from 'lucide-react';
 import { useApp } from '@/aoh/context/AppContext';
 import { getPublicPage } from '@/aoh/lib/publicPages';
 import { ScrollReveal } from './motion';
 import ExpandableImage from './PageImage';
+
+function StoryAvatar({ src, name }: { src?: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const url = (src ?? '').trim();
+  if (url && !failed) {
+    return <img src={url} alt={`${name} photo`} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full object-cover" />;
+  }
+  return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-base font-bold text-emerald-900">{name.trim().charAt(0).toUpperCase()}</span>;
+}
 
 /** Professional standalone Impact page: proof, stories, stats, partners and CTAs. CMS-driven. */
 export default function ImpactPage({ onApply }: { onApply: (programId?: string) => void }) {
@@ -115,9 +125,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
                     <Quote className="h-8 w-8 text-amber-600" aria-hidden="true" />
                     <blockquote className="mt-4 flex-1 whitespace-pre-line text-base leading-8">{story.quote}</blockquote>
                     <figcaption className="mt-6 flex items-center gap-3 border-t border-emerald-900/10 pt-5">
-                      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-base font-bold text-emerald-900">
-                        {story.name.trim().charAt(0).toUpperCase()}
-                      </span>
+                      <StoryAvatar key={story.avatar || 'none'} src={story.avatar} name={story.name} />
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold">{story.name}</span>
                         {story.program ? <span className="mt-0.5 block truncate text-xs text-slate-600">{story.program}</span> : null}

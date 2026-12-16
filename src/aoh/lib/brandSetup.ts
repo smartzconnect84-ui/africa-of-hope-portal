@@ -145,7 +145,7 @@ export async function copySuppliedBrandAssets(): Promise<BrandCopyResult> {
   const defaultLogo = logoFile ? await tryUpload("Default logo", "logo", logoFile) : null;
   if (defaultLogo) logoUrl = defaultLogo;
   for (const placement of BRAND_PLACEMENTS) {
-    const url = logoFile ? await tryUpload(`Logo (${placement})`, `logos/${placement}`, logoFile) : null;
+    const url = logoFile ? await tryUpload(`Logo (${placement})`, `logo/${placement}`, logoFile) : null;
     logos[placement] = url ?? BUILT_IN_LOGO;
   }
   const favicon = faviconFile ? await tryUpload("Favicon", "favicon", faviconFile) : null;
@@ -161,7 +161,7 @@ export async function copySuppliedBrandAssets(): Promise<BrandCopyResult> {
     if (defaultLogo) pruned.push(pruneSiteAssets("logo", defaultLogo));
     for (const placement of BRAND_PLACEMENTS) {
       const kept = logos[placement];
-      if (kept && kept !== BUILT_IN_LOGO) pruned.push(pruneSiteAssets(`logos/${placement}`, kept));
+      if (kept && kept !== BUILT_IN_LOGO) pruned.push(pruneSiteAssets(`logo/${placement}`, kept));
     }
     if (favicon) pruned.push(pruneSiteAssets("favicon", favicon));
     if (portraitUrl !== (FOUNDER_PROFILE.image || BUILT_IN_PORTRAIT)) pruned.push(pruneSiteAssets("team", portraitUrl));

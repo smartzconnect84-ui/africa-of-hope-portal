@@ -7,6 +7,7 @@ import { AuthProvider } from "@/aoh/auth/AuthProvider";
 import type { AuthTab } from "./components/AuthPortal";
 import { LanguageProvider } from "./lib/locale";
 import { dismissSplash } from "@/aoh/lib/pwa";
+import { applyPublicBranding } from "@/aoh/lib/publicBranding";
 // Start the public site bundle at once, in parallel with the rest of the app,
 // instead of waiting for the first render to ask for it.
 const publicMarketingSite = import("./components/PublicMarketingSite");
@@ -49,6 +50,10 @@ function Shell() {
     const id = window.requestAnimationFrame(() => dismissSplash());
     return () => window.cancelAnimationFrame(id);
   }, []);
+
+  // Apply the published favicon, install icons, manifest and launch-screen
+  // image. This saves the launch image for the next startup on this device.
+  useEffect(() => applyPublicBranding(state.websiteSettings), [state.websiteSettings]);
 
   useEffect(() => {
     try { localStorage.setItem("aoh-site", site); } catch { /* optional preference */ }

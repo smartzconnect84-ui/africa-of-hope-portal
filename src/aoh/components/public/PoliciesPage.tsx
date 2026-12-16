@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { FileText, Loader2, ShieldCheck } from "lucide-react";
 import { listPolicies, type SchoolPolicy } from "@/aoh/lib/schoolPolicies";
 import { ScrollReveal } from "./motion";
+import { useApp } from "@/aoh/context/AppContext";
+import { PageHeroImage } from "./PageImage";
 
 export default function PoliciesPage() {
+  const { state } = useApp();
   const [policies, setPolicies] = useState<SchoolPolicy[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -23,6 +26,8 @@ export default function PoliciesPage() {
   const active = policies?.find((p) => p.slug === open) ?? null;
 
   return (
+    <>
+    <PageHeroImage src={state.websiteSettings.pageImages?.policies} alt="School policies" />
     <section className="bg-[#f6f8f7] py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <ScrollReveal>
@@ -91,5 +96,6 @@ export default function PoliciesPage() {
         )}
       </div>
     </section>
+    </>
   );
 }

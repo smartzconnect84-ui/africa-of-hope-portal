@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { WebsiteSettings } from '@/aoh/types';
 import { DEFAULT_PWA } from '@/aoh/data/publicPresentation';
-import type { PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
+import { resolvedPwa, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
 import { uploadSiteAsset, validateFile, IMAGE_TYPES, MAX_IMAGE_INPUT_BYTES } from '@/aoh/lib/storage';
 import { Area, Field, ImageBox } from './CmsPrimitives';
 
@@ -22,6 +22,7 @@ const DISPLAYS = ['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const;
 const ORIENTATIONS = ['any', 'portrait', 'landscape'] as const;
 export default function PwaSettingsEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings>) => void; errors?: PublicSettingsErrors }) {
   const pwa = draft.pwa || DEFAULT_PWA;
+  const splashImage = resolvedPwa(draft).splashImage;
   const latest = useRef(pwa); latest.current = pwa;
   const change = (value: Partial<Pwa>) => patch({ pwa: { ...latest.current, ...value } });
   const input = useRef<HTMLInputElement>(null);
@@ -62,7 +63,7 @@ export default function PwaSettingsEditor({ draft, patch, errors = {} }: { draft
     <div className="grid gap-4 sm:grid-cols-2"><Field label="Application name" maxLength={120} error={errors['pwa.name']} value={pwa.name} onChange={name => change({ name })} /><Field label="Short name" maxLength={40} error={errors['pwa.shortName']} value={pwa.shortName} onChange={shortName => change({ shortName })} /></div>
     <Area label="Application description (up to 1000 characters)" maxLength={1000} error={errors['pwa.description']} value={pwa.description} onChange={description => change({ description })} />
     <Field label="Launch screen text" maxLength={120} error={errors['pwa.splashText']} value={pwa.splashText} onChange={splashText => change({ splashText })} />
-    <ImageBox label="Launch screen image" error={errors['pwa.splashImage']} folder="pwa/splash" value={pwa.splashImage} onChange={splashImage => change({ splashImage })} />
+    <ImageBox label="Launch screen image" error={errors['pwa.splashImage']} folder="pwa/splash" value={splashImage} onChange={splashImage => change({ splashImage })} />
     <div className="grid gap-4 sm:grid-cols-2">
       <div><label htmlFor="pwa-theme" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600">Theme color</label><div className="flex items-center gap-2"><input id="pwa-theme" type="color" value={/^#[0-9a-fA-F]{6}$/.test(pwa.themeColor) ? pwa.themeColor : '#16803C'} onChange={e => change({ themeColor: e.target.value })} className="h-11 w-14 rounded-xl border" /><Field label="Theme color hex" error={errors['pwa.themeColor']} value={pwa.themeColor} onChange={themeColor => change({ themeColor })} /></div></div>
       <div><label htmlFor="pwa-bg" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600">Background color</label><div className="flex items-center gap-2"><input id="pwa-bg" type="color" value={/^#[0-9a-fA-F]{6}$/.test(pwa.backgroundColor) ? pwa.backgroundColor : '#FFFFFF'} onChange={e => change({ backgroundColor: e.target.value })} className="h-11 w-14 rounded-xl border" /><Field label="Background color hex" error={errors['pwa.backgroundColor']} value={pwa.backgroundColor} onChange={backgroundColor => change({ backgroundColor })} /></div></div>

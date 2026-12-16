@@ -6,6 +6,7 @@ import { listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
 import { useApp } from "@/aoh/context/AppContext";
 import { MotionCard, ScrollReveal, StaggerGroup } from "./motion";
+import { PageHeroImage } from "./PageImage";
 import { motion } from "framer-motion";
 
 function formatDate(iso: string | null): string {
@@ -87,6 +88,8 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
           <p className="mt-4 max-w-3xl text-base leading-7 text-white/80">News, stories and updates from the academy.</p>
         </div>
       </section>
+
+      <PageHeroImage src={state.websiteSettings.pageImages?.blog} alt="Blog" />
 
       <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
         {categories.length > 2 && (

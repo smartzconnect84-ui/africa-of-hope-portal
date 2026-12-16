@@ -127,6 +127,8 @@ export default function ProgrammesPage({
         </div>
       </section>
 
+      <PageHeroImage src={state.websiteSettings.pageImages?.programmes} alt="Programmes" />
+
       <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">

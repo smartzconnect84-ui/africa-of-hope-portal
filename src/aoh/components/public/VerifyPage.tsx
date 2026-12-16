@@ -1,6 +1,8 @@
 import { ShieldCheck } from "lucide-react";
 import { VerificationPortal } from "@/aoh/components/CertificateVerification";
+import { useApp } from "@/aoh/context/AppContext";
 import { ScrollReveal } from "./motion";
+import { PageHeroImage } from "./PageImage";
 
 /**
  * Public certificate verification page. A printed QR code or shared link opens
@@ -8,7 +10,10 @@ import { ScrollReveal } from "./motion";
  * live institutional register as soon as the page mounts.
  */
 export default function VerifyPage({ serial }: { serial: string | null }) {
+  const { state } = useApp();
   return (
+    <>
+    <PageHeroImage src={state.websiteSettings.pageImages?.verify} alt="Verify a certificate" />
     <section className="bg-[#f6f8f7] py-14 sm:py-20">
       <div className="mx-auto max-w-4xl px-4">
         <ScrollReveal>
@@ -25,5 +30,6 @@ export default function VerifyPage({ serial }: { serial: string | null }) {
         </div>
       </div>
     </section>
+    </>
   );
 }

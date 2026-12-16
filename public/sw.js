@@ -92,10 +92,17 @@ self.addEventListener("message", (event) => {
       Array.isArray(manifest.icons) && manifest.icons.length === 3 &&
       manifest.icons.every(icon => { try { const url = new URL(icon.src); return url.protocol === 'https:' || url.origin === self.location.origin; } catch { return false; } });
     if (!valid) { event.ports[0]?.postMessage({ ok: false }); return; }
+    const color = (value, fallback) => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+    const displays = ['standalone', 'minimal-ui', 'browser', 'fullscreen'];
+    const orientations = ['any', 'portrait', 'landscape'];
     const identity = {
       id: '/', name: manifest.name, short_name: manifest.short_name, description: manifest.description,
-      start_url: '/', scope: '/', display: 'standalone', orientation: 'any', lang: 'en',
-      background_color: '#FFFFFF', theme_color: '#16803C',
+      start_url: '/', scope: '/',
+      display: displays.includes(manifest.display) ? manifest.display : 'standalone',
+      orientation: orientations.includes(manifest.orientation) ? manifest.orientation : 'any',
+      lang: 'en',
+      background_color: color(manifest.background_color, '#FFFFFF'),
+      theme_color: color(manifest.theme_color, '#16803C'),
       icons: manifest.icons.map((icon, i) => ({ src: icon.src, sizes: i === 0 ? '192x192' : '512x512', type: 'image/png', purpose: i === 2 ? 'maskable' : 'any' })),
       shortcuts: [['Programmes', 'programmes'], ['Admissions', 'admissions'], ['Get involved', 'support'], ['Blog', 'blog']].map(([name, hash]) => ({ name, url: '/#' + hash })),
     };
