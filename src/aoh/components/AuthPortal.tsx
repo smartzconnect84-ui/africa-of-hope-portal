@@ -1093,36 +1093,6 @@ export default function AuthPortal({
                 </div>
               ) : (
                 <>
-                  <div role="tablist" aria-label="Authentication" className="relative mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-                    {(["signin", "register"] as const).map((key) => {
-                      const active = tab === key;
-                      const disabled = key === "register" && !registrationOpen;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          disabled={disabled}
-                          onClick={() => setTab(key)}
-                          className={cn(
-                            "relative z-10 h-10 rounded-lg border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                            active ? "border-transparent text-white" : "border-[#D4AF37] bg-white/60 text-amber-600 shadow-[0_0_0_1px_#D4AF37] hover:text-amber-700",
-                          )}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="auth-tab-pill"
-                              className="absolute inset-0 -z-10 rounded-lg bg-emerald-700 shadow-sm"
-                              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                            />
-                          )}
-                          {key === "signin" ? "Sign in" : "Register"}
-                        </button>
-                      );
-                    })}
-                  </div>
-
                   {tab === "signin" ? (
                     <SignInForm
                       onForgot={(email) => { setResetEmail(email); setResetOpen(true); }}

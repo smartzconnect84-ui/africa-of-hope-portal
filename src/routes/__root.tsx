@@ -34,7 +34,7 @@ const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@4
 // file arrives. It also hides itself after 12s if JavaScript never runs.
 const SPLASH_CSS = `
 #aoh-splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;color:#16803C;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;letter-spacing:.18em;font-size:14px;text-align:center;padding:24px;transition:opacity .35s ease,visibility .35s ease}
-#aoh-splash img{width:84px;height:84px;object-fit:contain}
+#aoh-splash img{width:132px;height:132px;object-fit:contain}
 #aoh-splash[data-hidden="true"]{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes aoh-splash-auto{to{opacity:0;visibility:hidden}}
 #aoh-splash{animation:aoh-splash-auto .3s ease 12s forwards}
@@ -175,7 +175,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body suppressHydrationWarning>
         <div id="aoh-splash" aria-hidden="true">
-          <img src="/icons/icon-192.png" alt="" width={84} height={84} />
+          <img src="/icons/icon-192.png" alt="" width={132} height={132} />
           <span className="aoh-splash-name">AFRICA OF HOPE</span>
         </div>
         {children}

@@ -373,7 +373,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
               variants={enter}
               initial="hidden"
               animate="show"
-              className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/20 pt-4 sm:mt-8 sm:gap-x-7 sm:gap-y-3 sm:pt-5"
+              className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 sm:mt-8 sm:gap-x-7 sm:gap-y-3 sm:pt-5"
             >
               {trust.map(({ icon: Icon, label }) => (
                 <span
@@ -429,7 +429,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
           variants={enter}
           initial="hidden"
           animate="show"
-          className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-5 sm:mt-9 sm:gap-4"
+          className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-5 sm:mt-9 sm:gap-4"
         >
           <div className="flex items-start gap-2 sm:gap-4" role="group" aria-label="Choose a hero slide">
             {safeSlides.map((s, i) => {
