@@ -1,5 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap");
-
+/* Brand fonts are loaded after first paint from src/routes/__root.tsx so a
+   slow font server cannot block the page on a weak network. */
 @custom-variant dark (&:is(.dark *));
 
 @media print {

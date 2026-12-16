@@ -11,7 +11,7 @@
 //    sites_deploy both read. The Worker (sites/worker.js) serves
 //    dist/client through env.ASSETS and falls back to index.html.
 import { execFileSync } from "node:child_process";
-import { cp, rm, stat, writeFile } from "node:fs/promises";
+import { cp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { resolveSupabaseConfig, writeRuntimeConfig } from "./aoh-config.mjs";
 import { registerDeployOrigin } from "./register-auth-origin.mjs";
@@ -21,8 +21,26 @@ const assetsDir = path.join(root, "sites/assets");
 const clientDir = path.join(root, "dist/client");
 
 if (!process.argv.includes("--skip-vite")) {
+  // Remove old hashed files so stale chunks from earlier builds never deploy.
+  await rm(clientDir, { recursive: true, force: true });
   execFileSync("npx", ["vite", "build"], { stdio: "inherit", cwd: root });
 }
+
+// Speed: preloads emitted with fetchPriority="low" make the app's own script
+// wait behind images and fonts on a weak link. Remove that hint and start the
+// app and public-site chunks together with the entry script.
+const builtIndex = path.join(clientDir, "index.html");
+let indexSource = await readFile(builtIndex, "utf8");
+indexSource = indexSource.replace(/\s(?:fetchPriority|fetchpriority)="low"/g, "");
+const builtAssets = await readdir(path.join(clientDir, "assets")).catch(() => []);
+const earlyChunks = builtAssets.filter((name) => /^(entry|PublicMarketingSite)-[^/]+\.js$/.test(name));
+for (const name of earlyChunks) {
+  const href = `/assets/${name}`;
+  if (!indexSource.includes(href)) {
+    indexSource = indexSource.replace("</head>", `<link rel="modulepreload" href="${href}"/></head>`);
+  }
+}
+await writeFile(builtIndex, indexSource);
 
 // Point the build at this deployment's backend. Values from the environment
 // win; without them the committed public/aoh-config.js is kept as-is. Vite

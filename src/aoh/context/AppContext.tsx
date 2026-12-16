@@ -232,7 +232,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const version = ++refreshVersion.current;
     const identity = identityRef.current;
     try {
-      const { state: next, failed } = await fetchState(stateRef.current);
+      // Anonymous visitors only need the public tables. A signed-in member
+      // gets the full portal data set.
+      const { state: next, failed } = await fetchState(stateRef.current, { publicOnly: !identity });
       if (version !== refreshVersion.current || identity !== identityRef.current) return true;
       stateRef.current = next;
       setState(next);

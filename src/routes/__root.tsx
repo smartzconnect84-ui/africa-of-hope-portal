@@ -8,25 +8,37 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CANONICAL_ORIGIN, OG_IMAGE, OG_IMAGE_ALT, SAME_AS_PROFILES, SITE_NAME } from "@/aoh/lib/seo";
-
-const AohEntry = lazy(() => import("@/aoh/entry"));
+import AohEntry from "@/aoh/entry";
+import { dismissSplash } from "@/aoh/lib/pwa";
 
 function ClientApp() {
   // Client-only on purpose: the app is built on BrowserRouter, which cannot be
   // rendered by the prerenderer (no `document`), and rendering the home page
   // into every route's static HTML would create hydration mismatches on deep
   // links. Crawlers that do not run JS get the <noscript> summary below.
+  // AohEntry is imported statically so the app does not wait for a second
+  // round-trip after hydration on a slow connection.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
-  return (
-    <Suspense fallback={null}>
-      <AohEntry />
-    </Suspense>
-  );
+  return <AohEntry />;
 }
+
+// Brand fonts load after first paint, so a slow font server never blocks the
+// page on a weak network. The system fallback shows at once and swaps in place.
+const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap";
+
+// Server-rendered launch screen: paints with the HTML, before any JS or CSS
+// file arrives. It also hides itself after 12s if JavaScript never runs.
+const SPLASH_CSS = `
+#aoh-splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;color:#16803C;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:800;letter-spacing:.18em;font-size:14px;text-align:center;padding:24px;transition:opacity .35s ease,visibility .35s ease}
+#aoh-splash img{width:84px;height:84px;object-fit:contain}
+#aoh-splash[data-hidden="true"]{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes aoh-splash-auto{to{opacity:0;visibility:hidden}}
+#aoh-splash{animation:aoh-splash-auto .3s ease 12s forwards}
+`;
 
 // Static organisation schema in the document head, before any JS runs. The
 // client's applyPublicSeo() finds this script by its data attribute and rewrites
@@ -52,12 +64,15 @@ const ORGANIZATION_SCHEMA = {
 };
 import { site } from "@/data/content";
 import appCss from "@/styles.css?url";
-// Side-effect import (in addition to the ?url link above): makes Vite inject the
-// stylesheet client-side AND populates TanStack Start's dev CSS aggregator
-// (/@tanstack-start/styles.css). Without it a fully client-rendered route — e.g.
-// an auth-gated page that renders nothing on the server — paints UNSTYLED in the
-// dev preview, because the ?url <link> alone is unreliable for client-only pages.
-import "@/styles.css";
+// Dev-only side-effect import (in addition to the ?url link above): makes Vite
+// inject the stylesheet client-side AND populates TanStack Start's dev CSS
+// aggregator (/@tanstack-start/styles.css). Without it a fully client-rendered
+// route paints UNSTYLED in the dev preview. Production already links the
+// compiled stylesheet once above, so the import is skipped there to avoid
+// shipping a second copy of the same CSS.
+if (import.meta.env.DEV) {
+  void import("@/styles.css");
+}
 
 // This route IS the HTML document (TanStack Start SSR). There is no
 // index.html and no main.tsx — Start owns the entry + hydration. To add
@@ -104,9 +119,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      // Brand fonts (Google Fonts css2). Change the families here AND the
-      // --font-* tokens in src/theme.css together; never ship system fonts.
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" },
     ],
     };
   },
@@ -139,6 +151,17 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
+        {/* Brand fonts (Google Fonts css2) load after first paint. Change the
+            families here AND the --font-* tokens in src/theme.css together. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var l=document.createElement('link');l.rel='stylesheet';l.href=${JSON.stringify(FONT_STYLESHEET)};l.media='all';document.head.appendChild(l);})();`,
+          }}
+        />
+        <noscript>
+          <link rel="stylesheet" href={FONT_STYLESHEET} />
+        </noscript>
         <script
           type="application/ld+json"
           data-aoh-page-schema="true"
@@ -151,6 +174,10 @@ function RootDocument({ children }: { children: ReactNode }) {
         <script src="/aoh-config.js" />
       </head>
       <body suppressHydrationWarning>
+        <div id="aoh-splash" aria-hidden="true">
+          <img src="/icons/icon-192.png" alt="" width={84} height={84} />
+          <span className="aoh-splash-name">AFRICA OF HOPE</span>
+        </div>
         {children}
         {/* No-JS and non-rendering crawlers: plain, crawlable summary + links.
             Inside <noscript> so it never competes with the hydrated app. */}
@@ -177,7 +204,9 @@ function RootDocument({ children }: { children: ReactNode }) {
             the editor overlay. It self-noops when not iframed. Injected
             here (not via index.html, which no longer exists) so it ships
             identically under SSR and prerender. */}
-        <script src="/swarmz-bridge.js?v=swarmz-bridge%402026-11-22%2Fsoft-reload%2Bpage-swipe-cancel%2Bpods-v2-swap%2Bpresence%2Bhotkeys%23b22"></script>
+        {/* Editor bridge: DEV-only. It self-noops outside the editor iframe, so
+            shipping it to visitors only adds a blocking download on weak links. */}
+        {import.meta.env.DEV && <script src="/swarmz-bridge.js?v=swarmz-bridge%402026-11-22%2Fsoft-reload%2Bpage-swipe-cancel%2Bpods-v2-swap%2Bpresence%2Bhotkeys%23b22"></script>}
         {/* swarmz visual-edit / draw resident script. DEV-ONLY: a production
             vite build statically replaces import.meta.env.DEV with false and
             dead-code-eliminates this, so it is physically absent from published
@@ -216,6 +245,7 @@ function ErrorPage({ error: thrown, reset }: ErrorComponentProps) {
   const router = useRouter();
   const message = error && error.message ? error.message : String(error);
   useEffect(() => {
+    dismissSplash();
     console.error(error);
     // Error name + the first /src/ stack frame make the report actionable:
     // the editor's auto-heal classifies "ReferenceError: x is not defined"

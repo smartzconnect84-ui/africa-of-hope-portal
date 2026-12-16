@@ -396,7 +396,15 @@ export interface FetchResult {
  * no longer discards everything else: its slice keeps the previous value.
  * Throws only when no table could be read at all.
  */
-export async function fetchState(previous: AppState): Promise<FetchResult> {
+export async function fetchState(
+  previous: AppState,
+  options: { publicOnly?: boolean } = {},
+): Promise<FetchResult> {
+  const publicOnly = Boolean(options.publicOnly);
+  // Anonymous visitors can only read the four public tables. Skip the private
+  // requests so a public page load sends four requests instead of fourteen
+  // (ten of them used to fail with 401 on every load and every poll).
+  const skip = () => Promise.resolve({ data: null, error: null });
   // Production perf: cap the fast-growing tables so one enrolment surge
   // cannot turn every boot into a multi-MB `select *`. Catalogues stay
   // uncapped (tens of rows); transactional slices keep the most recent
@@ -417,21 +425,21 @@ export async function fetchState(previous: AppState): Promise<FetchResult> {
     permissionsRows,
     rolePermissionRows,
   ] = await Promise.all([
-    supabase.from("profiles").select("*").limit(2000),
+    publicOnly ? skip() : supabase.from("profiles").select("*").limit(2000),
     supabase.from("programs").select("*").order("created_at", { ascending: true }),
     supabase.from("program_modules").select("*"),
-    supabase.from("cohorts").select("*").order("created_at", { ascending: true }),
-    supabase.from("cohort_students").select("*").limit(5000),
-    supabase.from("attendance").select("*").order("attendance_date", { ascending: false }).limit(1000),
-    supabase.from("assignments").select("*").limit(1000),
-    supabase.from("submissions").select("*").order("submitted_at", { ascending: false }).limit(1000),
-    supabase.from("fee_transactions").select("*").order("transaction_date", { ascending: false }).limit(1000),
-    supabase.from("certificates").select("*").limit(2000),
+    publicOnly ? skip() : supabase.from("cohorts").select("*").order("created_at", { ascending: true }),
+    publicOnly ? skip() : supabase.from("cohort_students").select("*").limit(5000),
+    publicOnly ? skip() : supabase.from("attendance").select("*").order("attendance_date", { ascending: false }).limit(1000),
+    publicOnly ? skip() : supabase.from("assignments").select("*").limit(1000),
+    publicOnly ? skip() : supabase.from("submissions").select("*").order("submitted_at", { ascending: false }).limit(1000),
+    publicOnly ? skip() : supabase.from("fee_transactions").select("*").order("transaction_date", { ascending: false }).limit(1000),
+    publicOnly ? skip() : supabase.from("certificates").select("*").limit(2000),
     supabase.from("announcements").select("*").order("published_date", { ascending: false }).limit(200),
     // Newest row wins when the table holds duplicate settings rows.
     supabase.from("system_settings").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("permissions").select("*"),
-    supabase.from("role_permissions").select("*"),
+    publicOnly ? skip() : supabase.from("permissions").select("*"),
+    publicOnly ? skip() : supabase.from("role_permissions").select("*"),
   ]);
 
   const results = {
@@ -648,6 +656,18 @@ export async function fetchState(previous: AppState): Promise<FetchResult> {
   };
   if (bad("permissions")) state.permissionCatalogue = previous.permissionCatalogue;
   if (bad("role_permissions")) state.rolePermissions = previous.rolePermissions;
+  // A public-only read never touches the private slices, so keep them as they are.
+  if (publicOnly) {
+    state.users = previous.users;
+    state.cohorts = previous.cohorts;
+    state.attendance = previous.attendance;
+    state.assignments = previous.assignments;
+    state.submissions = previous.submissions;
+    state.fees = previous.fees;
+    state.certificates = previous.certificates;
+    state.permissionCatalogue = previous.permissionCatalogue;
+    state.rolePermissions = previous.rolePermissions;
+  }
 
   return { state, failed, settingsStatus };
 }

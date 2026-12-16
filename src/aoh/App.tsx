@@ -1,30 +1,28 @@
-import { Suspense, lazy, useEffect, useState, Component, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Toaster } from "sonner";
-import { AlertTriangle, Clock } from "lucide-react";
 import { AppProvider, useApp } from "@/aoh/context/AppContext";
 import { AssistantVisibilityProvider } from "./context/AssistantVisibility";
-import { peekNavSlot, useNavSlot } from "./lib/navHistory";
+import { useNavSlot } from "./lib/navHistory";
 import { AuthProvider } from "@/aoh/auth/AuthProvider";
-import type { User } from "./types";
-import Navigation from "./components/Navigation";
+import type { AuthTab } from "./components/AuthPortal";
 import { LanguageProvider } from "./lib/locale";
-import { useVisiblePortalViews, getPortalView, PORTAL_VIEWS, PORTAL_NAV_GROUPS } from "./portalViews";
-// Keep portalViews module alive: Rollup/esbuild may tree-shake conditionally-rendered
-// components' dependencies otherwise. These are referenced at module scope so
-// they are always executed regardless of which branch renders.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
-const _aohPortalViewsLive = PORTAL_VIEWS.length + PORTAL_NAV_GROUPS.length;
-const PublicMarketingSite = lazy(() => import("./components/PublicMarketingSite"));
-import AuthPortal, { PasswordRecoveryDialog, type AuthTab } from "./components/AuthPortal";
+import { dismissSplash } from "@/aoh/lib/pwa";
+// Start the public site bundle at once, in parallel with the rest of the app,
+// instead of waiting for the first render to ask for it.
+const publicMarketingSite = import("./components/PublicMarketingSite");
+const PublicMarketingSite = lazy(() => publicMarketingSite);
+// The portal (navigation, sign-in, member screens) is a separate bundle so
+// public visitors do not download it on a weak connection.
+const PortalApp = lazy(() => import("./components/PortalApp"));
+const PasswordRecoveryDialog = lazy(() =>
+  import("./components/AuthPortal").then((m) => ({ default: m.PasswordRecoveryDialog })),
+);
 import OfflineBanner from "./components/pwa/OfflineBanner";
-import PushPermissionPrompt from "./components/pwa/PushPermissionPrompt";
 import LivePushHost from "./components/LivePushHost";
 import BroadcastHost from "./components/BroadcastHost";
 import ProfileHost from "./components/ProfileHost";
 import PresenceHost from "./components/PresenceHost";
 import LongPressDeleteHost from "./components/LongPressDeleteHost";
-import PortalAnnouncementTicker from "./components/portal/PortalAnnouncementTicker";
-import KnockProviderShell from "./components/notifications/KnockProviderShell";
 // Production perf: below-the-fold extras load lazily so first paint on
 // low-end Android pays only for the requested site (public or portal).
 const HopeAssistant = lazy(() => import("./components/assistant/HopeAssistant"));
@@ -32,148 +30,10 @@ const UpdatePrompt = lazy(() => import("./components/pwa/UpdatePrompt"));
 // One install card for the whole app: the public site and the signed-in portal.
 import InstallPrompt from "./components/pwa/InstallPrompt";
 const CurrencyConverter = lazy(() => import("./components/CurrencyConverter"));
-import { Button } from "@/aoh/components/ui/button";
-import { applyPublicBranding } from './lib/publicBranding';
-import { consumePendingPushView, resolvePushDestination, takeLaunchPushTarget } from '@/aoh/lib/androidPush';
-import { initOneSignalClickRouting, oneSignalLogin, oneSignalUserTags } from '@/aoh/lib/onesignal';
-import { applySearchConsoleVerification } from '@/aoh/lib/seo';
-import { initNativeOneSignal } from '@/aoh/lib/nativeOneSignal';
-
-function PendingNotice({ user, onSignOut }: { user: User; onSignOut: () => void }) {
-  const { state } = useApp();
-  const auth = state.websiteSettings.auth;
-  const declined = user.status === "Suspended";
-  return (
-    <div className="grid min-h-[100dvh] place-items-center bg-[#f6f8f7] p-6">
-      <div className="w-full max-w-md rounded-3xl border border-emerald-900/10 bg-white p-8 text-center shadow-sm">
-        <span className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl ${declined ? "bg-rose-100" : "bg-amber-100"}`}>
-          {declined
-            ? <AlertTriangle className="h-6 w-6 text-rose-600" />
-            : <Clock className="h-6 w-6 text-amber-600" />}
-        </span>
-        <h1 className="mt-4 text-lg font-semibold text-slate-900">
-          {declined ? "Application not approved" : (auth.pendingTitle || "Application under review")}
-        </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          {declined
-            ? `Hello ${user.name}, your enrolment request was declined. Please contact the registrar for guidance.`
-            : (auth.pendingBody
-                ? `Hello ${user.name}. ${auth.pendingBody}`
-                : `Hello ${user.name}, your registration sits in the administrator approval queue. Portal access unlocks once the registrar approves your file.`)}
-        </p>
-        <Button variant="outline" className="mt-5" onClick={onSignOut}>Sign out</Button>
-      </div>
-    </div>
-  );
-}
-
-function Portal({ onExitToPublic, initialTab }: { onExitToPublic: () => void; initialTab: AuthTab }) {
-  const { currentUser, logout } = useApp();
-  const [view, setView] = useState(() => {
-    const remembered = peekNavSlot("portalView");
-    if (remembered) return remembered;
-    try { return localStorage.getItem("aoh-portal-view") || "dashboard"; }
-    catch { return "dashboard"; }
-  });
-  // Back / Forward (browser, Android button, swipe) move between portal modules.
-  useNavSlot("portalView", view, setView);
-  const { ctx, views } = useVisiblePortalViews();
-
-  // f123 — remember the last portal page across refresh.
-  useEffect(() => {
-    try { localStorage.setItem("aoh-portal-view", view); } catch { /* optional preference */ }
-  }, [view]);
-
-  // Resume a push-tap destination after sign-in (works for PWA + APK wrapper).
-  useEffect(() => {
-    try {
-      const pending = consumePendingPushView();
-      if (!pending) return;
-      const dest = resolvePushDestination(`/?push_view=${pending}`);
-      if (dest.site === "portal" && dest.view) setView(dest.view);
-    } catch { /* best-effort */ }
-  }, [currentUser?.id]);
-
-  // The header messages shortcut and the member directory open the Messages
-  // workspace instead of a second, separate chat dialog.
-  useEffect(() => {
-    const openMessages = (event: Event) => {
-      const detail = (event as CustomEvent<{ peerId?: string; groupId?: string }>).detail;
-      setView((current) => {
-        if (current !== "messages" && detail && (detail.peerId || detail.groupId)) {
-          try {
-            sessionStorage.setItem("aoh-messages-target", JSON.stringify(detail));
-          } catch {
-            /* sessionStorage may be blocked */
-          }
-        }
-        return "messages";
-      });
-    };
-    window.addEventListener("aoh-open-messages", openMessages as EventListener);
-    return () => window.removeEventListener("aoh-open-messages", openMessages as EventListener);
-  }, []);
-
-  useEffect(() => {
-    const resume = () => setView("course-player");
-    const pushNav = (e: Event) => {
-      try {
-        const dest = resolvePushDestination(String((e as CustomEvent<string>).detail ?? "/"));
-        if (dest.site === "portal" && dest.view) setView(dest.view);
-      } catch { /* ignore malformed push targets */ }
-    };
-    const helpdesk = (e: Event) => {
-      // Direct "Report / Complain to Admin" link stores the requested category
-      // so the helpdesk opens with Report preselected (see HelpdeskWorkspace).
-      const detail = (e as CustomEvent<string>).detail;
-      try {
-        if (typeof detail === "string" && detail) sessionStorage.setItem("aoh-helpdesk-initial-category", detail);
-        else sessionStorage.removeItem("aoh-helpdesk-initial-category");
-      } catch { /* sessionStorage may be unavailable */ }
-      setView("helpdesk");
-    };
-    const openView = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (typeof v === "string" && v) setView(v); };
-    window.addEventListener("aoh-open-view", openView);
-    const appeals = () => setView("grade-appeals");
-    window.addEventListener("aoh-resume-learning", resume);
-    window.addEventListener("aoh-push-navigate", pushNav);
-    window.addEventListener("aoh-open-helpdesk", helpdesk);
-    window.addEventListener("aoh-open-appeals", appeals);
-    return () => {
-      window.removeEventListener("aoh-resume-learning", resume);
-      window.removeEventListener("aoh-push-navigate", pushNav);
-      window.removeEventListener("aoh-open-helpdesk", helpdesk);
-      window.removeEventListener("aoh-open-view", openView);
-      window.removeEventListener("aoh-open-appeals", appeals);
-    };
-  }, []);
-
-  if (!currentUser) return <AuthPortal onBackToSite={onExitToPublic} initialTab={initialTab} />;
-  if (currentUser.role === "Student" && currentUser.status !== "Active") {
-    return <PendingNotice user={currentUser} onSignOut={logout} />;
-  }
-
-  // Fall back to "dashboard" once the current view is no longer visible
-  // (role switch, a permission revoked under the user, etc.).
-  const activeKey = views.some((v) => v.key === view) ? view : "dashboard";
-  const activeView = getPortalView(activeKey);
-
-  return (
-    <KnockProviderShell>
-    <Navigation view={activeKey} onNavigate={setView} onExitToPublic={onExitToPublic}>
-      <div key={currentUser.id}>
-        {activeKey !== "announcements" && activeKey !== "messages" && (
-          <PortalAnnouncementTicker onOpen={() => setView("announcements")} />
-        )}
-        <Suspense fallback={<div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
-          {activeView?.render(ctx)}
-        </Suspense>
-      </div>
-    </Navigation>
-    <PushPermissionPrompt />
-    </KnockProviderShell>
-  );
-}
+import { resolvePushDestination, takeLaunchPushTarget } from "@/aoh/lib/androidPush";
+import { initOneSignalClickRouting, oneSignalLogin, oneSignalUserTags } from "@/aoh/lib/onesignal";
+import { applySearchConsoleVerification } from "@/aoh/lib/seo";
+import { initNativeOneSignal } from "@/aoh/lib/nativeOneSignal";
 
 function Shell() {
   const { state, currentUser } = useApp();
@@ -183,6 +43,12 @@ function Shell() {
   });
   const [authTab, setAuthTab] = useState<AuthTab>("signin");
   useNavSlot("site", site, (v) => setSite(v === "portal" ? "portal" : "public"));
+
+  // The server-rendered launch splash hides as soon as the app is on screen.
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => dismissSplash());
+    return () => window.cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem("aoh-site", site); } catch { /* optional preference */ }
@@ -223,7 +89,7 @@ function Shell() {
       const target = takeLaunchPushTarget();
       if (!target) return;
       const dest = resolvePushDestination(`/?push_view=${target.view}`);
-      if (dest.site === "portal" && dest.view) {
+      if (dest?.site === "portal" && dest.view) {
         try { sessionStorage.setItem("aoh-push-pending", JSON.stringify({ url: target, at: Date.now() })); } catch { /* ignore */ }
         setSite("portal");
       }
@@ -263,7 +129,15 @@ function Shell() {
         />
         </Suspense>
       ) : (
-        <Portal onExitToPublic={() => setSite("public")} initialTab={authTab} />
+        <Suspense
+          fallback={
+            <div className="grid min-h-[100dvh] place-items-center bg-[#f6f8f7]">
+              <span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" role="status" aria-label="Loading portal" />
+            </div>
+          }
+        >
+          <PortalApp onExitToPublic={() => setSite("public")} initialTab={authTab} />
+        </Suspense>
       )}
       <LivePushHost />
       <BroadcastHost />
@@ -273,7 +147,9 @@ function Shell() {
       <Suspense fallback={null}>
         <CurrencyConverter />
       </Suspense>
-      <PasswordRecoveryDialog />
+      <Suspense fallback={null}>
+        <PasswordRecoveryDialog />
+      </Suspense>
       <Suspense fallback={null}>
         <HopeAssistant />
       </Suspense>

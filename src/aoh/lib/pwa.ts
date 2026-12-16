@@ -379,11 +379,13 @@ export function dismissSplash() {
   const splash = document.getElementById("aoh-splash");
   if (!splash) return;
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const remove = () => splash.remove();
+  const hide = () => { splash.style.display = "none"; };
   if (reduce) {
-    remove();
+    hide();
     return;
   }
+  // Hide in place: the splash is part of the React tree, so removing the node
+  // would break later reconciliation. display:none keeps it out of the layout.
   splash.setAttribute("data-hidden", "true");
-  window.setTimeout(remove, 420);
+  window.setTimeout(hide, 420);
 }

@@ -18,7 +18,7 @@
  * never touched by this worker, so private student and admin data can never be
  * served from a cache.
  */
-const VERSION = "v11-fresh-refresh";
+const VERSION = "v12-fast-load";
 const BRAND_CACHE = 'aoh-public-brand-v1';
 const SHELL_CACHE = `aoh-shell-${VERSION}`;
 const ASSET_CACHE = `aoh-assets-${VERSION}`;
@@ -26,8 +26,10 @@ const IMAGE_CACHE = `aoh-images-${VERSION}`;
 const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE, IMAGE_CACHE, BRAND_CACHE];
 
 const OFFLINE_URL = "/offline.html";
-const SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest", "/logo/aoh-logo.png", "/favicon.png", "/icons/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
-const NAV_TIMEOUT = 5000;
+// Keep the install pre-cache small. Big logos and PWA icons are cached only
+// when a page actually uses them, so first load keeps its bandwidth for the app.
+const SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest", "/favicon.png"];
+const NAV_TIMEOUT = 2500;
 const IMAGE_CACHE_LIMIT = 60;
 
 /* The official brand mark (same transparent logo used by the site header). */
@@ -57,13 +59,7 @@ self.addEventListener("install", (event) => {
     caches
       .open(SHELL_CACHE)
       // Cache each shell file on its own so one missing file cannot abort the rest.
-      .then((cache) => Promise.all(SHELL.map((path) => cache.add(path).catch(() => undefined))))
-      .then(() =>
-        // `no-cors` keeps the cross-origin logo cacheable; failure is harmless.
-        fetch(BRAND_ICON, { mode: "no-cors" })
-          .then((res) => caches.open(IMAGE_CACHE).then((cache) => cache.put(BRAND_ICON, res)))
-          .catch(() => undefined),
-      ),
+      .then((cache) => Promise.all(SHELL.map((path) => cache.add(path).catch(() => undefined)))),
   );
   // A waiting worker stays idle until the page asks to update (see `message`).
 });
@@ -237,6 +233,16 @@ async function saveShell(response) {
 async function networkFirstNavigation(request) {
   // A refresh must ask the network for a fresh page, never the HTTP cache.
   const network = fetch(request, { cache: "no-store" });
+  // Offline right now: skip the network wait and open the saved shell at once.
+  if (self.navigator && self.navigator.onLine === false) {
+    network.then((response) => saveShell(response)).catch(() => undefined);
+    return (
+      (await caches.match("/index.html")) ||
+      (await caches.match("/")) ||
+      (await caches.match(OFFLINE_URL)) ||
+      new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } })
+    );
+  }
   let timer;
   try {
     const response = await Promise.race([
