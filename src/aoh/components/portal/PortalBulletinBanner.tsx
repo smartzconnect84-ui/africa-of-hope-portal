@@ -6,9 +6,10 @@ import { cn } from "@/aoh/lib/utils";
 import Marquee from "@/aoh/components/animata/container/marquee";
 
 /**
- * Bulletin banner at the top of the portal. The newest live bulletins scroll
- * across the strip, pause on hover, and stay still for users who prefer
- * reduced motion. "View all" opens the Bulletin Board.
+ * Bulletin banner at the top of every portal page. It stays pinned under the
+ * header while the page scrolls. The newest live bulletins scroll across the
+ * strip, pause on hover, and stay still for users who prefer reduced motion.
+ * "View all" opens the Bulletin Board.
  */
 export default function PortalBulletinBanner({ onOpen }: { onOpen: () => void }) {
   const { state, currentUser } = useApp();
@@ -34,7 +35,7 @@ export default function PortalBulletinBanner({ onOpen }: { onOpen: () => void })
   return (
     <section
       aria-label="Bulletin banner"
-      className="mb-4 flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-emerald-950 shadow-sm sm:px-4"
+      className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 mb-4 flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-emerald-950 shadow-md sm:px-4 print:hidden"
     >
       <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="sr-only" aria-live="polite">{items.map((i) => i.title).join(". ")}</span>
