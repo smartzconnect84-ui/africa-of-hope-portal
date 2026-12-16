@@ -6,7 +6,7 @@ import type { User } from "@/aoh/types";
 import Navigation from "./Navigation";
 import { useVisiblePortalViews, getPortalView } from "../portalViews";
 import AuthPortal, { type AuthTab } from "./AuthPortal";
-import PortalAnnouncementTicker from "./portal/PortalAnnouncementTicker";
+import PortalBulletinBanner from "./portal/PortalBulletinBanner";
 import KnockProviderShell from "./notifications/KnockProviderShell";
 import PushPermissionPrompt from "./pwa/PushPermissionPrompt";
 import { Button } from "@/aoh/components/ui/button";
@@ -136,7 +136,7 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
     <Navigation view={activeKey} onNavigate={setView} onExitToPublic={onExitToPublic}>
       <div key={currentUser.id}>
         {activeKey !== "announcements" && activeKey !== "messages" && (
-          <PortalAnnouncementTicker onOpen={() => setView("announcements")} />
+          <PortalBulletinBanner onOpen={() => setView("announcements")} />
         )}
         <Suspense fallback={<div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
           {activeView?.render(ctx)}

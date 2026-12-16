@@ -1,7 +1,7 @@
 /**
  * Shared visibility rule for a signed-in user's own announcements: an
  * audience/role match, excluding drafts, and respecting the scheduled/expiry
- * window. Used by the portal announcement ticker (Navigation.tsx) and by
+ * window. Used by the portal bulletin banner and by
  * AnnouncementManager's non-manager "visible" list so the two stay in sync.
  * Callers that also need to show public-site or admin-only announcements
  * apply those checks separately — this helper only covers the
