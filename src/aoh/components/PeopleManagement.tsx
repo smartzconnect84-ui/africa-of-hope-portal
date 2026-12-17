@@ -359,7 +359,6 @@ function AddStaffDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [title, setTitle] = useState("");
   const [role, setRole] = useState<Role>("Teacher-Instructor");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -373,7 +372,6 @@ function AddStaffDialog({
     setName("");
     setEmail("");
     setPhone("");
-    setTitle("");
     setRole("Teacher-Instructor");
     setPassword("");
   }
@@ -405,7 +403,6 @@ function AddStaffDialog({
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
-      title: title.trim(),
       role,
       password: password.trim() || undefined,
     });
@@ -442,34 +439,24 @@ function AddStaffDialog({
               <p className="mt-1 text-xs text-slate-500">One email = one account across User, Admin and Staff.</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Label>Phone</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} data-component-id="add-staff-phone" />
-            </div>
-            <div>
-              <Label>Title</Label>
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Registrar" />
-            </div>
+          <div>
+            <Label>Phone</Label>
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} data-component-id="add-staff-phone" />
           </div>
           <div>
             <Label className="mb-2 block">Role</Label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {roleOptions.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  data-component-id={`add-staff-role-${slug(r)}`}
-                  className={cn(
-                    "min-h-10 rounded-xl border px-3 py-2 text-left text-sm font-medium transition",
-                    role === r ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600 hover:bg-slate-50",
-                  )}
-                >
-                  {displayRole(r)}
-                </button>
-              ))}
-            </div>
+            <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+              <SelectTrigger data-component-id="add-staff-role-select">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {roleOptions.map((r) => (
+                  <SelectItem key={r} value={r} data-component-id={`add-staff-role-${slug(r)}`}>
+                    {displayRole(r)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {roleGuide && (
               <div className="mt-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">{displayRole(role)} can do</p>
