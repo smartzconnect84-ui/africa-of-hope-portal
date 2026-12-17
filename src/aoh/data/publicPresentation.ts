@@ -14,29 +14,51 @@ export interface AboutContent {
   sections: PublicBlock[];
 }
 const iconName = (icon?: LucideIcon) => icon?.displayName || 'Sparkles';
-const prose = (p: approved.AboutProse): PublicBlock => ({ id: p.id, eyebrow: p.eyebrow || '', title: p.title, subtitle: p.subtitle || '', body: p.paragraphs.join('\n\n'), icon: 'Sparkles', image: '', cards: [] });
-const cards = (id: string, eyebrow: string, title: string, items: readonly { id: string; title: string; icon?: LucideIcon; body: readonly string[]; eyebrow?: string }[]): PublicBlock => ({ id, eyebrow, title, subtitle: '', body: '', image: '', icon: 'Sparkles', cards: items.map(item => ({ id: item.id, title: item.title, eyebrow: item.eyebrow || '', body: item.body.join('\n\n'), icon: iconName(item.icon) })) });
+const block = (id: string, eyebrow: string, title: string, subtitle = '', body = '', icon = 'Sparkles', image = ''): PublicBlock => ({ id, eyebrow, title, subtitle, body, icon, image, cards: [] });
+const profile = approved.ABOUT_PROFILE;
+const whoWeAre = profile.whoWeAre;
+const cardList = (
+  id: string,
+  eyebrow: string,
+  title: string,
+  items: readonly { id: string; title?: string; label?: string; description?: string; body?: string; icon?: LucideIcon; number?: string; step?: string; image?: string }[],
+): PublicBlock => ({
+  id,
+  eyebrow,
+  title,
+  subtitle: '',
+  body: '',
+  icon: 'Sparkles',
+  image: '',
+  cards: items.map((item) => ({
+    id: item.id,
+    title: item.title || item.label || '',
+    eyebrow: item.number || item.step || '',
+    body: item.description || item.body || '',
+    icon: iconName(item.icon),
+  })),
+});
+
 export const DEFAULT_ABOUT: AboutContent = {
-  eyebrow: approved.ABOUT_META.eyebrow, title: approved.ABOUT_META.headline,
-  tagline: approved.ABOUT_META.tagline, intro: approved.ABOUT_META.intro,
-  stats: approved.ABOUT_META.stats.map(s => ({ ...s })),
-  ctas: [
-    { id: 'programmes', label: 'Explore our programmes', href: '#programmes', icon: 'GraduationCap' },
-    { id: 'support', label: 'Partner or volunteer with us', href: '#support', icon: 'Handshake' },
-    { id: 'contact', label: 'Contact us', href: '#contact', icon: 'Mail' },
-  ],
+  eyebrow: approved.ABOUT_META.eyebrow,
+  title: profile.name,
+  tagline: profile.tagline,
+  intro: profile.positioning,
+  stats: approved.ABOUT_META.stats.map((s) => ({ ...s })),
+  ctas: profile.finalCta.buttons.map((cta) => ({ id: cta.id, label: cta.label, href: cta.href, icon: iconName(cta.icon) })),
   sections: [
-    prose(approved.ABOUT_SUMMARY),
-    prose(approved.ABOUT_WHO),
-    cards('about-mission', 'What drives us', 'Mission, vision and purpose', approved.ABOUT_MISSION),
-    prose(approved.ABOUT_STORY),
-    cards('about-impact', 'Our areas of impact', 'Interconnected areas of service, empowerment and development', approved.ABOUT_IMPACT),
-    cards('about-values', 'Our core values', 'Values that guide every decision', approved.ABOUT_VALUES),
-    { ...cards('about-approach', approved.ABOUT_APPROACH_INTRO.eyebrow || '', approved.ABOUT_APPROACH_INTRO.title, approved.ABOUT_APPROACH), body: approved.ABOUT_APPROACH_INTRO.paragraphs.join('\n\n') },
-    prose(approved.ABOUT_FUTURE),
-    cards('about-why', 'Why AFRICA OF HOPE', 'What sets our work apart', approved.ABOUT_WHY.map(item => ({ ...item, body: [item.body] }))),
-    { ...prose({ ...approved.ABOUT_JOIN, paragraphs: [...approved.ABOUT_JOIN.paragraphs, approved.ABOUT_JOIN.signoff] }), icon: 'Handshake' },
-    { ...prose({ id: 'about-promise', eyebrow: approved.ABOUT_PROMISE.eyebrow, title: approved.ABOUT_PROMISE.signature, paragraphs: [approved.ABOUT_PROMISE.quote, approved.ABOUT_PROMISE.body, approved.ABOUT_PROMISE.footnote] }), icon: 'Heart' },
+    block('about-summary', 'Organization at a glance', profile.name, profile.tagline, whoWeAre.paragraphs.slice(0, 3).join('\n\n'), 'Sparkles'),
+    block(whoWeAre.id, whoWeAre.label, whoWeAre.title, '', whoWeAre.paragraphs.join('\n\n'), 'Users'),
+    cardList('vision-mission', 'Vision & mission', 'What drives us', [
+      { id: 'vision', title: profile.vision.title, description: profile.vision.statement, icon: approved.ABOUT_MISSION[1].icon },
+      { id: 'mission', title: profile.mission.title, description: profile.mission.statement, icon: approved.ABOUT_MISSION[0].icon },
+    ]),
+    cardList(profile.values.id, profile.values.label, profile.values.title, profile.values.items),
+    cardList(profile.developmentAreas.id, profile.developmentAreas.label, profile.developmentAreas.title, profile.developmentAreas.items),
+    cardList(profile.schoolArm.id, profile.schoolArm.eyebrow, profile.schoolArm.name, profile.schoolArm.highlights),
+    cardList(profile.approach.id, profile.approach.label, profile.approach.title, profile.approach.steps),
+    cardList(profile.partnerships.id, profile.partnerships.label, profile.partnerships.title, profile.partnerships.types),
+    block(profile.finalCta.id, profile.finalCta.label, profile.finalCta.title, '', profile.finalCta.body, 'Handshake'),
   ],
 };
 export const DEFAULT_PRESENTATION = { font: 'manrope', iconWeight: 'normal' };
@@ -194,4 +216,177 @@ export function cleanAboutBody(body: string) {
 export function cleanAboutParagraphs(body: string) {
   return paragraphText(cleanAboutBody(body));
 }
+export function resolveAboutProfile(content: AboutContent): typeof approved.ABOUT_PROFILE {
+  const fallback = approved.ABOUT_PROFILE;
+  const section = (id: string) => content.sections.find((s) => s.id === id);
+  const cardsOf = (id: string) => section(id)?.cards ?? [];
+  const text = (v: string | undefined, fb: string) => (v && String(v).trim() ? String(v) : fb);
+  const paras = (body: string | undefined, fb: readonly string[]) => {
+    const p = cleanAboutParagraphs(body || '');
+    return p.length ? p : [...fb];
+  };
+
+  const whoSec = section(fallback.whoWeAre.id);
+  const whoWeAre = {
+    ...fallback.whoWeAre,
+    label: text(whoSec?.eyebrow, fallback.whoWeAre.label),
+    title: text(whoSec?.title, fallback.whoWeAre.title),
+    paragraphs: paras(whoSec?.body, fallback.whoWeAre.paragraphs),
+    highlights: fallback.whoWeAre.highlights,
+  };
+
+  const vmCards = cardsOf('vision-mission');
+  const visionCard = vmCards.find((c) => c.id === 'vision');
+  const missionCard = vmCards.find((c) => c.id === 'mission');
+  const vision = {
+    label: text(visionCard?.eyebrow, fallback.vision.label),
+    title: text(visionCard?.title, fallback.vision.title),
+    statement: text(visionCard?.body, fallback.vision.statement),
+  };
+  const mission = {
+    label: text(missionCard?.eyebrow, fallback.mission.label),
+    title: text(missionCard?.title, fallback.mission.title),
+    statement: text(missionCard?.body, fallback.mission.statement),
+  };
+
+  const valSec = section(fallback.values.id);
+  const valCards = cardsOf(fallback.values.id);
+  const values = {
+    id: fallback.values.id,
+    label: text(valSec?.eyebrow, fallback.values.label),
+    title: text(valSec?.title, fallback.values.title),
+    subtitle: text(valSec?.subtitle, fallback.values.subtitle),
+    items: valCards.length
+      ? valCards.map((c, i) => ({
+          id: c.id,
+          title: text(c.title, fallback.values.items[i]?.title ?? c.title),
+          description: text(c.body, fallback.values.items[i]?.description ?? ''),
+          icon: resolveIcon(c.icon, fallback.values.items[i]?.icon),
+        }))
+      : [...fallback.values.items],
+  };
+
+  const devSec = section(fallback.developmentAreas.id);
+  const devCards = cardsOf(fallback.developmentAreas.id);
+  const devItems = devCards.length
+    ? devCards.map((c, i) => {
+        const code = fallback.developmentAreas.items.find((x) => x.id === c.id) ?? fallback.developmentAreas.items[i];
+        return {
+          id: c.id,
+          number: text(c.eyebrow, code?.number ?? String(i + 1).padStart(2, '0')),
+          title: text(c.title, code?.title ?? c.title),
+          description: text(c.body, code?.description ?? ''),
+          icon: resolveIcon(c.icon, code?.icon),
+          image: code?.image ?? fallback.developmentAreas.items[0]?.image ?? '',
+          imageAlt: code?.imageAlt ?? '',
+          note: code?.note,
+        };
+      })
+    : [...fallback.developmentAreas.items];
+  const developmentAreas = {
+    id: fallback.developmentAreas.id,
+    label: text(devSec?.eyebrow, fallback.developmentAreas.label),
+    title: text(devSec?.title, fallback.developmentAreas.title),
+    subtitle: text(devSec?.subtitle, fallback.developmentAreas.subtitle),
+    note: text(devSec?.body, fallback.developmentAreas.note),
+    items: devItems,
+  };
+
+  const schoolSec = section(fallback.schoolArm.id);
+  const schoolCards = cardsOf(fallback.schoolArm.id);
+  const schoolArm = {
+    ...fallback.schoolArm,
+    id: fallback.schoolArm.id,
+    eyebrow: text(schoolSec?.eyebrow, fallback.schoolArm.eyebrow),
+    name: text(schoolSec?.title, fallback.schoolArm.name),
+    highlights: schoolCards.length
+      ? schoolCards.map((c, i) => ({
+          id: c.id,
+          label: text(c.title, fallback.schoolArm.highlights[i]?.label ?? c.title),
+          icon: resolveIcon(c.icon, fallback.schoolArm.highlights[i]?.icon),
+        }))
+      : [...fallback.schoolArm.highlights],
+  };
+
+  const appSec = section(fallback.approach.id);
+  const appCards = cardsOf(fallback.approach.id);
+  const approach = {
+    id: fallback.approach.id,
+    label: text(appSec?.eyebrow, fallback.approach.label),
+    title: text(appSec?.title, fallback.approach.title),
+    subtitle: text(appSec?.subtitle, fallback.approach.subtitle),
+    steps: appCards.length
+      ? appCards.map((c, i) => {
+          const code = fallback.approach.steps.find((x) => x.id === c.id) ?? fallback.approach.steps[i];
+          return {
+            id: c.id,
+            step: text(c.eyebrow, code?.step ?? String(i + 1).padStart(2, '0')),
+            title: text(c.title, code?.title ?? c.title),
+            description: text(c.body, code?.description ?? ''),
+            icon: resolveIcon(c.icon, code?.icon),
+          };
+        })
+      : [...fallback.approach.steps],
+  };
+
+  const partSec = section(fallback.partnerships.id);
+  const partCards = cardsOf(fallback.partnerships.id);
+  const partnerships = {
+    ...fallback.partnerships,
+    id: fallback.partnerships.id,
+    label: text(partSec?.eyebrow, fallback.partnerships.label),
+    title: text(partSec?.title, fallback.partnerships.title),
+    description: text(partSec?.subtitle || partSec?.body, fallback.partnerships.description),
+    types: partCards.length
+      ? partCards.map((c, i) => {
+          const code = fallback.partnerships.types.find((x) => x.id === c.id) ?? fallback.partnerships.types[i];
+          return {
+            id: c.id,
+            title: text(c.title, code?.title ?? c.title),
+            description: text(c.body, code?.description ?? ''),
+            icon: resolveIcon(c.icon, code?.icon),
+          };
+        })
+      : [...fallback.partnerships.types],
+  };
+
+  const finalSec = section(fallback.finalCta.id);
+  const finalCta = {
+    id: fallback.finalCta.id,
+    label: text(finalSec?.eyebrow, fallback.finalCta.label),
+    title: text(finalSec?.title, fallback.finalCta.title),
+    body: text(finalSec?.body, fallback.finalCta.body),
+    buttons: content.ctas?.length
+      ? content.ctas.map((c) => {
+          const code = fallback.finalCta.buttons.find((x) => x.id === c.id);
+          return {
+            id: c.id,
+            label: c.label,
+            href: c.href,
+            icon: resolveIcon(c.icon, code?.icon),
+          };
+        })
+      : [...fallback.finalCta.buttons],
+  };
+
+  return {
+    name: text(content.title, fallback.name),
+    established: fallback.established,
+    organizationType: fallback.organizationType,
+    tagline: text(content.tagline, fallback.tagline),
+    positioning: text(content.intro, fallback.positioning),
+    logo: fallback.logo,
+    whoWeAre,
+    vision,
+    mission,
+    values,
+    developmentAreas,
+    schoolArm,
+    approach,
+    partnerships,
+    finalCta,
+    quickNav: fallback.quickNav,
+  } as unknown as typeof approved.ABOUT_PROFILE;
+}
+
 export { resolveIcon };

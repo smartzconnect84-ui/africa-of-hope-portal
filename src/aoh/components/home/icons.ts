@@ -18,6 +18,6 @@ const ICONS: Record<string, LucideIcon> = {
 
 export const ICON_NAMES = Object.keys(ICONS);
 
-export function resolveIcon(name?: string): LucideIcon {
-  return (name && ICONS[name]) || Sparkles;
+export function resolveIcon(name?: string, fallback?: LucideIcon): LucideIcon {
+  return (name && ICONS[name]) || fallback || Sparkles;
 }

@@ -1,111 +1,346 @@
 import {
+  Award,
   Baby,
+  Briefcase,
+  Building2,
+  ClipboardList,
+  Eye,
   Film,
+  Globe2,
   GraduationCap,
+  HandCoins,
   Handshake,
   Heart,
   HeartHandshake,
   HeartPulse,
+  Landmark,
   Leaf,
-  LifeBuoy,
   Lightbulb,
+  Laptop,
   Megaphone,
+  Search,
   ShieldCheck,
   Sprout,
-  TrendingUp,
+  Target,
   Users,
-  Zap,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
 /**
- * AFRICA OF HOPE — organisation profile.
+ * AFRICA OF HOPE, INC. — institutional profile.
  *
- * The About page renders this file verbatim, so the wording here is the
- * owner's official copy (message "ABOUT AFRICA OF HOPE"). Keep it in one
- * place: edit text here only, never in the page component, so the public
- * page, footer summary and future brochure output stay identical.
+ * The About page renders this official copy. Edit wording here only, so the
+ * About page, CMS defaults and future brochure output stay identical.
  */
 
-export interface AboutProse {
+export interface AboutValue {
   id: string;
-  eyebrow?: string;
   title: string;
-  subtitle?: string;
-  paragraphs: string[];
+  description: string;
+  icon: LucideIcon;
 }
 
-export interface AboutCard {
+export interface AboutDevelopmentArea {
+  id: string;
+  number: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  image: string;
+  imageAlt: string;
+  note?: string;
+}
+
+export interface AboutApproachStep {
+  id: string;
+  step: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+export interface AboutPartnerType {
   id: string;
   title: string;
+  description: string;
   icon: LucideIcon;
-  body: string[];
 }
+
+export interface AboutCtaLink {
+  id: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+export type AboutProfile = typeof ABOUT_PROFILE;
 
 export const ABOUT_META = {
   eyebrow: "About us · Established 2021",
-  headline: "Hope That Inspires. Action That Transforms.",
-  tagline: "Empowering people. Strengthening communities. Building a better future.",
+  headline: "AFRICA OF HOPE, INC.",
+  tagline: "Transforming Lives. Restoring Hope. Building a Better Future.",
   intro:
-    "AFRICA OF HOPE is a nonprofit organization established in 2021 with a vision of empowering individuals, strengthening communities, and creating opportunities for sustainable development across Africa and beyond.",
+    "A humanitarian, educational and community development organization committed to empowering individuals, strengthening communities and creating sustainable opportunities.",
   stats: [
     { id: "founded", value: "2021", label: "Established" },
-    { id: "impact", value: "8", label: "Areas of impact" },
+    { id: "type", value: "Non-Profit", label: "Registered organization" },
+    { id: "areas", value: "7", label: "Development areas" },
     { id: "values", value: "7", label: "Core values" },
-    { id: "approach", value: "4", label: "Guiding principles" },
   ],
 } as const;
 
-export const ABOUT_SUMMARY: AboutProse = {
-  id: 'about-summary',
-  eyebrow: 'Organization at a glance',
-  title: 'Turning hope into the capacity to thrive.',
-  subtitle: 'Nonprofit · Est. 2021 · Education, training and community empowerment.',
-  paragraphs: [
-    'AFRICA OF HOPE (est. 2021) is a nonprofit that turns hope into practical opportunity: professional training, education and community support that build self-reliance across Africa and beyond.',
-    'We believe every person deserves dignity, opportunity, access to knowledge, and the chance to build a better future. Guided by this conviction, we pursue initiatives that respond to community needs, develop human potential, and contribute to meaningful social and economic progress.',
-    'Our work spans education and professional training, healthcare initiatives, rehabilitation, agriculture, media and entertainment, advocacy, humanitarian outreach, and child welfare development.',
+export const ABOUT_PROFILE = {
+  name: "AFRICA OF HOPE, INC.",
+  established: "2021",
+  organizationType: "Registered Not-for-Profit Organization",
+  tagline: "Transforming Lives. Restoring Hope. Building a Better Future.",
+  positioning:
+    "A humanitarian, educational and community development organization committed to empowering individuals, strengthening communities and creating sustainable opportunities.",
+  logo: "/logo/aoh-logo.png",
+  whoWeAre: {
+    id: "who-we-are",
+    label: "Who we are",
+    title: "More than an organization. A commitment to humanity.",
+    paragraphs: [
+      "AFRICA OF HOPE, INC. is an independent, registered not-for-profit organization established in 2021, committed to transforming lives, empowering communities, and creating sustainable opportunities for individuals and families across Liberia and beyond.",
+      "Founded on the belief that every individual deserves dignity, opportunity, quality education, healthcare and the chance to build a better future, the organization addresses critical social and developmental challenges through practical interventions, community-centered initiatives, capacity building and sustainable development programs.",
+      "Through its diverse development arms, AFRICA OF HOPE, INC. brings together education, professional training, rehabilitation, medical and healthcare initiatives, agriculture, media and entertainment, advocacy, and humanitarian development.",
+      "Our approach recognizes that meaningful development requires more than one intervention. We therefore seek to connect education with health, economic empowerment, social awareness, agricultural development and humanitarian support to create lasting improvements in people's lives.",
+      "AFRICA OF HOPE, INC. is more than an organization; it is a commitment to humanity, a platform for transformation and a movement dedicated to making hope practical.",
+    ],
+    highlights: [
+      { label: "Established", value: "2021" },
+      { label: "Organization type", value: "Registered Not-for-Profit" },
+      { label: "Focus", value: "Humanitarian, educational & community development" },
+      { label: "Reach", value: "Liberia and beyond" },
+    ],
+  },
+  vision: {
+    label: "Our Vision",
+    title: "Empowered, healthy and sustainable communities.",
+    statement:
+      "To build empowered, healthy, educated and economically sustainable communities where every individual has equal opportunities to realize their potential and live a dignified, productive and meaningful life.",
+  },
+  mission: {
+    label: "Our Mission",
+    title: "Transforming lives. Strengthening communities.",
+    statement:
+      "To transform lives and strengthen communities through accessible education, professional development, healthcare initiatives, rehabilitation, agricultural advancement, media, advocacy and sustainable humanitarian interventions.",
+  },
+  values: {
+    id: "core-values",
+    label: "Our Core Values",
+    title: "The principles behind every decision.",
+    subtitle: "Seven values guide how we serve people, build partnerships and deliver programs.",
+    items: [
+      { id: "humanity", title: "Humanity", description: "Putting people and human dignity first.", icon: HeartHandshake },
+      { id: "integrity", title: "Integrity", description: "Upholding honesty, transparency and accountability.", icon: ShieldCheck },
+      { id: "empowerment", title: "Empowerment", description: "Equipping individuals with knowledge, skills and opportunities.", icon: Lightbulb },
+      { id: "inclusiveness", title: "Inclusiveness", description: "Promoting equal opportunities and community participation.", icon: Users },
+      { id: "innovation", title: "Innovation", description: "Embracing practical solutions and creative approaches.", icon: Sprout },
+      { id: "sustainability", title: "Sustainability", description: "Building lasting solutions that strengthen communities.", icon: Leaf },
+      { id: "compassion", title: "Compassion", description: "Serving individuals and communities with empathy and commitment.", icon: Heart },
+    ] satisfies AboutValue[],
+  },
+  developmentAreas: {
+    id: "development-areas",
+    label: "Our Seven Development Areas",
+    title: "Seven areas of focus. One connected vision.",
+    subtitle:
+      "Our work brings together education, health, livelihood, creativity, advocacy and care for vulnerable people.",
+    note:
+      "These seven development areas express our priorities and aspirations. Planned initiatives are not yet operational facilities or services.",
+    items: [
+      {
+        id: "education",
+        number: "01",
+        title: "Education & Professional Development",
+        description:
+          "Accessible education, vocational training, professional studies, practical skills development and lifelong learning.",
+        icon: GraduationCap,
+        image: "/about/education.webp",
+        imageAlt: "Adult learners and a teacher in a bright vocational training classroom in Liberia",
+      },
+      {
+        id: "rehabilitation",
+        number: "02",
+        title: "Rehabilitation & Social Reintegration",
+        description:
+          "Supporting rehabilitation, recovery, personal development and the reintegration of vulnerable individuals into society.",
+        icon: HeartHandshake,
+        image: "/about/rehabilitation.webp",
+        imageAlt: "Adults learning practical skills together with a mentor in a community workshop",
+      },
+      {
+        id: "healthcare",
+        number: "03",
+        title: "Medical & Healthcare Initiatives",
+        description:
+          "Promoting healthcare access, medical outreach, health education and community wellness initiatives.",
+        icon: HeartPulse,
+        image: "/about/healthcare.webp",
+        imageAlt: "A community health worker supporting a mother and child at an outreach clinic",
+      },
+      {
+        id: "agriculture",
+        number: "04",
+        title: "Agriculture & Food Security",
+        description:
+          "Advancing agricultural productivity, food security, sustainable farming and livelihood opportunities.",
+        icon: Sprout,
+        image: "/about/agriculture.webp",
+        imageAlt: "Farmers working together in a green field in Liberia at golden hour",
+      },
+      {
+        id: "media",
+        number: "05",
+        title: "Media & Entertainment",
+        description:
+          "Using media, journalism, communication and creative platforms to educate, inform, inspire and promote positive social change.",
+        icon: Film,
+        image: "/about/media.webp",
+        imageAlt: "Young media professionals filming and interviewing a community member",
+      },
+      {
+        id: "advocacy",
+        number: "06",
+        title: "Advocacy & Community Empowerment",
+        description:
+          "Promoting public awareness, social responsibility, community participation and positive societal transformation.",
+        icon: Megaphone,
+        image: "/about/hero-community.webp",
+        imageAlt: "A hopeful community walking together along a path at sunrise",
+      },
+      {
+        id: "child-welfare",
+        number: "07",
+        title: "Orphanage & Child Welfare Development",
+        description:
+          "Advancing plans for child protection, orphan care, welfare, support and improved opportunities for vulnerable children.",
+        icon: Baby,
+        image: "/about/child-welfare.webp",
+        imageAlt: "Children reading books with a caring mentor under a shade tree",
+        note: "Planned development aspiration",
+      },
+    ] satisfies AboutDevelopmentArea[],
+  },
+  schoolArm: {
+    id: "school-arm",
+    eyebrow: "Our Educational Arm",
+    name: "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES",
+    title: "Practical learning that opens doors.",
+    description:
+      "The School of Professional Studies is the educational and professional development arm of AFRICA OF HOPE, INC. It promotes accessible, practical and skills-based learning for learners in Liberia and beyond.",
+    highlights: [
+      { id: "professional", label: "Professional studies", icon: Award },
+      { id: "vocational", label: "Vocational and practical training", icon: Wrench },
+      { id: "certificates", label: "Certificate and diploma programs", icon: GraduationCap },
+      { id: "online", label: "Self-paced online learning", icon: Laptop },
+      { id: "onsite", label: "Physical onsite training", icon: Users },
+      { id: "entrepreneurship", label: "Entrepreneurship and career development", icon: Briefcase },
+    ],
+    cta: { id: "school", label: "Explore the School of Professional Studies", href: "/", icon: GraduationCap } satisfies AboutCtaLink,
+  },
+  approach: {
+    id: "how-we-create-change",
+    label: "Our Approach",
+    title: "HOW WE CREATE CHANGE",
+    subtitle:
+      "We believe meaningful change requires more than good intentions. It requires practical action, collaboration and a real understanding of people's needs.",
+    steps: [
+      {
+        id: "identify",
+        step: "01",
+        title: "Identify community needs",
+        description: "We listen to communities and look closely at the real needs people face.",
+        icon: Search,
+      },
+      {
+        id: "develop",
+        step: "02",
+        title: "Develop practical interventions",
+        description: "We design useful, community-centered programs that respond to those needs.",
+        icon: ClipboardList,
+      },
+      {
+        id: "partner",
+        step: "03",
+        title: "Build strategic partnerships",
+        description: "We work with institutions, donors, volunteers and local leaders to go further together.",
+        icon: Handshake,
+      },
+      {
+        id: "sustain",
+        step: "04",
+        title: "Promote sustainable outcomes",
+        description: "We aim for lasting benefits that strengthen people, families and communities.",
+        icon: Leaf,
+      },
+    ] satisfies AboutApproachStep[],
+  },
+  partnerships: {
+    id: "partnerships",
+    label: "Partnerships & Collaboration",
+    title: "Shared purpose. Stronger communities.",
+    description:
+      "We are committed to working with partners who share our vision for dignified, healthy and self-reliant communities. Collaboration helps us turn our development priorities into practical, lasting results.",
+    types: [
+      { id: "government", title: "Government institutions", description: "Public bodies and local agencies that support community development.", icon: Landmark },
+      { id: "international", title: "International development organizations", description: "Global partners with experience in sustainable development.", icon: Globe2 },
+      { id: "ngos", title: "NGOs and civil society organizations", description: "Local and international groups that serve communities.", icon: HeartHandshake },
+      { id: "education", title: "Educational institutions", description: "Schools and learning centers that share knowledge and training capacity.", icon: GraduationCap },
+      { id: "private", title: "Private-sector organizations", description: "Businesses that can offer expertise, resources or opportunity.", icon: Building2 },
+      { id: "donors", title: "Philanthropists and donors", description: "Individuals and foundations that support meaningful change.", icon: HandCoins },
+      { id: "volunteers", title: "Volunteers and community leaders", description: "People who give their time, skills and local knowledge.", icon: Users },
+    ] satisfies AboutPartnerType[],
+    cta: {
+      heading: "Partner With Us to Make Hope Practical.",
+      body:
+        "Whether you can offer expertise, resources, networks or time, we welcome a conversation about working together.",
+      button: { id: "partner", label: "Partner With Us", href: "/?section=support&support=partner", icon: Handshake } satisfies AboutCtaLink,
+    },
+  },
+  finalCta: {
+    id: "be-part-of-the-change",
+    label: "Get Involved",
+    title: "BE PART OF THE CHANGE.",
+    body:
+      "Whether you are an institution, donor, development partner, volunteer, professional or community advocate, there is an opportunity to contribute to meaningful transformation.",
+    buttons: [
+      { id: "partner", label: "Partner With Us", href: "/?section=support&support=partner", icon: Handshake },
+      { id: "support", label: "Support Our Mission", href: "/?section=support&support=donation", icon: HeartHandshake },
+      { id: "programs", label: "Explore Our Programs", href: "/programmes", icon: GraduationCap },
+      { id: "contact", label: "Contact Us", href: "/?section=contact", icon: Eye },
+    ] satisfies AboutCtaLink[],
+  },
+  quickNav: [
+    { id: "who-we-are", label: "Who We Are" },
+    { id: "vision-mission", label: "Vision & Mission" },
+    { id: "core-values", label: "Core Values" },
+    { id: "development-areas", label: "Development Areas" },
+    { id: "school-arm", label: "School of Professional Studies" },
+    { id: "how-we-create-change", label: "How We Create Change" },
+    { id: "partnerships", label: "Partnerships" },
+    { id: "be-part-of-the-change", label: "Be Part of the Change" },
   ],
-};
+} as const;
 
-export const ABOUT_WHO: AboutProse = {
-  id: "about-who",
-  eyebrow: "Who we are",
-  title: "A parent organization for many areas of work",
-  paragraphs: [
-    "We believe every person deserves dignity, opportunity, access to knowledge, and the chance to build a better future. Guided by this conviction, we pursue initiatives that respond to community needs, develop human potential, and contribute to meaningful social and economic progress.",
-    "Our work spans education and professional training, healthcare initiatives, rehabilitation, agriculture, media and entertainment, advocacy, humanitarian outreach, and child welfare development.",
-  ],
-};
-
-export const ABOUT_STORY: AboutProse = {
-  id: "about-story",
-  eyebrow: "Our story",
-  title: "Founded on Hope. Driven by Purpose.",
-  paragraphs: [
-    "We recognize that many communities face interconnected challenges, including limited educational opportunities, barriers to healthcare, unemployment, social vulnerability, and restricted access to resources for personal and economic development.",
-    "We believe these challenges require more than temporary assistance. They call for thoughtful, coordinated initiatives that equip people with knowledge, practical skills, opportunities, and the support needed to improve their circumstances.",
-  ],
-};
-
+/** Mission/Vision cards kept for the homepage summary section. */
 export const ABOUT_MISSION = [
   {
     id: "mission",
     eyebrow: "Our mission",
     title: "What we do",
-    icon: TrendingUp,
-    body: [
-      "To empower individuals and transform communities through accessible education, professional development, healthcare initiatives, rehabilitation, sustainable agriculture, media and entertainment, advocacy, and humanitarian services.",
-    ],
+    icon: Target,
+    body: [ABOUT_PROFILE.mission.statement],
   },
   {
     id: "vision",
     eyebrow: "Our vision",
     title: "Where we are going",
-    icon: Lightbulb,
-    body: [
-      "To build a society where every individual has the opportunity to live with dignity, develop their full potential, access essential support, and contribute to an inclusive, sustainable, and prosperous future.",
-    ],
+    icon: Eye,
+    body: [ABOUT_PROFILE.vision.statement],
   },
   {
     id: "purpose",
@@ -113,258 +348,7 @@ export const ABOUT_MISSION = [
     title: "Why we exist",
     icon: Handshake,
     body: [
-      "Our purpose is to bridge opportunity gaps, strengthen human capacity, support vulnerable populations, and encourage sustainable community development.",
-      "We aim to create opportunities that help people move beyond immediate challenges toward greater independence, improved well-being, and meaningful participation in society.",
+      "To bridge opportunity gaps, strengthen human capacity, support vulnerable populations and encourage sustainable community development.",
     ],
   },
-] as const;
-
-export const ABOUT_VALUES: AboutCard[] = [
-  {
-    id: "compassion",
-    title: "Compassion",
-    icon: Heart,
-    body: [
-      "We approach our work with empathy, kindness, and respect for the dignity and experiences of every person.",
-    ],
-  },
-  {
-    id: "integrity",
-    title: "Integrity",
-    icon: ShieldCheck,
-    body: [
-      "We strive to uphold honesty, transparency, accountability, and responsible stewardship in our activities and partnerships.",
-    ],
-  },
-  {
-    id: "empowerment",
-    title: "Empowerment",
-    icon: Zap,
-    body: [
-      "We believe in equipping individuals with the knowledge, skills, resources, and opportunities to shape their own futures.",
-    ],
-  },
-  {
-    id: "inclusion",
-    title: "Inclusion",
-    icon: Users,
-    body: [
-      "We value every individual and seek to promote fairness, participation, equal opportunity, and respect for human dignity.",
-    ],
-  },
-  {
-    id: "innovation",
-    title: "Innovation",
-    icon: Lightbulb,
-    body: [
-      "We embrace creativity, technology, and practical thinking to develop solutions that respond to changing community needs.",
-    ],
-  },
-  {
-    id: "sustainability",
-    title: "Sustainability",
-    icon: Leaf,
-    body: [
-      "We pursue initiatives designed to create lasting benefits, strengthen local capacity, and support future generations.",
-    ],
-  },
-  {
-    id: "collaboration",
-    title: "Collaboration",
-    icon: Handshake,
-    body: [
-      "We recognize the importance of working with communities, institutions, organizations, volunteers, and partners to achieve shared goals.",
-    ],
-  },
-];
-
-export const ABOUT_IMPACT: AboutCard[] = [
-  {
-    id: "education",
-    title: "Education & Professional Training",
-    icon: GraduationCap,
-    body: [
-      "We believe education is a powerful foundation for opportunity, independence, and social progress.",
-      "Our educational focus includes accessible learning, professional development, practical skills training, certification opportunities, and lifelong learning. Through educational initiatives, we seek to help individuals develop their abilities, strengthen their knowledge, and prepare for personal and professional advancement.",
-    ],
-  },
-  {
-    id: "healthcare",
-    title: "Healthcare & Medical Initiatives",
-    icon: HeartPulse,
-    body: [
-      "Health and well-being are essential to individual dignity and community development.",
-      "Our healthcare focus includes health awareness, community wellness initiatives, and efforts to support access to essential healthcare services. We recognize the importance of prevention, education, collaboration, and community participation in improving health outcomes.",
-    ],
-  },
-  {
-    id: "rehabilitation",
-    title: "Rehabilitation & Reintegration",
-    icon: HeartHandshake,
-    body: [
-      "We believe people deserve dignity, support, and opportunities to rebuild their lives.",
-      "Our rehabilitation focus emphasizes recovery, personal development, social reintegration, and renewed opportunities for individuals facing significant life challenges.",
-      "We seek to encourage environments in which people can develop confidence, acquire useful skills, strengthen their independence, and pursue constructive paths forward.",
-    ],
-  },
-  {
-    id: "agriculture",
-    title: "Agriculture & Sustainable Livelihoods",
-    icon: Sprout,
-    body: [
-      "Agriculture can contribute significantly to food security, employment, economic opportunity, and community resilience.",
-      "Our agricultural focus includes promoting sustainable farming practices, agricultural knowledge, practical skills, food security, and livelihood development.",
-    ],
-  },
-  {
-    id: "media",
-    title: "Media & Entertainment",
-    icon: Film,
-    body: [
-      "We harness the power of media, creativity, and entertainment to educate, inform, inspire, and connect communities.",
-      "Through television, digital media, creative arts, entertainment productions, storytelling, and public engagement, AFRICA OF HOPE seeks to promote positive values, showcase talent, amplify community voices, and create opportunities for creative expression and development.",
-      "Our aim is to encourage responsible communication, celebrate creativity, and use compelling stories and engaging content to contribute to a more informed and connected society.",
-    ],
-  },
-  {
-    id: "advocacy",
-    title: "Advocacy & Community Development",
-    icon: Megaphone,
-    body: [
-      "Strong communities are built when people have a voice, understand their rights and responsibilities, and have opportunities to participate in decisions affecting their lives.",
-      "Our advocacy and community development focus includes awareness, inclusion, community participation, human dignity, and constructive responses to social challenges.",
-      "We seek to encourage dialogue, promote positive values, amplify important issues, and support initiatives that contribute to stronger and more resilient communities.",
-    ],
-  },
-  {
-    id: "humanitarian",
-    title: "Humanitarian Outreach & Social Support",
-    icon: LifeBuoy,
-    body: [
-      "We believe compassion should translate into practical support for people experiencing vulnerability and hardship.",
-      "Our humanitarian focus includes community-centered assistance, partnerships, outreach initiatives, and efforts to improve opportunities for individuals and families in need.",
-    ],
-  },
-  {
-    id: "child-welfare",
-    title: "Orphanage & Child Welfare Development",
-    icon: Baby,
-    body: [
-      "Every child deserves safety, care, dignity, education, and the opportunity to develop to their full potential.",
-      "Our child welfare vision includes pursuing initiatives that support vulnerable children, promote their well-being, and encourage access to safe and supportive environments.",
-    ],
-  },
-];
-
-export const ABOUT_APPROACH: AboutCard[] = [
-  {
-    id: "people-first",
-    title: "People First",
-    icon: Users,
-    body: ["We recognize the dignity, experiences, needs, and potential of the individuals and communities we serve."],
-  },
-  {
-    id: "opportunity",
-    title: "Opportunity Through Empowerment",
-    icon: TrendingUp,
-    body: [
-      "We seek to help people build knowledge, skills, confidence, and capacity so they can take meaningful steps toward improving their lives.",
-    ],
-  },
-  {
-    id: "partnership",
-    title: "Partnership for Progress",
-    icon: Handshake,
-    body: [
-      "We value cooperation with communities, institutions, nonprofit organizations, businesses, volunteers, and other partners whose expertise and resources can contribute to shared goals.",
-    ],
-  },
-  {
-    id: "sustainable",
-    title: "Sustainable Impact",
-    icon: Leaf,
-    body: [
-      "We encourage initiatives that strengthen local capacity, address underlying challenges, and create benefits that can extend beyond immediate assistance.",
-    ],
-  },
-];
-
-export const ABOUT_APPROACH_INTRO: AboutProse = {
-  id: "about-approach",
-  eyebrow: "Our approach",
-  title: "How we work toward community transformation",
-  paragraphs: [
-    "We believe meaningful and sustainable change requires more than good intentions. It requires practical action, collaboration, responsible planning, and a genuine understanding of people's needs.",
-  ],
-};
-
-export const ABOUT_FUTURE: AboutProse = {
-  id: "about-future",
-  eyebrow: "Our commitment",
-  title: "Our commitment to the future",
-  paragraphs: [
-    "We are committed to exploring innovative solutions, building responsible partnerships, and developing initiatives that respond to emerging needs and opportunities.",
-    "We understand that sustainable progress requires dedication, learning, accountability, and collaboration. As our work develops, we aim to strengthen our capacity to serve, expand opportunities for participation, and contribute to positive change across the communities we reach.",
-  ],
-};
-
-export const ABOUT_WHY: { id: string; title: string; body: string }[] = [
-  {
-    id: "holistic",
-    title: "A Holistic Vision",
-    body: "We recognize the connections between education, health, livelihoods, creativity, social support, and community development.",
-  },
-  {
-    id: "dignity",
-    title: "A Commitment to Human Dignity",
-    body: "We believe every individual deserves respect and opportunities to develop their potential.",
-  },
-  {
-    id: "empowerment",
-    title: "An Empowerment-Driven Approach",
-    body: "We seek to help people build capacity and pursue greater independence rather than focusing solely on immediate needs.",
-  },
-  {
-    id: "collaboration",
-    title: "A Culture of Collaboration",
-    body: "We believe lasting progress is strengthened through partnerships, shared responsibility, and community participation.",
-  },
-  {
-    id: "sustainable",
-    title: "A Vision for Sustainable Change",
-    body: "We seek to support initiatives that contribute to stronger individuals, more resilient communities, and a better future.",
-  },
-];
-
-export const ABOUT_JOIN = {
-  id: "about-join",
-  eyebrow: "Be part of the hope",
-  title: "Together, we can make a difference",
-  paragraphs: [
-    "Whether you are an individual who wants to volunteer, an organization interested in partnership, a supporter who shares our vision, or a community member seeking to learn more about our work, there are opportunities to connect with our mission.",
-  ],
-  signoff: "",
-} as const;
-
-export const ABOUT_PROMISE = {
-  eyebrow: "Our promise",
-  quote:
-    "",
-  body: "We understand that meaningful change is a shared journey, and we welcome those who wish to contribute to a future filled with greater dignity, opportunity, and hope.",
-  signature: "Empowering People. Transforming Communities. Inspiring Hope.",
-  footnote:
-    "Hope is more than a feeling. It is the beginning of action, the foundation of opportunity, and the inspiration for a better tomorrow.",
-} as const;
-
-/** Quick-jump labels for the About page's section chips. */
-export const ABOUT_NAV = [
-  { id: "about-who", label: "Who we are" },
-  { id: "about-story", label: "Our story" },
-  { id: "about-mission", label: "Mission & vision" },
-  { id: "about-values", label: "Core values" },
-  { id: "about-impact", label: "Areas of impact" },
-  { id: "about-approach", label: "Our approach" },
-  { id: "about-future", label: "Commitment" },
-  { id: "about-why", label: "Why us" },
-  { id: "about-join", label: "Get involved" },
 ] as const;

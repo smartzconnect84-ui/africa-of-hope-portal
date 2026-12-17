@@ -15,7 +15,7 @@ export type BlogPostSeo = {
 
 const PAGE_COPY: Record<PublicView["type"], { title: string; description: string }> = {
   home: { title: `${SITE_NAME} | Certificates that open doors`, description: SITE_DESCRIPTION },
-  about: { title: `About ${SITE_NAME} | Practical Training in Liberia`, description: "Learn about AFRICA OF HOPE School of Professional Studies, a practical professional studies school serving learners at Boystown Junction, Lower Margibi, Liberia." },
+  about: { title: "About AFRICA OF HOPE, INC. | Humanitarian & Community Development in Liberia", description: "AFRICA OF HOPE, INC. is a registered not-for-profit organization established in 2021, transforming lives and strengthening communities across Liberia and beyond." },
   programmes: { title: `Certificate Programmes in Liberia | ${SITE_NAME}`, description: "Explore practical certificate programmes in technology, trades, business and hospitality at AFRICA OF HOPE School of Professional Studies in Liberia." },
   admissions: { title: `Admissions 2026/2027 | ${SITE_NAME}`, description: "Apply online to AFRICA OF HOPE School of Professional Studies and start a practical certificate programme in Liberia." },
   impact: { title: `Our Impact | ${SITE_NAME}`, description: "See AFRICA OF HOPE School of Professional Studies impact: practical certificate outcomes, student success stories, community stats and partners in Liberia." },
@@ -83,7 +83,35 @@ export function applyPublicSeo({ view, displayName }: SeoInput) {
   setMeta("name", "twitter:image", OG_IMAGE);
   setCanonical(canonical);
 
-  const schema = {
+  const aboutSchema = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: title,
+    description: copy.description,
+    url: canonical,
+    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: CANONICAL_ORIGIN },
+    mainEntity: {
+      "@type": ["NGO", "Organization"],
+      name: "AFRICA OF HOPE, INC.",
+      alternateName: SITE_NAME,
+      foundingDate: "2021",
+      slogan: "Transforming Lives. Restoring Hope. Building a Better Future.",
+      description: copy.description,
+      url: CANONICAL_ORIGIN,
+      logo: `${CANONICAL_ORIGIN}/logo/aoh-logo.png`,
+      areaServed: { "@type": "Country", name: "Liberia" },
+      knowsAbout: [
+        "Education and professional development",
+        "Rehabilitation and social reintegration",
+        "Medical and healthcare initiatives",
+        "Agriculture and food security",
+        "Media and entertainment",
+        "Advocacy and community empowerment",
+        "Orphanage and child welfare development",
+      ],
+    },
+  };
+  const schema = view.type === "about" ? aboutSchema : {
     "@context": "https://schema.org",
     "@type": view.type === "home" ? "EducationalOrganization" : view.type === "programmeDetail" ? "Course" : "WebPage",
     name: title,

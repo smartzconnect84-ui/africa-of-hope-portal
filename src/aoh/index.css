@@ -904,6 +904,8 @@ html:not(.dark) body { background-color: var(--aoh-canvas); color: #0a0f0d; }
 html:not(.dark) .aoh-public { background-color: var(--aoh-canvas-soft) !important; color: #0a0f0d; }
 html:not(.dark) body :is(h1, h2, h3, h4) { color: #07130d; }
 html:not(.dark) .aoh-public :is(h1, h2, h3, h4) { color: #06281c !important; }
+/* About page uses dark green/gold panels; headings there follow the panel text colour. */
+html:not(.dark) .aoh-public .aoh-about :is(h1, h2, h3, h4) { color: inherit !important; }
 html:not(.dark) body :is(p, li, span, div) { border-color: inherit; }
 /* Deep ink text: muted greys become deep black-green for AA contrast in light mode. */
 html:not(.dark) :is(.text-slate-500, .text-slate-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600, .text-neutral-500, .text-neutral-600, .text-slate-400, .text-gray-400) { color: #10231a !important; }
