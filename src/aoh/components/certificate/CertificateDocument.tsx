@@ -44,7 +44,7 @@ export function printCertificateElement(elementId: string, title: string): boole
   if (!node) return false;
   const win = window.open("", "_blank", "width=1120,height=820");
   if (!win) return false;
-  const safeTitle = title.replace(/[&<>\"]/g, (c) =>
+  const safeTitle = title.replace(/[&<>"]/g, (c) =>
     c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;",
   );
   win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>${safeTitle}</title>

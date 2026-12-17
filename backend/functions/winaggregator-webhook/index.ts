@@ -51,7 +51,7 @@
  */
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
-const SERVICE_KEY = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SECRET = (Deno.env.get("WINAGGREGATOR_SECRET_STRING") ?? "").trim();
 const COMPANY = (Deno.env.get("WINAGGREGATOR_COMPANY_NAME") ?? "").trim();
 const ORANGE_SECRET = (Deno.env.get("WINAGGREGATOR_ORANGE_SECRET_STRING") ?? "").trim();

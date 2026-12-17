@@ -197,7 +197,7 @@ export default function CertificateTemplate({
 export function printCertificate(markup: string, title: string): boolean {
   const win = window.open("", "_blank", "width=1180,height=880");
   if (!win) return false;
-  const safeTitle = title.replace(/[&<>\"]/g, (c) =>
+  const safeTitle = title.replace(/[&<>"]/g, (c) =>
     c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;",
   );
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title>

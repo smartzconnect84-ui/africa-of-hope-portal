@@ -5,7 +5,7 @@
  * should import from here instead of re-implementing it.
  */
 
-let seq = 0;
+const seq = 0;
 
 /** Cryptographically-strong-when-possible UUID, with deterministic fallbacks. Optional prefix for readable ids, e.g. newId("c"). */
 export function newId(prefix?: string): string {

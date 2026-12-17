@@ -73,6 +73,8 @@ function loadPageSdk(): Promise<void> {
     const existing = document.querySelector<HTMLScriptElement>(`script[data-onesignal="v16"]`);
     const tag = existing ?? document.createElement("script");
     let settled = false;
+    // Assigned inside the executor below, after clearTimeout may run.
+    // eslint-disable-next-line prefer-const
     let timer: number | undefined;
     const finish = (error?: Error) => {
       if (settled) return;

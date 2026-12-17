@@ -107,7 +107,9 @@ function ImageField({ label, value, onChange, onError, folder }: { label: string
 
 export default function PromotionManager() {
   const { currentUser } = useApp();
-  const canManage = usePermission("cms.manage") || usePermission("announcements.manage");
+  const canManageCms = usePermission("cms.manage");
+  const canManageAnnouncements = usePermission("announcements.manage");
+  const canManage = canManageCms || canManageAnnouncements;
   const actor = useMemo(() => ({ id: currentUser?.id, name: currentUser?.name || currentUser?.email || "Administrator" }), [currentUser]);
 
   const [promotions, setPromotions] = useState<Promotion[]>([]);

@@ -107,7 +107,6 @@ export default function BrandLockup({
   return (
     <div className={cn("flex min-w-0 items-center gap-3 overflow-visible", className)}>
       {logoUrl ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={activeSrc}
           onError={() => {

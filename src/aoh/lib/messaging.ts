@@ -123,7 +123,7 @@ export const chatErrorText = (err: unknown, fallback: string) => {
     return "That file is too large to send. Keep attachments under 25 MB.";
   }
   // Never surface raw PostgREST payloads to members.
-  if (/PGRST\d+/.test(message) || /^\s*[\{\[]/.test(message)) return fallback;
+  if (/PGRST\d+/.test(message) || /^\s*[{[]/.test(message)) return fallback;
   return message || fallback;
 };
 
