@@ -90,27 +90,28 @@ export async function checkSupabaseHealth(): Promise<HealthResult> {
     base.reachabilityError = err instanceof Error ? err.message : "Unreachable";
   }
 
-  // 2. Per-table probes (count only, never downloads rows).
-  const tables: TableCheck[] = [];
-  for (const table of REQUIRED_TABLES) {
-    try {
-      const { count, error } = await supabase
-        .from(table)
-        .select("*", { count: "exact", head: true });
-      if (error) {
-        tables.push({ table, ok: false, rows: null, error: error.message });
-      } else {
-        tables.push({ table, ok: true, rows: count ?? 0, error: null });
+  // 2. Per-table probes (count only, never downloads rows). Run them in
+  // parallel so the status card waits for one round-trip, not fifteen.
+  const tables: TableCheck[] = await Promise.all(
+    REQUIRED_TABLES.map(async (table): Promise<TableCheck> => {
+      try {
+        const { count, error } = await supabase
+          .from(table)
+          .select("*", { count: "exact", head: true });
+        if (error) {
+          return { table, ok: false, rows: null, error: error.message };
+        }
+        return { table, ok: true, rows: count ?? 0, error: null };
+      } catch (err) {
+        return {
+          table,
+          ok: false,
+          rows: null,
+          error: err instanceof Error ? err.message : "Probe failed",
+        };
       }
-    } catch (err) {
-      tables.push({
-        table,
-        ok: false,
-        rows: null,
-        error: err instanceof Error ? err.message : "Probe failed",
-      });
-    }
-  }
+    }),
+  );
 
   // 3. Storage buckets. listBuckets() is service-role only and returns an empty
   // list for the anon key even when the buckets exist, so probe each bucket.

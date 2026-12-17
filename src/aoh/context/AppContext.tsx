@@ -271,6 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let running = false;
     let pending = false;
+    let lastRun = 0;
     const drain = async () => {
       if (cancelled) return;
       if (running) { pending = true; return; }
@@ -279,33 +280,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
         pending = false;
         await refresh();
       } while (pending && !cancelled);
+      lastRun = Date.now();
       running = false;
       if (!cancelled) setLoading(false);
     };
-    const schedule = () => {
+    // Coalesce bursts of realtime events into one read, skip reads while the
+    // tab is hidden, and keep at least 2s between reads so one change cannot
+    // start a full 13-table reload storm across every open client.
+    const schedule = (delay = 800) => {
+      if (cancelled || typeof document === "undefined" || document.visibilityState === "hidden") return;
+      const wait = Math.max(delay, 2000 - (Date.now() - lastRun));
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => void drain(), 250);
+      timer = setTimeout(() => void drain(), wait);
     };
     setLoading(true);
     void drain();
     const channel = supabase.channel(`portal-live-${sessionUserId ?? "public"}`);
     const tables = sessionUserId ? LIVE_TABLES : ["programs", "program_modules", "announcements", "system_settings"];
     tables.forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, schedule);
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => schedule(800));
     });
     channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") schedule();
+      // The first read starts above; do not schedule a second one on connect.
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("Realtime unavailable; refreshing on focus/reconnect.");
     });
-    const onFocus = () => { if (document.visibilityState === "visible") schedule(); };
-    const poll = window.setInterval(schedule, 60_000);
-    window.addEventListener("online", schedule);
+    const onFocus = () => { if (document.visibilityState === "visible") schedule(300); };
+    const onOnline = () => schedule(800);
+    // Realtime delivers live changes; the poll is only a slow safety net.
+    const poll = window.setInterval(() => schedule(0), 300_000);
+    window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onFocus);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
       window.clearInterval(poll);
-      window.removeEventListener("online", schedule);
+      window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onFocus);
       void supabase.removeChannel(channel);
     };
