@@ -37,6 +37,7 @@ import {
   MessageSquare,
   Headphones,
   Radio,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import { useApp } from "./context/AppContext";
@@ -95,6 +96,7 @@ const BroadcastAdmin = lazy(() => import("./components/admin/BroadcastAdmin"));
 const PortalGuide = lazy(() => import("./components/guide/PortalGuide"));
 const CohortLearning = lazy(() => import("./components/academic/CohortLearning"));
 const CohortTimetable = lazy(() => import("./components/academic/CohortTimetable"));
+const VirtualClassroom = lazy(() => import("./components/classroom/VirtualClassroom"));
 const ReferenceLetters = lazy(() => import("./components/portal/ReferenceLetters"));
 const EntranceTest = lazy(() => import("./components/portal/EntranceTest"));
 const EntranceTestAdmin = lazy(() => import("./components/admin/EntranceTestAdmin"));
@@ -409,6 +411,13 @@ export const PORTAL_VIEWS: PortalView[] = [
     render: () => <CohortTimetable />,
   },
   {
+    key: "virtual-classroom",
+    label: (ctx) => (ctx.role === "Student" ? "Virtual Classroom" : "Virtual Classroom"),
+    icon: Video,
+    visible: () => true,
+    render: () => <VirtualClassroom />,
+  },
+  {
     key: "report-cards",
     label: (ctx) => (ctx.role === "Student" ? "My Report Card" : "Report Cards"),
     icon: Award,
@@ -655,6 +664,7 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
       "quizzes",
       "training-library",
       "timetable",
+      "virtual-classroom",
       "report-cards",
       "grade-templates",
     ],

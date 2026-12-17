@@ -22,6 +22,7 @@ import {
 import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "./Navigation";
 import ProgramCover from "./ProgramCover";
 import ContinueLearning from "./academic/ContinueLearning";
+import ClassroomDashboardCard from "./classroom/ClassroomDashboardCard";
 import ReminderSettings from "./academic/ReminderSettings";
 import { cn } from "@/aoh/lib/utils";
 
@@ -117,6 +118,7 @@ export function StudentPortal() {
       />
 
       <ContinueLearning key={currentUser.id} />
+      <ClassroomDashboardCard mode="student" />
       <div className={cn(panelClass, "flex flex-wrap items-center justify-between gap-4 p-5")}>
         <div>
           <h2 className="font-semibold text-slate-900">Need a hand?</h2>

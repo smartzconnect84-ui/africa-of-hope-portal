@@ -37,6 +37,7 @@ import {
 } from "@/aoh/lib/gradeEvaluation";
 import ProgramCover from "./ProgramCover";
 import TermReportCards from "./academic/TermReportCards";
+import ClassroomDashboardCard from "./classroom/ClassroomDashboardCard";
 
 const TH =
   "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500";
@@ -1021,6 +1022,8 @@ export function TeacherDashboard() {
         <StatCard icon={ClipboardCheck} label="Avg attendance" value={`${avgAttendance(state.attendance, cohorts.map((c) => c.id))}%`} tone="emerald" />
         <StatCard icon={BadgeAlert} label="Awaiting grading" value={pendingGrading} tone="amber" hint="Submissions without marks" />
       </div>
+
+      <ClassroomDashboardCard mode="instructor" />
 
       <div className="grid gap-4 md:grid-cols-2">
         {cohorts.map((c) => {

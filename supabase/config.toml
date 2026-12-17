@@ -1,0 +1,25 @@
+project_id = "gatnzfjpuokopqyksqoy"
+
+# WinAggregator signs each callback with HMAC-SHA256 (X-Winlib-Signature) and
+# cannot send a Supabase JWT, so the platform's JWT gate must be off. The
+# function verifies the signature itself before touching any data.
+[functions.winaggregator-webhook]
+verify_jwt = false
+
+# Collections are started by signed-in students, so the Supabase JWT gate stays
+# on. The function also checks the caller's profile is Active before recording
+# or pushing a charge; provider credentials never reach the browser.
+[functions.winaggregator-payments]
+verify_jwt = true
+
+# pg_cron and the notifications trigger call this function with a shared
+# dispatch token (x-push-dispatch), not a Supabase JWT, so the platform gate is
+# off. The function compares the token itself before it sends anything.
+[functions.push-send]
+verify_jwt = false
+
+# Zoho OAuth redirect. Zoho sends the browser here with a one-time code and no
+# Supabase JWT, so the platform gate is off. The function only exchanges the
+# code on the server and stores the refresh token in a service-role-only table.
+[functions.zoho-oauth-callback]
+verify_jwt = false
