@@ -17,9 +17,3 @@ verify_jwt = true
 # off. The function compares the token itself before it sends anything.
 [functions.push-send]
 verify_jwt = false
-
-# Zoho OAuth redirect. Zoho sends the browser here with a one-time code and no
-# Supabase JWT, so the platform gate is off. The function only exchanges the
-# code on the server and stores the refresh token in a service-role-only table.
-[functions.zoho-oauth-callback]
-verify_jwt = false
