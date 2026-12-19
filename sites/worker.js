@@ -19,7 +19,7 @@ const MB = 1024 * 1024;
 // Public marketing routes the SPA owns (mirrors src/aoh/lib/publicRoutes.ts).
 // Anything else is a genuine 404 instead of a 200 that renders the home page.
 const PUBLIC_ROUTE =
-  /^\/(?:about(?:-us|-who-we-are)?|programmes?|programmes\/[a-z0-9-]+|programs|programs\/[a-z0-9-]+|admissions|apply|apply-online|impact|our-impact|term-dates|policies|transparency|cookies|donate|donate\/(?:checkout|success|cancelled|checkout\/)|blog|blog\/.+|team|our-team|campus|campus-life|verify|portal|newsletter\/(?:confirm|unsubscribe))\/?$/i;
+  /^\/(?:about(?:-us|-who-we-are)?|programmes?|programmes\/[a-z0-9-]+|programs|programs\/[a-z0-9-]+|admissions|apply|apply-online|impact|our-impact|term-dates|policies|transparency|cookies|donate|donate\/(?:checkout|success|cancelled|checkout\/)|blog|blog\/.+|team|our-team|campus|campus-life|verify|crash-course-certificate-payment|certificate-payment|certificate-fees|crash-course-payment|portal|newsletter\/(?:confirm|unsubscribe))\/?$/i;
 
 // Baseline hardening for every HTML/asset response. The site handles student
 // accounts on this origin, so HSTS and a permissive-but-real CSP are better than
