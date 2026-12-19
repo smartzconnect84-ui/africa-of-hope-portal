@@ -8,6 +8,7 @@ import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Textarea } from "@/aoh/components/ui/textarea";
 import UserAvatar from "@/aoh/components/UserAvatar";
+import { durationLabel } from "@/aoh/lib/programDelivery";
 import { kvLoad, kvSave } from "@/aoh/lib/portalKv";
 import { cn } from "@/aoh/lib/utils";
 
@@ -436,7 +437,7 @@ export default function FinanceDocuments() {
             {programs.map((p) => (
               <li key={p.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
                 <span className="font-medium">{p.title}</span>
-                <span className="text-slate-500">{p.durationWeeks} weeks · {formatCurrency(p.tuition ?? 0)}</span>
+                <span className="text-slate-500">{durationLabel(p)} · {formatCurrency(p.tuition ?? 0)}</span>
               </li>
             ))}
             {cohorts.map((c) => (

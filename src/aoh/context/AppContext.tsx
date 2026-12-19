@@ -639,6 +639,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             title: program.title,
             category: program.category,
             duration_weeks: program.durationWeeks,
+            duration_days: program.durationDays ?? null,
             tuition: program.tuition,
             certification: program.certification,
             description: program.description,
@@ -657,10 +658,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message)) {
             // Legacy table without a code column: drop code and the newest
             // optional columns, then insert the legacy shape.
-            const { code: _c, delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, ...legacy } = full;
+            const { code: _c, delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, ...legacy } = full;
             res = await supabase.from("programs").insert(legacy);
-          } else if (res.error && /delivery_modes|study_plan|image_url|published/i.test(res.error.message)) {
-            const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, ...base } = full;
+          } else if (res.error && /delivery_modes|study_plan|image_url|published|duration_days/i.test(res.error.message)) {
+            const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, ...base } = full;
             res = await supabase.from("programs").insert(base);
             if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message)) {
               const { code: _c, ...legacy } = base;
@@ -726,6 +727,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
           if (rest.category !== undefined) row.category = rest.category;
           if (rest.durationWeeks !== undefined) row.duration_weeks = rest.durationWeeks;
+          if (rest.durationDays !== undefined) row.duration_days = rest.durationDays ?? null;
           if (rest.tuition !== undefined) row.tuition = rest.tuition;
           if (rest.certification !== undefined) row.certification = rest.certification;
           if (rest.description !== undefined) row.description = rest.description;
@@ -743,8 +745,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
               const { code: _c, ...legacy } = row;
               if (Object.keys(legacy).length) res = await supabase.from("programs").update(legacy).eq("id", id);
               else res = { error: null } as unknown as typeof res;
-            } else if (res.error && /delivery_modes|study_plan|image_url|published/i.test(res.error.message)) {
-              const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, code: _c, ...base } = row;
+            } else if (res.error && /delivery_modes|study_plan|image_url|published|duration_days/i.test(res.error.message)) {
+              const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, code: _c, ...base } = row;
               // Retry with code first (live table requires it), then without.
               const { code: _keep, ...dropNew } = row;
               void _keep;

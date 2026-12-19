@@ -30,7 +30,7 @@ export default function ProgrammesPage({
   onApply,
 }: {
   programs: Program[];
-  onApply: () => void;
+  onApply: (programId?: string) => void;
 }) {
   const { state } = useApp();
   const [query, setQuery] = useState("");

@@ -62,6 +62,8 @@ function mapUser(p: Row, cohortIds: string[]): User {
     address: p.address ? txt(p.address) : undefined,
     dateOfBirth: p.date_of_birth ? txt(p.date_of_birth).slice(0, 10) : undefined,
     schoolPolicyAcceptedAt: p.school_policy_accepted_at ? txt(p.school_policy_accepted_at) : null,
+    isOnline: p.is_online === true,
+    lastSeenAt: p.last_seen_at ? txt(p.last_seen_at) : null,
   };
 }
 
@@ -486,6 +488,7 @@ export async function fetchState(
     category: txt(p.category),
     skillCategory: txt(p.skill_category) || undefined,
     durationWeeks: num(p, "duration_weeks"),
+    durationDays: p.duration_days == null || num(p, "duration_days") <= 0 ? undefined : num(p, "duration_days"),
     tuition: num(p, "tuition"),
     certification: txt(p.certification),
     description: txt(p.description),

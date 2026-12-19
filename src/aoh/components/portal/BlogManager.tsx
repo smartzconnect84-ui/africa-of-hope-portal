@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
 
-const CATEGORY_OPTIONS = ["News", "Event", "Programme", "Press", "Community"];
+const CATEGORY_OPTIONS = ["News", "Event", "Programme", "Blog-Program", "Press", "Community"];
 const STATUS_FILTERS: Array<{ value: BlogStatus | "all"; label: string }> = [
   { value: "all", label: "All" },
   { value: "draft", label: "Draft" },
@@ -86,6 +86,10 @@ function BodyPreview({ body }: { body: string }) {
 export default function BlogManager() {
   const { currentUser, reloadKey, state } = useApp();
   const canManage = usePermission("blog.manage");
+  const linkablePrograms = useMemo(
+    () => [...state.programs].sort((a, b) => Number(b.category === "Crashed Course") - Number(a.category === "Crashed Course") || a.title.localeCompare(b.title)),
+    [state.programs],
+  );
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -391,13 +395,13 @@ export default function BlogManager() {
                   <SelectTrigger id="blog-program" className="bg-white"><SelectValue placeholder="Select a programme from the catalogue" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">No linked programme</SelectItem>
-                    {state.programs.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
+                    {linkablePrograms.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.title}{p.category === "Crashed Course" ? " · Crashed Course" : ""}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-slate-500">
-                  Programme posts with a linked programme show an Apply button that opens registration with it preselected.
+                  Programme and Blog-Program posts with a linked programme show an Apply button that opens registration with it preselected. Choose a Crashed Course to post a short 3–7 day course.
                 </p>
               </div>
             )}

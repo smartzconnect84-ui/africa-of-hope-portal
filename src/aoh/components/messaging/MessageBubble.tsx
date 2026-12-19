@@ -22,7 +22,7 @@ import UserAvatar from "@/aoh/components/UserAvatar";
 import { toast } from "sonner";
 import { TRANSLATE_LANGUAGES, translateText, useTranslatePref } from "@/aoh/lib/translate";
 import { cn } from "@/aoh/lib/utils";
-import { formatVoiceTime, useSignedUrl, type Message } from "@/aoh/lib/messaging";
+import { formatVoiceTime, parseSticker, previewLabel, useSignedUrl, type Message } from "@/aoh/lib/messaging";
 import type { User } from "@/aoh/types";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🙏"];
@@ -192,6 +192,7 @@ export default function MessageBubble({
   const [translation, setTranslation] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
   const [wantTranslation, setWantTranslation] = useState(false);
+  const sticker = parseSticker(message.body);
   const runTranslate = async (silent = false) => {
     setTranslating(true);
     try {
@@ -205,7 +206,7 @@ export default function MessageBubble({
   };
   useEffect(() => {
     setTranslation(null);
-    if (message.body.trim() && !message.deleted_at && (wantTranslation || (pref.auto && !mine))) void runTranslate(true);
+    if (message.body.trim() && !message.deleted_at && !sticker && (wantTranslation || (pref.auto && !mine))) void runTranslate(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pref.target, pref.auto, wantTranslation, message.body]);
   const pressTimer = useRef<number | undefined>(undefined);
@@ -361,17 +362,17 @@ export default function MessageBubble({
                     : []),
                   { label: "Reply", icon: Reply, run: () => actions.onReply(message) },
                   { label: "Copy text", icon: Copy, run: () => actions.onCopy(message) },
-                  ...(message.body.trim()
+                  ...(message.body.trim() && !sticker
                     ? [{ label: translation ? "Show original" : "Translate", icon: Languages, run: () => { if (translation) { setWantTranslation(false); setTranslation(null); } else setWantTranslation(true); } }]
                     : []),
-                  ...(message.body.trim()
+                  ...(message.body.trim() && !sticker
                     ? [{ label: "Forward", icon: Forward, run: () => actions.onForward(message) }]
                     : []),
                   { label: message.starred ? "Remove star" : "Star message", icon: Star, run: () => actions.onStar(message) },
                   { label: message.pinned ? "Unpin" : "Pin message", icon: Pin, run: () => actions.onPin(message) },
                   ...(mine
                     ? [
-                        { label: "Edit", icon: Pencil, run: () => actions.onEdit(message) },
+                        ...(sticker ? [] : [{ label: "Edit", icon: Pencil, run: () => actions.onEdit(message) }]),
                         { label: "Delete", icon: Trash2, run: () => setConfirmDelete(true) },
                       ]
                     : []),
@@ -411,7 +412,7 @@ export default function MessageBubble({
                 {replyTo.sender_id === meId ? "You" : replySender ?? sender?.name ?? "Member"}
               </p>
               <p className="line-clamp-2 text-[11px] text-slate-600">
-                {replyTo.deleted_at ? "Message deleted" : replyTo.body || "Attachment"}
+                {replyTo.deleted_at ? "Message deleted" : previewLabel(replyTo)}
               </p>
             </div>
           )}
@@ -433,12 +434,16 @@ export default function MessageBubble({
                   <AttachmentBody message={message} />
                 </div>
               )}
-              {message.body.trim() && (
+              {sticker ? (
+                <div className="py-1 text-[72px] leading-none" role="img" aria-label="Sticker">
+                  {sticker}
+                </div>
+              ) : message.body.trim() ? (
                 <p className="whitespace-pre-wrap break-words leading-relaxed">
                   {highlight(message.body, query)}
                 </p>
-              )}
-              {message.body.trim() && (translating || translation) && (
+              ) : null}
+              {!sticker && message.body.trim() && (translating || translation) && (
                 <p className="mt-1 whitespace-pre-wrap break-words border-t border-black/10 pt-1 text-[13px] italic leading-relaxed text-slate-700">
                   <span className="mr-1 inline-flex items-center gap-0.5 text-[10px] font-semibold not-italic text-emerald-700"><Languages className="h-3 w-3" />{TRANSLATE_LANGUAGES.find((l) => l.code === pref.target)?.label ?? pref.target}</span>
                   {translating && !translation ? "Translating…" : translation}

@@ -3,10 +3,10 @@ import type { Program } from "@/aoh/types";
 
 const PENDING_KEY = "aoh-pending-program-apply";
 
-/** A blog post is eligible for an Apply button when its category is Programme/Program. */
+/** A blog post is eligible for an Apply button when its category is Programme or Blog-Program. */
 export function isProgrammePost(category: string | null | undefined): boolean {
   const c = (category ?? "").trim().toLowerCase();
-  return c === "programme" || c === "program";
+  return c === "programme" || c === "program" || c === "blog-program" || c === "blog program" || c === "blog_program";
 }
 
 /** Storage tag linking a blog post to a catalogue programme (kept in `blog_posts.tags`). */

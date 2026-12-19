@@ -10,7 +10,7 @@ import {
   Percent, Mail, Phone, BadgeAlert, RefreshCw,
 } from "lucide-react";
 import { useApp, formatCurrency, letterGrade } from "../context/AppContext";
-import { DELIVERY_META, durationLabel, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, durationLabel, isCrashedCourse, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
 import type { AttendanceStatus, DeliveryMode, User } from "../types";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
@@ -377,6 +377,7 @@ const emptyProgram = {
   title: "",
   category: "",
   durationWeeks: "",
+  durationDays: "",
   tuition: "",
   certification: "Certificate of Completion",
   description: "",
@@ -403,6 +404,19 @@ export function ProgramBuilder() {
   const [form, setForm] = useState(emptyProgram);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const isCrashCourse = isCrashedCourse({ category: form.category });
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>([
+      "Crashed Course",
+      "Two-Week Courses",
+      "One-Month Courses",
+      "Three-Month Courses",
+      "Six-Month Courses",
+      ...state.programs.map((p) => p.category.trim()).filter(Boolean),
+    ]);
+    if (form.category.trim()) set.add(form.category.trim());
+    return Array.from(set);
+  }, [state.programs, form.category]);
 
   const seed = async () => {
     setSeeding(true);
@@ -430,6 +444,7 @@ export function ProgramBuilder() {
       description: p.description,
       entryRequirements: p.entryRequirements,
       durationWeeks: String(p.durationWeeks ?? ""),
+      durationDays: p.durationDays ? String(p.durationDays) : "",
       tuition: String(p.tuition ?? ""),
       modulesRaw: p.modules.map((m) => `${m.title} | ${m.weeks} | ${m.summary}`).join("\n"),
       deliveryModes: [...(p.deliveryModes ?? [])] as string[],
@@ -485,9 +500,15 @@ export function ProgramBuilder() {
       if (!form.category.trim()) return "Category is required.";
     }
     if (s === 1) {
-      const weeks = Number(form.durationWeeks);
-      if (!form.durationWeeks.trim() || !Number.isFinite(weeks) || weeks <= 0)
-        return "Enter a valid duration in weeks (e.g. 26 for 6 months).";
+      if (isCrashCourse) {
+        const days = Number(form.durationDays);
+        if (!form.durationDays.trim() || !Number.isInteger(days) || days < 3 || days > 7)
+          return "Crashed Course duration must be a whole number from 3 to 7 days.";
+      } else {
+        const weeks = Number(form.durationWeeks);
+        if (!form.durationWeeks.trim() || !Number.isFinite(weeks) || weeks <= 0)
+          return "Enter a valid duration in weeks (e.g. 26 for 6 months).";
+      }
       const fee = Number(form.tuition);
       if (form.tuition.trim() === "" || !Number.isFinite(fee) || fee < 0)
         return "Enter a valid registration fee in USD (0 if free).";
@@ -516,7 +537,8 @@ export function ProgramBuilder() {
     const payload = {
       title: form.title.trim(),
       category: form.category.trim(),
-      durationWeeks: Number(form.durationWeeks) || 26,
+      durationWeeks: isCrashCourse ? 1 : Number(form.durationWeeks) || 26,
+      durationDays: isCrashCourse ? Number(form.durationDays) : null,
       tuition: Number(form.tuition) || 0,
       certification: form.certification.trim() || "Certificate of Completion",
       description: form.description.trim(),
@@ -588,7 +610,7 @@ export function ProgramBuilder() {
                 <div className="text-right">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Registration</p>
                   <p className="text-lg font-semibold text-emerald-800">{formatCurrency(p.tuition)}</p>
-                  <p className="text-[11px] text-slate-500">{p.durationWeeks ? durationLabel(p) : "Duration not set"}</p>
+                  <p className="text-[11px] text-slate-500">{p.durationWeeks || p.durationDays ? durationLabel(p) : "Duration not set"}</p>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {programModes(p).map((m) => `${DELIVERY_META[m].short}: ${scheduleLabel(m)}`).join(" · ")}
                   </p>
@@ -656,7 +678,18 @@ export function ProgramBuilder() {
               </div>
               <div className="space-y-1.5">
                 <Label>Category</Label>
-                <Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Software & Technology" />
+                <Select value={form.category || "none"} onValueChange={(v) => setForm({ ...form, category: v === "none" ? "" : v })}>
+                  <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Select a category</SelectItem>
+                    {categoryOptions.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isCrashCourse && (
+                  <p className="text-[11px] font-medium text-emerald-700">Special short course: set 3 to 7 days in the next step.</p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Certification</Label>
@@ -676,9 +709,18 @@ export function ProgramBuilder() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Duration (weeks)</Label>
-                  <Input type="number" min={1} value={form.durationWeeks} onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })} placeholder="26" />
-                  <p className="text-[11px] text-slate-500">26 = 6 months · 13 = 3 months · 4 = 1 month · 2 = 2 weeks</p>
+                  <Label>{isCrashCourse ? "Duration (days)" : "Duration (weeks)"}</Label>
+                  {isCrashCourse ? (
+                    <>
+                      <Input type="number" min={3} max={7} step={1} value={form.durationDays} onChange={(e) => setForm({ ...form, durationDays: e.target.value })} placeholder="5" />
+                      <p className="text-[11px] text-slate-500">Crashed Course runs for 3 to 7 days only.</p>
+                    </>
+                  ) : (
+                    <>
+                      <Input type="number" min={1} value={form.durationWeeks} onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })} placeholder="26" />
+                      <p className="text-[11px] text-slate-500">26 = 6 months · 13 = 3 months · 4 = 1 month · 2 = 2 weeks</p>
+                    </>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Registration fee (USD)</Label>
@@ -725,7 +767,7 @@ export function ProgramBuilder() {
               <Label>Modules (one per line: Title | Weeks | Summary)</Label>
               <Textarea value={form.modulesRaw} onChange={(e) => setForm({ ...form, modulesRaw: e.target.value })} rows={6} placeholder="Foundations | 4 | Core concepts and tooling" />
               <p className="text-[11px] text-slate-500">
-                {moduleLines.length} {moduleLines.length === 1 ? "module" : "modules"} defined · {moduleWeeks} weeks of content vs {form.durationWeeks || "?"} planned weeks.
+                {moduleLines.length} {moduleLines.length === 1 ? "module" : "modules"} defined · {isCrashCourse ? `${form.durationDays || "?"} days planned` : `${moduleWeeks} weeks of content vs ${form.durationWeeks || "?"} planned weeks.`}
               </p>
             </div>
           )}
@@ -760,7 +802,7 @@ export function ProgramBuilder() {
               <div className="rounded-xl bg-slate-50 p-3">
                 <p className="font-semibold text-slate-900">{form.title.trim() || "Untitled program"}</p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {form.category.trim() || "No category"} · {form.durationWeeks || "?"} weeks · USD {form.tuition || "0"} registration
+                  {form.category.trim() || "No category"} · {isCrashCourse ? `${form.durationDays || "?"} days` : `${form.durationWeeks || "?"} weeks`} · USD {form.tuition || "0"} registration
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {form.deliveryModes.map((m) => DELIVERY_META[m as DeliveryMode].label).join(" · ") || "No study mode"}

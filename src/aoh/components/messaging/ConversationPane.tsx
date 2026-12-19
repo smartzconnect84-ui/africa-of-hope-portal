@@ -9,21 +9,29 @@ import { formatLastSeen, getLastSeen } from "@/aoh/lib/presence";
 import { displayRole } from "@/aoh/lib/roleDisplay";
 import {
   attachmentTypeFor,
+  castThreadPollVote,
   chatErrorText,
+  createThreadPoll,
   dayLabel,
   loadDraft,
+  parseSticker,
   previewLabel,
+  removeThreadPoll,
   saveDraft,
   threadCacheKey,
   uploadChatFile,
   useMessageThread,
+  useThreadPolls,
   type Conversation,
   type Message,
   type MessageAttachment,
+  type NewPollInput,
+  type ThreadPoll,
   type ThreadRef,
 } from "@/aoh/lib/messaging";
 import MessageBubble, { type BubbleActions } from "./MessageBubble";
 import Composer from "./Composer";
+import PollCard from "./PollCard";
 import type { User } from "@/aoh/types";
 
 const WALLPAPER = `url("data:image/svg+xml,${encodeURIComponent(
@@ -40,6 +48,7 @@ const WALLPAPER = `url("data:image/svg+xml,${encodeURIComponent(
 
 type Row =
   | { type: "day"; key: string; label: string }
+  | { type: "poll"; key: string; poll: ThreadPoll }
   | {
       type: "message";
       key: string;
@@ -79,6 +88,8 @@ export default function ConversationPane({
   const cacheKey = target ? threadCacheKey(meId, target) : "";
 
   const thread = useMessageThread(meId, target);
+  const pollsThread = useThreadPolls(meId, target);
+  const polls = pollsThread.polls;
   const [draft, setDraft] = useState(() => (meId && cacheKey ? loadDraft(meId, cacheKey) : ""));
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -164,18 +175,44 @@ export default function ConversationPane({
     });
   }, [messages, query, starredOnly]);
 
+  const filteredPolls = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return polls.filter((poll) => {
+      if (starredOnly) return false;
+      if (!needle) return true;
+      return (
+        poll.question.toLowerCase().includes(needle) ||
+        poll.options.some((option) => option.text.toLowerCase().includes(needle))
+      );
+    });
+  }, [polls, query, starredOnly]);
+
   const rows = useMemo<Row[]>(() => {
     const byMessage = new Map(messages.map((message) => [message.id, message]));
+    type TimelineItem =
+      | { kind: "message"; message: Message; at: string }
+      | { kind: "poll"; poll: ThreadPoll; at: string };
+    const items: TimelineItem[] = [
+      ...filtered.map((message) => ({ kind: "message" as const, message, at: message.created_at })),
+      ...filteredPolls.map((poll) => ({ kind: "poll" as const, poll, at: poll.created_at })),
+    ].sort((a, b) => +new Date(a.at) - +new Date(b.at));
     const output: Row[] = [];
     let lastDay = "";
-    filtered.forEach((message, index) => {
-      const day = dayLabel(message.created_at);
+    items.forEach((item, index) => {
+      const day = dayLabel(item.at);
       if (day !== lastDay) {
         output.push({ type: "day", key: `day-${day}-${index}`, label: day });
         lastDay = day;
       }
-      const previous = filtered[index - 1];
-      const next = filtered[index + 1];
+      if (item.kind === "poll") {
+        output.push({ type: "poll", key: `poll-${item.poll.id}`, poll: item.poll });
+        return;
+      }
+      const message = item.message;
+      const previousItem = items[index - 1];
+      const nextItem = items[index + 1];
+      const previous = previousItem?.kind === "message" ? previousItem.message : undefined;
+      const next = nextItem?.kind === "message" ? nextItem.message : undefined;
       const sameRun =
         previous &&
         previous.sender_id === message.sender_id &&
@@ -196,10 +233,10 @@ export default function ConversationPane({
       });
     });
     return output;
-  }, [filtered, messages]);
+  }, [filtered, filteredPolls, messages]);
 
   const pinned = useMemo(() => messages.filter((message) => message.pinned && !message.deleted_at), [messages]);
-  const searchCount = query.trim() || starredOnly ? filtered.length : null;
+  const searchCount = query.trim() || starredOnly ? filtered.length + filteredPolls.length : null;
 
   function jumpTo(id: string) {
     const element = document.getElementById(`msg-${id}`);
@@ -295,7 +332,7 @@ export default function ConversationPane({
       void thread.react(message, emoji);
     },
     onCopy: (message) => {
-      const text = message.body || message.attachment?.name || "";
+      const text = parseSticker(message.body) ?? (message.body || message.attachment?.name || "");
       if (!text) {
         toast.error("There is no text to copy in this message.");
         return;
@@ -312,6 +349,40 @@ export default function ConversationPane({
     },
     onForward: (message) => onForward(message),
   };
+
+  async function createPoll(input: NewPollInput): Promise<boolean> {
+    if (!target) return false;
+    setLocalError(null);
+    try {
+      await createThreadPoll(meId, target, input);
+      stickToBottom.current = true;
+      await pollsThread.reload();
+      onActivity();
+      return true;
+    } catch (err) {
+      setLocalError(chatErrorText(err, "The poll could not be created."));
+      return false;
+    }
+  }
+
+  async function votePoll(poll: ThreadPoll, optionIndex: number): Promise<void> {
+    try {
+      await castThreadPollVote(poll, meId, optionIndex);
+      await pollsThread.reload();
+    } catch (err) {
+      toast.error(chatErrorText(err, "Your vote could not be saved."));
+    }
+  }
+
+  async function deletePoll(poll: ThreadPoll): Promise<void> {
+    try {
+      await removeThreadPoll(poll.id);
+      toast.success("Poll deleted");
+      await pollsThread.reload();
+    } catch (err) {
+      toast.error(chatErrorText(err, "The poll could not be deleted."));
+    }
+  }
 
   const lastSeenIso = peer?.lastSeenAt ?? (peer ? getLastSeen(peer.id) : null);
   const lastSeenLabel = lastSeenIso ? formatLastSeen(lastSeenIso) : "";
@@ -349,6 +420,7 @@ export default function ConversationPane({
         <button type="button" onClick={onOpenInfo} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
           <span className="relative shrink-0">
             <UserAvatar
+              noStatus
               user={{ id: conversation.kind === "dm" ? conversation.peerId : undefined, name: conversation.name, avatarUrl: conversation.avatarUrl }}
               className="h-10 w-10 text-[12px]"
             />
@@ -422,7 +494,7 @@ export default function ConversationPane({
           </button>
           {searchCount !== null && (
             <span className="text-[11px] text-slate-500">
-              {searchCount} {searchCount === 1 ? "message" : "messages"}
+              {searchCount} {searchCount === 1 ? "result" : "results"}
             </span>
           )}
           <button
@@ -507,6 +579,16 @@ export default function ConversationPane({
                   {row.label}
                 </span>
               </div>
+            ) : row.type === "poll" ? (
+              <div key={row.key} className="flex justify-start sm:pl-9">
+                <PollCard
+                  poll={row.poll}
+                  meId={meId}
+                  creator={byId.get(row.poll.creator_id)}
+                  onVote={(index) => votePoll(row.poll, index)}
+                  onDelete={row.poll.creator_id === meId ? () => deletePoll(row.poll) : undefined}
+                />
+              </div>
             ) : (
               <div
                 key={row.key}
@@ -560,6 +642,7 @@ export default function ConversationPane({
         onSend={(payload) => submit(payload)}
         onTyping={thread.sendTyping}
         onAttach={(file, caption, seconds) => attach(file, caption, seconds)}
+        onCreatePoll={createPoll}
         replyTo={replyTo}
         editing={editing}
         onCancelReply={() => setReplyTo(null)}

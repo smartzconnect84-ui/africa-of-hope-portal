@@ -23,6 +23,7 @@ import LivePushHost from "./components/LivePushHost";
 import BroadcastHost from "./components/BroadcastHost";
 import ProfileHost from "./components/ProfileHost";
 import PresenceHost from "./components/PresenceHost";
+import ImageViewerHost from "./components/ImageViewerHost";
 import LongPressDeleteHost from "./components/LongPressDeleteHost";
 // Production perf: below-the-fold extras load lazily so first paint on
 // low-end Android pays only for the requested site (public or portal).
@@ -148,6 +149,7 @@ function Shell() {
       <BroadcastHost />
       <ProfileHost />
       <PresenceHost />
+      <ImageViewerHost />
       <LongPressDeleteHost />
       <Suspense fallback={null}>
         <CurrencyConverter />

@@ -199,8 +199,7 @@ export default function ChatList({
         <ul className="py-1">
           {visible.map((conversation) => {
             const active = conversation.key === activeKey;
-            const online =
-              conversation.online || (conversation.peerId ? onlineIds.includes(conversation.peerId) : false);
+            const online = conversation.kind === "dm" && conversation.peerId ? onlineIds.includes(conversation.peerId) : false;
             return (
               <li key={conversation.key}>
                 <button
@@ -212,7 +211,7 @@ export default function ChatList({
                   )}
                 >
                   <span className="relative shrink-0">
-                    <UserAvatar noProfile
+                    <UserAvatar noProfile noStatus
                       user={{ id: conversation.kind === "dm" ? conversation.peerId : undefined, name: conversation.name, avatarUrl: conversation.avatarUrl }}
                       className="h-11 w-11 text-[13px]"
                     />

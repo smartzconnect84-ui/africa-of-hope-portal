@@ -4,11 +4,16 @@ import { broadcastLive } from "@/aoh/lib/livePush";
 import { conversationId, isUuidId } from "@/aoh/lib/directMessages";
 import {
   attachmentTypeFor,
+  createPoll,
   formatVoiceTime,
+  loadPollVotes,
+  loadPolls,
   uploadChatFile,
   useSignedUrl,
   useVoiceRecorder,
+  votePoll,
   type ChatAttachmentType,
+  type ChatPoll,
 } from "@/aoh/lib/chat";
 import {
   addGroupMembers,
@@ -105,6 +110,40 @@ export interface MessagingCapabilities {
 type Row = Record<string, unknown>;
 
 export const MESSAGE_LIMIT = 500;
+
+// ── Stickers and polls ────────────────────────────────────────────────────
+
+export const STICKER_OPEN = "[[sticker:";
+export const STICKER_CLOSE = "]]";
+
+/** A sticker is stored inside the normal message body, so no schema change is needed. */
+export function stickerMessage(emoji: string): string {
+  return `${STICKER_OPEN}${emoji}${STICKER_CLOSE}`;
+}
+
+export function parseSticker(body: string): string | null {
+  const value = body.trim();
+  if (!value.startsWith(STICKER_OPEN) || !value.endsWith(STICKER_CLOSE)) return null;
+  const emoji = value.slice(STICKER_OPEN.length, value.length - STICKER_CLOSE.length).trim();
+  if (!emoji || emoji.length > 32 || /\s/.test(emoji)) return null;
+  return emoji;
+}
+
+/** Stable key for a 1:1 poll, matching the chat_polls RLS thread rule. */
+export function dmThreadKey(meId: string, peerId: string): string {
+  return [meId, peerId].sort().join(":");
+}
+
+export interface ThreadPoll extends ChatPoll {
+  votes: { user_id: string; option_index: number }[];
+}
+
+export interface NewPollInput {
+  question: string;
+  options: string[];
+  multiple?: boolean;
+  expiresAt?: string | null;
+}
 
 export const str = (v: unknown) => (v == null ? "" : String(v));
 
@@ -548,8 +587,114 @@ const PREVIEW: Record<string, string> = {
 export function previewLabel(message: Message | null | undefined): string {
   if (!message) return "";
   if (message.deleted_at) return "This message was deleted";
-  if (message.body.trim()) return message.body;
+  if (message.body.trim()) {
+    const sticker = parseSticker(message.body);
+    return sticker ? `${sticker} Sticker` : message.body;
+  }
   return message.attachment ? PREVIEW[message.attachment.type] ?? "Attachment" : "";
+}
+
+export async function fetchThreadPolls(meId: string, target: ThreadRef): Promise<ThreadPoll[]> {
+  let rows: ChatPoll[] = [];
+  try {
+    rows =
+      target.kind === "dm"
+        ? await loadPolls(null, dmThreadKey(meId, target.peerId))
+        : await loadPolls(target.groupId, null);
+  } catch {
+    return [];
+  }
+  const withVotes = await Promise.all(
+    rows.map(async (poll) => ({
+      ...poll,
+      votes: await loadPollVotes(poll.id).catch(() => []),
+    })),
+  );
+  return withVotes.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+}
+
+export async function createThreadPoll(meId: string, target: ThreadRef, input: NewPollInput): Promise<void> {
+  const question = input.question.trim().slice(0, 300);
+  const options = input.options
+    .map((option) => option.trim())
+    .filter(Boolean)
+    .map((option) => option.slice(0, 120))
+    .slice(0, 8);
+  if (!question) throw new Error("Enter a poll question.");
+  if (options.length < 2) throw new Error("Add at least two poll options.");
+  await createPoll({
+    groupId: target.kind === "group" ? target.groupId : null,
+    dmThread: target.kind === "dm" ? dmThreadKey(meId, target.peerId) : null,
+    creatorId: meId,
+    question,
+    options,
+    multiple: input.multiple ?? false,
+    expiresAt: input.expiresAt ?? null,
+  });
+}
+
+export async function castThreadPollVote(poll: ThreadPoll, meId: string, optionIndex: number): Promise<void> {
+  await votePoll(poll.id, meId, optionIndex, poll.multiple);
+}
+
+export async function removeThreadPoll(pollId: string): Promise<void> {
+  const { error } = await supabase.from("chat_polls").delete().eq("id", pollId);
+  if (error) throw error;
+}
+
+export function useThreadPolls(meId: string | undefined, target: ThreadRef | null) {
+  const [polls, setPolls] = useState<ThreadPoll[]>([]);
+  const targetRef = useRef(target);
+  targetRef.current = target;
+  const key = meId && target ? threadKeyOf(target) : "";
+
+  const reload = useCallback(async () => {
+    const current = targetRef.current;
+    if (!meId || !current) {
+      setPolls([]);
+      return;
+    }
+    try {
+      setPolls(await fetchThreadPolls(meId, current));
+    } catch {
+      /* keep the polls already on screen */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meId, key]);
+
+  useEffect(() => {
+    if (!meId || !key) {
+      setPolls([]);
+      return;
+    }
+    let alive = true;
+    const refresh = () => {
+      if (alive) void reload();
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 20000);
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel(`thread-polls:${key}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "chat_polls" }, refresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "chat_poll_votes" }, refresh)
+        .subscribe();
+    } catch {
+      /* polling fallback below */
+    }
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      try {
+        if (channel) void supabase.removeChannel(channel);
+      } catch {
+        /* noop */
+      }
+    };
+  }, [meId, key, reload]);
+
+  return { polls, reload };
 }
 
 /** Realtime channel name — the 1:1 one matches the directory quick-reply dialog. */
@@ -1312,7 +1457,7 @@ export function dayLabel(iso: string) {
 }
 
 export function presenceLabel(user: User | undefined, online: boolean) {
-  if (online || user?.isOnline) return "online";
+  if (online) return "online";
   if (user?.lastSeenAt) return `last seen ${conversationTime(user.lastSeenAt).toLowerCase()}`;
   return "offline";
 }

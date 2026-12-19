@@ -15,6 +15,20 @@ export function touchLastSeen(id: string) {
   try { localStorage.setItem(LS_PREFIX + id, new Date().toISOString()); } catch { /* ignore */ }
 }
 
+/** Keep the cross-device last-seen time fresh; local storage remains the offline fallback. */
+function heartbeat(id: string) {
+  touchLastSeen(id);
+  try {
+    void supabase
+      .from("profiles")
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq("id", id)
+      .then(() => undefined, () => undefined);
+  } catch {
+    /* offline or realtime unavailable */
+  }
+}
+
 export function getLastSeen(id: string): string | null {
   try { return localStorage.getItem(LS_PREFIX + id); } catch { return null; }
 }
@@ -59,8 +73,11 @@ export function usePresence(meId: string | null) {
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!meId) return;
-    touchLastSeen(meId);
+    if (!meId) {
+      publishOnline([]);
+      return;
+    }
+    heartbeat(meId);
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
       channel = supabase.channel(CHANNEL, { config: { presence: { key: meId } } });
@@ -85,9 +102,17 @@ export function usePresence(meId: string | null) {
         });
     } catch { /* realtime unavailable — last-seen fallback only */ }
 
-    const beat = window.setInterval(() => touchLastSeen(meId), 60000);
+    const beat = window.setInterval(() => heartbeat(meId), 60000);
+    const onVisible = () => {
+      if (!document.hidden) heartbeat(meId);
+    };
+    const onFocus = () => heartbeat(meId);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(beat);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
       try { if (channel) void supabase.removeChannel(channel); } catch { /* ignore */ }
     };
   }, [meId]);

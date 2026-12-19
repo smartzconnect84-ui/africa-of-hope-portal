@@ -387,7 +387,7 @@ function AddStaffDialog({
     const normalized = email.trim().toLowerCase();
     const clash = state.users.find((u) => u.email.trim().toLowerCase() === normalized);
     if (clash) {
-      const msg = `An account with this email already exists (${clash.role}). One email can only be used for one account (User, Admin or Staff) — ask the holder to sign in instead. Email changes only at the user's request via the school office.`;
+      const msg = `An account with this email already exists (${displayRole(clash.role)}). One email can only be used for one account (User, Admin or Staff) — ask the holder to sign in instead. Email changes only at the user's request via the school office.`;
       setSubmitError(msg);
       toast.error(msg);
       return;

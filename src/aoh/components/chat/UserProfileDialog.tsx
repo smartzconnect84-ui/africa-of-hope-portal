@@ -14,6 +14,7 @@ import { Badge } from "@/aoh/components/ui/badge";
 import { cn } from "@/aoh/lib/utils";
 import type { User } from "@/aoh/types";
 import { formatLastSeen, getLastSeen } from "@/aoh/lib/presence";
+import { openImageView } from "@/aoh/lib/imageViewer";
 
 function initials(name: string) {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
@@ -42,10 +43,24 @@ export default function UserProfileDialog({
               <DialogDescription>Account details, live availability and contact information.</DialogDescription>
             </DialogHeader>
             <div className="flex items-start gap-4">
-              <Avatar className="h-16 w-16">
-                <AvatarImage src={user.avatarUrl} />
-                <AvatarFallback className="bg-emerald-800/60 text-lg font-semibold text-amber-400">{initials(user.name)}</AvatarFallback>
-              </Avatar>
+              {user.avatarUrl ? (
+                <button
+                  type="button"
+                  onClick={() => openImageView(user.avatarUrl, user.name, { userId: user.id, name: user.name })}
+                  title="View profile photo"
+                  aria-label={`View ${user.name}'s photo`}
+                  className="shrink-0 cursor-zoom-in rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                >
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={user.avatarUrl} />
+                    <AvatarFallback className="bg-emerald-800/60 text-lg font-semibold text-amber-400">{initials(user.name)}</AvatarFallback>
+                  </Avatar>
+                </button>
+              ) : (
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="bg-emerald-800/60 text-lg font-semibold text-amber-400">{initials(user.name)}</AvatarFallback>
+                </Avatar>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-semibold text-slate-900">{user.name}</p>
                 <p className="break-all font-mono text-[11px] text-emerald-800">ID: {user.id}</p>

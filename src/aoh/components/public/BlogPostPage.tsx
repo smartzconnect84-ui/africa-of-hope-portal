@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Clock3, GraduationCap, Link2, Share2, User } from "lucide-react";
 import { getPublishedPost, listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
+import { durationLabel, isCrashedCourse } from "@/aoh/lib/programDelivery";
 import { useApp } from "@/aoh/context/AppContext";
 import { ScrollReveal } from "./motion";
 import { motion } from "framer-motion";
@@ -58,6 +59,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
   const [post, setPost] = useState<BlogPost | null | "loading">("loading");
   const [more, setMore] = useState<BlogPost[]>([]);
   const program = post && post !== "loading" ? resolveBlogProgram(post, state.programs) : null;
+  const crashProgram = program && isCrashedCourse(program) ? program : null;
 
   useEffect(() => {
     let active = true;
@@ -165,8 +167,10 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
                 <GraduationCap className="h-5 w-5 text-emerald-800" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">Programme announcement</p>
-                <p className="mt-0.5 text-sm font-semibold text-emerald-950">Admissions open for {program ? program.title : "this programme"}.</p>
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">{crashProgram ? "Crashed course announcement" : "Programme announcement"}</p>
+                <p className="mt-0.5 text-sm font-semibold text-emerald-950">
+                  Admissions open for {program ? program.title : "this programme"}{crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.
+                </p>
               </div>
             </div>
             <button
@@ -174,7 +178,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
               onClick={() => onApply?.(program?.id)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
-              Apply for this programme <ArrowRight className="h-4 w-4" />
+              {crashProgram ? "Apply for this crashed course" : "Apply for this programme"} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         )}

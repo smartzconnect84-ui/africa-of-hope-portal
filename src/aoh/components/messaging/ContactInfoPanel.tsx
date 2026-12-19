@@ -114,6 +114,7 @@ export default function ContactInfoPanel({
       <div className="border-b border-slate-100 px-4 py-5 text-center">
         <span className="relative mx-auto block h-24 w-24">
           <UserAvatar
+            noStatus
             user={{ id: conversation.kind === "dm" ? conversation.peerId : undefined, name: conversation.name, avatarUrl: conversation.avatarUrl }}
             className="h-24 w-24 text-2xl"
           />

@@ -209,7 +209,7 @@ const GROUP_BG: Record<string, string> = {
 
 function sidebarGroupLabel(role: string | null): string {
   if (role === "Student") return "Student Desk";
-  if (role === "Teacher-Instructor" || role === "Teacher") return "Teacher-Instructors";
+  if (role === "Teacher-Instructor" || role === "Teacher") return "Instructor";
   return "Administration";
 }
 function Pop({

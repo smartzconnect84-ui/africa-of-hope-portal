@@ -38,6 +38,11 @@ export const DELIVERY_META: Record<DeliveryMode, {
   },
 };
 
+/** Special short courses use the Crashed Course category and run for 3–7 days. */
+export function isCrashedCourse(program: Pick<Program, "category"> | null | undefined): boolean {
+  return (program?.category ?? "").trim().toLowerCase() === "crashed course";
+}
+
 /** Delivery modes a programme supports — saved on the record, otherwise inferred from its track. */
 export function programModes(program: Pick<Program, "title" | "category" | "deliveryModes">): DeliveryMode[] {
   const saved = (program.deliveryModes ?? []).filter((m) => DELIVERY_MODES.includes(m));
@@ -66,7 +71,9 @@ export function scheduleLine(mode: DeliveryMode): string {
  * Human duration built from the record: 26 weeks → "6 months", 13 → "3 months",
  * 4 → "1 month", 2 → "2 weeks". Class days are shown separately per study mode.
  */
-export function durationLabel(program: Pick<Program, "durationWeeks">): string {
+export function durationLabel(program: Pick<Program, "durationWeeks"> & Partial<Pick<Program, "durationDays" | "category">>): string {
+  const days = program.durationDays;
+  if (days && days > 0) return `${days} ${days === 1 ? "day" : "days"}`;
   const weeks = program.durationWeeks;
   if (!weeks) return "Duration confirmed at admission";
   const months = Math.round(weeks / 4.33);
@@ -114,7 +121,7 @@ export function costSummary(
 
 /** One-line study plan used on application forms, brochures and admin records. */
 export function studyPlanLine(
-  program: Pick<Program, "title" | "durationWeeks"> | null,
+  program: (Pick<Program, "title" | "durationWeeks"> & Partial<Pick<Program, "durationDays" | "category">>) | null,
   mode: DeliveryMode | null,
 ): string {
   const parts = [

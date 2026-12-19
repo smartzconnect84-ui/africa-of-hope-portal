@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { cn } from "@/aoh/lib/utils";
 import { listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
+import { durationLabel, isCrashedCourse } from "@/aoh/lib/programDelivery";
 import { useApp } from "@/aoh/context/AppContext";
 import { MotionCard, ScrollReveal, StaggerGroup } from "./motion";
 import { PageHeroImage } from "./PageImage";
@@ -166,17 +167,19 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
             {(() => {
               const fp = programFor(featured);
               if (!isProgrammePost(featured.category)) return null;
+              const crash = isCrashedCourse(fp);
               return (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-900/10 bg-emerald-50/70 px-6 py-4 sm:px-8">
                   <p className="text-sm text-emerald-950">
                     <span className="font-semibold">Admissions open:</span> {fp ? fp.title : "this programme"}
+                    {crash && fp ? ` · ${durationLabel(fp)}` : ""}
                   </p>
                   <button
                     type="button"
                     onClick={() => onApply?.(fp?.id)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                   >
-                    Apply for this programme <ArrowRight className="h-4 w-4" />
+                    {crash ? "Apply for this crashed course" : "Apply for this programme"} <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               );
@@ -217,6 +220,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                 {(() => {
                   const cp = programFor(post);
                   if (!isProgrammePost(post.category)) return null;
+                  const crash = isCrashedCourse(cp);
                   return (
                     <div className="border-t border-emerald-900/10 bg-emerald-50/70 px-5 py-3">
                       <button
@@ -224,7 +228,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                         onClick={() => onApply?.(cp?.id)}
                         className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                       >
-                        Apply for this programme <ArrowRight className="h-4 w-4" />
+                        {crash ? "Apply for this crashed course" : "Apply for this programme"} <ArrowRight className="h-4 w-4" />
                       </button>
                     </div>
                   );

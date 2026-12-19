@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  BarChart3,
   Clock,
   FileText,
   Image as ImageIcon,
   Mic,
   Paperclip,
+  Plus,
   Send,
   Smile,
   Square,
+  Sticker,
   Trash2,
   X,
 } from "lucide-react";
 import { cn } from "@/aoh/lib/utils";
-import { formatVoiceTime, useVoiceRecorder, type Message } from "@/aoh/lib/messaging";
+import { formatVoiceTime, previewLabel, stickerMessage, useVoiceRecorder, type Message, type NewPollInput } from "@/aoh/lib/messaging";
+
+const STICKERS = [
+  "🎉", "👏", "❤️", "😂", "🔥", "👍", "🙏", "🎓", "📚", "💡", "🚀", "🌟",
+  "🥳", "🤝", "💪", "😍", "😎", "🦁", "🌍", "☀️", "🌈", "🏆", "🎯", "✨",
+];
 
 const EMOJI = [
   "😀","😃","😄","😁","😆","😅","🤣","😂","🙂","🙃","😉","😊","😇","🥰","😍","🤩",
@@ -40,6 +48,7 @@ export default function Composer({
   onSend,
   onTyping,
   onAttach,
+  onCreatePoll,
   replyTo,
   editing,
   onCancelReply,
@@ -58,6 +67,7 @@ export default function Composer({
   onTyping: () => void;
   /** Resolves true once the attachment message was sent. */
   onAttach: (file: File, caption: string, seconds?: number) => Promise<boolean> | boolean;
+  onCreatePoll?: (input: NewPollInput) => Promise<boolean> | boolean | void;
   replyTo: Message | null;
   editing: Message | null;
   onCancelReply: () => void;
@@ -70,6 +80,14 @@ export default function Composer({
   const [value, setValue] = useState(initialDraft);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState(["", ""]);
+  const [pollMultiple, setPollMultiple] = useState(false);
+  const [pollExpiry, setPollExpiry] = useState<"never" | "1" | "3" | "7">("never");
+  const [pollBusy, setPollBusy] = useState(false);
+  const [pollError, setPollError] = useState<string | null>(null);
   const [pending, setPending] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [attachBusy, setAttachBusy] = useState(false);
@@ -83,6 +101,11 @@ export default function Composer({
     setValue(initialDraft);
     setPending(null);
     setPreviewUrl(null);
+    setEmojiOpen(false);
+    setAttachOpen(false);
+    setStickerOpen(false);
+    setPollOpen(false);
+    setPollError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadKey]);
 
@@ -151,6 +174,51 @@ export default function Composer({
     setEmojiOpen(false);
   }
 
+  async function sendSticker(emoji: string) {
+    if (disabled || sending || uploading || editing || pending) return;
+    const sent = await onSend({ body: stickerMessage(emoji) });
+    if (sent !== false) {
+      setStickerOpen(false);
+      setEmojiOpen(false);
+    }
+  }
+
+  async function submitPoll() {
+    if (!onCreatePoll || pollBusy || disabled) return;
+    const question = pollQuestion.trim();
+    const options = pollOptions.map((option) => option.trim()).filter(Boolean);
+    if (!question) {
+      setPollError("Enter a poll question.");
+      return;
+    }
+    if (options.length < 2) {
+      setPollError("Add at least two options.");
+      return;
+    }
+    let expiresAt: string | null = null;
+    if (pollExpiry !== "never") {
+      expiresAt = new Date(Date.now() + Number(pollExpiry) * 24 * 60 * 60 * 1000).toISOString();
+    }
+    setPollBusy(true);
+    setPollError(null);
+    try {
+      const ok = await onCreatePoll({ question, options, multiple: pollMultiple, expiresAt });
+      if (ok === false) {
+        setPollError("The poll could not be sent. Try again.");
+        return;
+      }
+      setPollQuestion("");
+      setPollOptions(["", ""]);
+      setPollMultiple(false);
+      setPollExpiry("never");
+      setPollOpen(false);
+    } catch (err) {
+      setPollError(err instanceof Error ? err.message : "The poll could not be sent.");
+    } finally {
+      setPollBusy(false);
+    }
+  }
+
   async function toggleRecording() {
     if (!recorder.recording) {
       setAttachOpen(false);
@@ -173,7 +241,7 @@ export default function Composer({
               Replying to {replyTo.sender_id === meId ? "yourself" : "message"}
             </p>
             <p className="line-clamp-1 text-[11.5px] text-slate-600">
-              {replyTo.deleted_at ? "Message deleted" : replyTo.body || "Attachment"}
+              {replyTo.deleted_at ? "Message deleted" : previewLabel(replyTo)}
             </p>
           </div>
           <button type="button" onClick={onCancelReply} aria-label="Cancel reply" className="text-slate-400 hover:text-slate-700">
@@ -244,6 +312,122 @@ export default function Composer({
         </p>
       )}
 
+      {stickerOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close sticker picker"
+            className="fixed inset-0 z-20 cursor-default"
+            onClick={() => setStickerOpen(false)}
+          />
+          <div className="absolute bottom-[110%] left-2 z-30 grid max-h-60 w-[min(92vw,300px)] grid-cols-6 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl">
+            {STICKERS.map((sticker) => (
+              <button
+                key={sticker}
+                type="button"
+                onClick={() => void sendSticker(sticker)}
+                aria-label={`Send ${sticker} sticker`}
+                className="grid h-10 w-10 place-items-center rounded-lg text-[26px] transition hover:bg-slate-100"
+              >
+                {sticker}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {pollOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close poll form"
+            className="fixed inset-0 z-20 cursor-default"
+            onClick={() => setPollOpen(false)}
+          />
+          <div className="absolute bottom-[110%] left-2 z-30 max-h-[65dvh] w-[min(96vw,360px)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[12.5px] font-semibold text-slate-800">Create poll</p>
+              <button type="button" onClick={() => setPollOpen(false)} aria-label="Close poll form" className="text-slate-400 hover:text-slate-700">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              value={pollQuestion}
+              onChange={(event) => setPollQuestion(event.target.value)}
+              maxLength={300}
+              placeholder="Ask a question"
+              aria-label="Poll question"
+              className="mt-2 h-9 w-full rounded-lg border border-slate-200 px-2.5 text-[12.5px] outline-none focus:border-[#25d366] focus:ring-2 focus:ring-[#25d366]/20"
+            />
+            <div className="mt-2 space-y-1.5">
+              {pollOptions.map((option, index) => (
+                <div key={index} className="flex items-center gap-1">
+                  <input
+                    value={option}
+                    onChange={(event) => setPollOptions((current) => current.map((value, i) => (i === index ? event.target.value : value)))}
+                    maxLength={120}
+                    placeholder={`Option ${index + 1}`}
+                    aria-label={`Poll option ${index + 1}`}
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 text-[12.5px] outline-none focus:border-[#25d366] focus:ring-2 focus:ring-[#25d366]/20"
+                  />
+                  {pollOptions.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => setPollOptions((current) => current.filter((_, i) => i !== index))}
+                      aria-label={`Remove option ${index + 1}`}
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {pollOptions.length < 8 && (
+              <button
+                type="button"
+                onClick={() => setPollOptions((current) => [...current, ""])}
+                className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0a7c68] hover:text-[#075e54]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add option
+              </button>
+            )}
+            <label className="mt-2 flex items-center gap-2 text-[11.5px] text-slate-600">
+              <input type="checkbox" checked={pollMultiple} onChange={(event) => setPollMultiple(event.target.checked)} />
+              Allow multiple answers
+            </label>
+            <div className="mt-2 flex items-center gap-2 text-[11.5px] text-slate-600">
+              <label htmlFor="poll-expiry">Closes</label>
+              <select
+                id="poll-expiry"
+                value={pollExpiry}
+                onChange={(event) => setPollExpiry(event.target.value as "never" | "1" | "3" | "7")}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11.5px]"
+              >
+                <option value="never">Never</option>
+                <option value="1">In 1 day</option>
+                <option value="3">In 3 days</option>
+                <option value="7">In 7 days</option>
+              </select>
+            </div>
+            {pollError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11.5px] text-rose-700">{pollError}</p>}
+            <div className="mt-2.5 flex justify-end gap-2">
+              <button type="button" onClick={() => setPollOpen(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11.5px] font-medium text-slate-600 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitPoll()}
+                disabled={pollBusy || !onCreatePoll}
+                className="rounded-lg bg-[#075e54] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#054d45] disabled:opacity-50"
+              >
+                {pollBusy ? "Sending…" : "Send poll"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
       {emojiOpen && (
         <>
           <button
@@ -312,6 +496,8 @@ export default function Composer({
           onClick={() => {
             setEmojiOpen((open) => !open);
             setAttachOpen(false);
+            setStickerOpen(false);
+            setPollOpen(false);
           }}
           aria-label="Emoji"
           aria-expanded={emojiOpen}
@@ -324,6 +510,8 @@ export default function Composer({
           onClick={() => {
             setAttachOpen((open) => !open);
             setEmojiOpen(false);
+            setStickerOpen(false);
+            setPollOpen(false);
           }}
           aria-label="Attach a file"
           aria-expanded={attachOpen}
@@ -331,6 +519,37 @@ export default function Composer({
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5 disabled:opacity-40"
         >
           <Paperclip className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setStickerOpen((open) => !open);
+            setEmojiOpen(false);
+            setAttachOpen(false);
+            setPollOpen(false);
+          }}
+          aria-label="Stickers"
+          aria-expanded={stickerOpen}
+          disabled={uploading || !!editing || !!pending || disabled}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5 disabled:opacity-40"
+        >
+          <Sticker className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setPollOpen((open) => !open);
+            setEmojiOpen(false);
+            setAttachOpen(false);
+            setStickerOpen(false);
+            setPollError(null);
+          }}
+          aria-label="Create poll"
+          aria-expanded={pollOpen}
+          disabled={uploading || !!editing || !!pending || disabled || !onCreatePoll}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5 disabled:opacity-40"
+        >
+          <BarChart3 className="h-5 w-5" />
         </button>
 
         <textarea

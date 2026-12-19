@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { openUserProfile } from "@/aoh/lib/profileView";
+import { openImageView } from "@/aoh/lib/imageViewer";
 import { useOnlineSet } from "@/aoh/lib/presence";
 import type { User } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
@@ -13,10 +14,33 @@ function initials(name: string) {
     .join("") || "?";
 }
 
-/** Round avatar that shows the profile photo and falls back to initials. */
+/** Round avatar. A click on the photo opens the image viewer; initials open the profile card. */
 export default function UserAvatar({ user, className, noProfile, noStatus }: { user: Pick<User, "name" | "avatarUrl"> & { id?: string }; className?: string; noProfile?: boolean; noStatus?: boolean }) {
-  const canOpen = !!user.id && !noProfile;
-  const open = canOpen
+  const canOpenProfile = !!user.id && !noProfile;
+  const online = useOnlineSet().has(user.id ?? "");
+  const showStatus = !!user.id && !noStatus;
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [user.avatarUrl]);
+  const hasPhoto = !!user.avatarUrl && !broken;
+  const openPhoto = hasPhoto
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        title: `View ${user.name}'s photo`,
+        onClick: (e: { stopPropagation: () => void }) => {
+          e.stopPropagation();
+          openImageView(user.avatarUrl, user.name, { userId: user.id ?? null, name: user.name });
+        },
+        onKeyDown: (e: { key: string; stopPropagation: () => void; preventDefault: () => void }) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            openImageView(user.avatarUrl, user.name, { userId: user.id ?? null, name: user.name });
+          }
+        },
+      }
+    : {};
+  const openProfile = canOpenProfile
     ? {
         role: "button" as const,
         tabIndex: 0,
@@ -25,27 +49,23 @@ export default function UserAvatar({ user, className, noProfile, noStatus }: { u
         onKeyDown: (e: { key: string; stopPropagation: () => void; preventDefault: () => void }) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openUserProfile(user.id); } },
       }
     : {};
-  const online = useOnlineSet().has(user.id ?? "");
-  const showStatus = !!user.id && !noStatus;
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [user.avatarUrl]);
-  const face = user.avatarUrl && !broken ? (
+  const face = hasPhoto ? (
     <img
       src={user.avatarUrl}
       alt={user.name}
       onError={() => setBroken(true)}
-      className={cn("shrink-0 rounded-full object-cover", canOpen && "cursor-pointer transition hover:ring-2 hover:ring-emerald-500/60", className)}
-      {...open}
+      className={cn("shrink-0 cursor-pointer rounded-full object-cover transition hover:ring-2 hover:ring-emerald-500/60", className)}
+      {...openPhoto}
     />
   ) : (
     <span
-      aria-hidden={canOpen ? undefined : true}
+      aria-hidden={canOpenProfile ? undefined : true}
       className={cn(
         "grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-600 to-emerald-900 font-semibold text-white",
-        canOpen && "cursor-pointer transition hover:ring-2 hover:ring-emerald-500/60",
+        canOpenProfile && "cursor-pointer transition hover:ring-2 hover:ring-emerald-500/60",
         className,
       )}
-      {...open}
+      {...openProfile}
     >
       {initials(user.name)}
     </span>

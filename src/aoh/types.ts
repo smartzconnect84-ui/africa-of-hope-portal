@@ -72,6 +72,8 @@ export interface Program {
   /** Broad skill area: Professional Skills, Technical Skills or Vocational Skills. */
   skillCategory?: string;
   durationWeeks: number;
+  /** Short-course duration in days (Crashed Course category, 3–7 days). */
+  durationDays?: number | null;
   /** How the programme is delivered: fully online, partially online, or on-site. */
   deliveryModes?: DeliveryMode[];
   tuition: number;

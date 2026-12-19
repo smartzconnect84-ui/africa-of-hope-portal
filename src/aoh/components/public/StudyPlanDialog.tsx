@@ -10,7 +10,7 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { submitStudyPlan } from "@/aoh/lib/engagement";
-import { DELIVERY_META, costSummary, durationLabel, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, costSummary, durationLabel, isCrashedCourse, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
 import type { DeliveryMode, Program } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
 import { CurrencyConvertButton } from '../CurrencyConverter';
@@ -33,7 +33,7 @@ export default function StudyPlanDialog({
   program: Program | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onApply: () => void;
+  onApply: (programId?: string) => void;
 }) {
   const { state } = useApp();
   const modes = program ? programModes(program) : (["online"] as DeliveryMode[]);
@@ -49,6 +49,7 @@ export default function StudyPlanDialog({
   const [error, setError] = useState<string | null>(null);
 
   if (!program) return null;
+  const crash = isCrashedCourse(program);
   const cost = costSummary(program, state.settings);
   const intake = /2026/.test(state.settings.academicYear || "") ? state.settings.academicYear : "2026/2027";
 
@@ -59,10 +60,14 @@ export default function StudyPlanDialog({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email address.");
     if (phone.replace(/\D/g, "").length < 7) return setError("Enter a valid phone number.");
     if (!level) return setError("Select your level of education.");
-    if (mode === "online" && trainingDays.length !== 3) return setError("Strictly online students select exactly 3 training days.");
+    if (mode === "online" && !crash && trainingDays.length !== 3) return setError("Strictly online students select exactly 3 training days.");
     setBusy(true);
-    const daysSuffix = mode === "online" ? ` · Class days: ${trainingDays.join(", ")}` : "";
-    const prefix = mode === "online" ? `Strictly online — class days ${trainingDays.join(", ")}. I will attend within my selected days and complete the course within the duration to be certificated. ` : "";
+    const daysSuffix = mode === "online" && trainingDays.length > 0 ? ` · Class days: ${trainingDays.join(", ")}` : "";
+    const prefix = mode === "online"
+      ? crash
+        ? `Strictly online — crash course. I will complete this ${durationLabel(program)} course within its duration to be certificated. `
+        : `Strictly online — class days ${trainingDays.join(", ")}. I will attend within my selected days and complete the course within the duration to be certificated. `
+      : "";
     const result = await submitStudyPlan({
       name: name.trim(),
       email: email.trim(),
@@ -99,10 +104,10 @@ export default function StudyPlanDialog({
             <div className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                {program.title} · {DELIVERY_META[mode].label} · {scheduleLabel(mode)} · {durationLabel(program)}{mode === "online" ? ` · ${trainingDays.join(", ")}` : ""} · Registration {cost.registration} (tuition-free).
+                {program.title} · {DELIVERY_META[mode].label} · {scheduleLabel(mode)} · {durationLabel(program)}{mode === "online" && trainingDays.length > 0 ? ` · ${trainingDays.join(", ")}` : ""} · Registration {cost.registration} (tuition-free).
               </span>
             </div>
-            <Button onClick={() => { onOpenChange(false); setDone(false); onApply(); }} className="h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800">
+            <Button onClick={() => { onOpenChange(false); setDone(false); onApply(program.id); }} className="h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800">
               Continue to registration <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -137,7 +142,7 @@ export default function StudyPlanDialog({
               </div>
             </div>
 
-            {mode === "online" && (
+            {mode === "online" && !crash && (
               <div className="space-y-2 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
                 <p className="text-sm font-medium text-emerald-950">Strictly online — select 3 training days</p>
                 <p className="text-xs leading-5 text-slate-600">Online enrolment is open anytime once you complete the requirements — no waiting for the general school opening. You must attend within your selected days and complete the course within {durationLabel(program)} to be certificated. Your certificate is issued upon completion.</p>
