@@ -3,8 +3,10 @@ import {
   BarChart3,
   Clock,
   FileText,
+  Film,
   Image as ImageIcon,
   Mic,
+  Music,
   Paperclip,
   Plus,
   Send,
@@ -92,7 +94,7 @@ export default function Composer({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [attachBusy, setAttachBusy] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const imageInput = useRef<HTMLInputElement>(null);
+  const mediaInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const recorder = useVoiceRecorder();
 
@@ -273,11 +275,17 @@ export default function Composer({
 
       {pending && (
         <div className="mb-1.5 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 shadow-sm">
-          {previewUrl ? (
+          {pending.type.startsWith("image/") && previewUrl ? (
             <img src={previewUrl} alt="Attachment preview" className="h-12 w-12 rounded object-cover" />
           ) : (
             <span className="grid h-12 w-12 place-items-center rounded bg-slate-100 text-slate-500">
-              <FileText className="h-5 w-5" />
+              {pending.type.startsWith("video/") ? (
+                <Film className="h-5 w-5" />
+              ) : pending.type.startsWith("audio/") ? (
+                <Music className="h-5 w-5" />
+              ) : (
+                <FileText className="h-5 w-5" />
+              )}
             </span>
           )}
           <div className="min-w-0 flex-1">
@@ -464,24 +472,60 @@ export default function Composer({
             className="fixed inset-0 z-20 cursor-default"
             onClick={() => setAttachOpen(false)}
           />
-          <div className="absolute bottom-[110%] left-2 z-30 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-[12.5px] text-slate-700 shadow-2xl">
+          <div className="absolute bottom-[110%] left-2 z-30 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-[12.5px] text-slate-700 shadow-2xl">
             <button
               type="button"
-              onClick={() => imageInput.current?.click()}
-              className="flex w-full items-center gap-2 px-3 py-2 hover:bg-slate-50"
+              onClick={() => {
+                setAttachOpen(false);
+                setStickerOpen(false);
+                setEmojiOpen(false);
+                setPollError(null);
+                setPollOpen(true);
+              }}
+              disabled={uploading || !!editing || !!pending || disabled || !onCreatePoll}
+              className="flex w-full items-center gap-2 px-3 py-2 hover:bg-slate-50 disabled:opacity-40"
             >
-              <ImageIcon className="h-4 w-4 text-[#0a7c68]" /> Photo
+              <BarChart3 className="h-4 w-4 text-[#0a7c68]" /> Voting poll
             </button>
             <button
               type="button"
-              onClick={() => fileInput.current?.click()}
+              onClick={() => {
+                setAttachOpen(false);
+                setPollOpen(false);
+                setEmojiOpen(false);
+                setStickerOpen(true);
+              }}
+              disabled={uploading || !!editing || !!pending || disabled}
+              className="flex w-full items-center gap-2 px-3 py-2 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Sticker className="h-4 w-4 text-[#0a7c68]" /> Stickers
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAttachOpen(false);
+                mediaInput.current?.click();
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 hover:bg-slate-50"
+            >
+              <ImageIcon className="h-4 w-4 text-[#0a7c68]" /> Photos, videos & audio
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAttachOpen(false);
+                fileInput.current?.click();
+              }}
               className="flex w-full items-center gap-2 px-3 py-2 hover:bg-slate-50"
             >
               <FileText className="h-4 w-4 text-[#0a7c68]" /> Document
             </button>
             <button
               type="button"
-              onClick={() => void toggleRecording()}
+              onClick={() => {
+                setAttachOpen(false);
+                void toggleRecording();
+              }}
               className="flex w-full items-center gap-2 px-3 py-2 hover:bg-slate-50"
             >
               <Mic className="h-4 w-4 text-[#0a7c68]" /> Voice note
@@ -520,38 +564,6 @@ export default function Composer({
         >
           <Paperclip className="h-5 w-5" />
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setStickerOpen((open) => !open);
-            setEmojiOpen(false);
-            setAttachOpen(false);
-            setPollOpen(false);
-          }}
-          aria-label="Stickers"
-          aria-expanded={stickerOpen}
-          disabled={uploading || !!editing || !!pending || disabled}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5 disabled:opacity-40"
-        >
-          <Sticker className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setPollOpen((open) => !open);
-            setEmojiOpen(false);
-            setAttachOpen(false);
-            setStickerOpen(false);
-            setPollError(null);
-          }}
-          aria-label="Create poll"
-          aria-expanded={pollOpen}
-          disabled={uploading || !!editing || !!pending || disabled || !onCreatePoll}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5 disabled:opacity-40"
-        >
-          <BarChart3 className="h-5 w-5" />
-        </button>
-
         <textarea
           ref={inputRef}
           value={value}
@@ -602,9 +614,9 @@ export default function Composer({
       </div>
 
       <input
-        ref={imageInput}
+        ref={mediaInput}
         type="file"
-        accept="image/*"
+        accept="image/*,video/*,audio/*"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];

@@ -68,6 +68,7 @@ export const PERMISSION_KEYS = [
   "quizzes.view_results",
   "fees.view",
   "fees.manage",
+  "payments.submit",
   "payments.confirm",
   "certificates.manage",
   "announcements.manage",
@@ -127,6 +128,7 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "quizzes.view_results", group: "Quizzes", label: "View quiz results", description: "See attempts and scores for quizzes you can manage.", sort: 63 },
   { key: "fees.view", group: "Finance", label: "View fees", description: "See fee transactions and balances for students.", sort: 140 },
   { key: "fees.manage", group: "Finance", label: "Manage fees", description: "Record payments and edit fee transactions.", sort: 150 },
+  { key: "payments.submit", group: "Finance", label: "Pay fees online", description: "Pay fees online and report own mobile money fee payments for confirmation.", sort: 151 },
   { key: "payments.confirm", group: "Finance", label: "Confirm mobile money payments", description: "Confirm or reject reported payments and issue receipts.", sort: 152 },
   { key: "certificates.manage", group: "Certificates", label: "Manage certificates", description: "Issue, edit and revoke certificates.", sort: 160 },
   { key: "announcements.manage", group: "Comms", label: "Post announcements", description: "Create and edit bulletin board announcements.", sort: 170 },
@@ -398,7 +400,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Exclude<Role, "Super Admin">, Perm
     "materials.manage",
     "people.view",
   ],
-  Student: ["assistant.use", "chat.use", "courses.enroll", "quizzes.take"],
+  Student: ["assistant.use", "chat.use", "courses.enroll", "payments.submit", "quizzes.take"],
 };
 
 /**

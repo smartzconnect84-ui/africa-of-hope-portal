@@ -25,6 +25,7 @@ import ContinueLearning from "./academic/ContinueLearning";
 import ClassroomDashboardCard from "./classroom/ClassroomDashboardCard";
 import ReminderSettings from "./academic/ReminderSettings";
 import { cn } from "@/aoh/lib/utils";
+import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
 
 import { CurrencyConvertButton } from './CurrencyConverter';
 
@@ -125,6 +126,12 @@ export function StudentPortal() {
           <p className="mt-1 text-sm text-slate-600">Get study, fees or technology support in a private conversation with the school.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            className="bg-[#16803C] text-white hover:bg-emerald-800"
+            onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "payments" }))}
+          >
+            <Smartphone className="mr-1 h-4 w-4" /> Pay my fees
+          </Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new Event("aoh-open-appeals"))}>Appeal a grade</Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new Event("aoh-open-helpdesk"))}>Open student helpdesk</Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-helpdesk", { detail: "Report" }))}>Report / Complain to Admin</Button>
@@ -421,6 +428,23 @@ export function FeeRegister() {
   const selectedTxn = state.fees.find((f) => f.id === receipt) ?? null;
   const receiptStudent = selectedTxn ? state.users.find((u) => u.id === selectedTxn.studentId) : null;
 
+  const downloadSelectedReceipt = () => {
+    if (!selectedTxn) return;
+    downloadPaymentReceiptPdf({
+      receiptNumber: selectedTxn.reference || `RCT-${selectedTxn.id.slice(0, 8).toUpperCase()}`,
+      studentName: receiptStudent?.name || "Student",
+      studentEmail: receiptStudent?.email,
+      category: `${selectedTxn.category} fee`,
+      amountLabel: formatCurrency(selectedTxn.amount),
+      method: selectedTxn.method,
+      paidOn: selectedTxn.date,
+      transactionReference: selectedTxn.reference,
+      schoolName: state.settings.academyName || "Africa of Hope School of Professional Studies",
+      schoolContact: [state.settings.contactEmail, state.settings.contactPhone].filter(Boolean).join(" · "),
+    });
+    toast.success("Receipt downloaded.");
+  };
+
   return (
     <div className="space-y-5">
       <SectionHeader
@@ -431,7 +455,14 @@ export function FeeRegister() {
             <Button onClick={openCreate} className="bg-emerald-700 hover:bg-emerald-800">
               <Plus className="mr-1 h-4 w-4" /> Log payment
             </Button>
-          ) : undefined
+          ) : (
+            <Button
+              onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "payments" }))}
+              className="bg-[#16803C] hover:bg-emerald-800"
+            >
+              <Smartphone className="mr-1 h-4 w-4" /> Pay fees now
+            </Button>
+          )
         }
       />
 
@@ -592,6 +623,9 @@ export function FeeRegister() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReceipt(null)}>Close</Button>
+            <Button variant="outline" disabled={!selectedTxn} onClick={downloadSelectedReceipt}>
+              <Download className="mr-1 h-4 w-4" /> Download PDF
+            </Button>
             <Button onClick={() => window.print()} className="bg-emerald-700 hover:bg-emerald-800">
               <Printer className="mr-1 h-4 w-4" /> Print
             </Button>

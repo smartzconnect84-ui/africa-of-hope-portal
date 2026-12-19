@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { FileText, ImagePlus, Pencil, Plus, Printer, ReceiptText, Save, Trash2, UserCheck } from "lucide-react";
+import { Download, FileText, ImagePlus, Pencil, Plus, Printer, ReceiptText, Save, Trash2, UserCheck } from "lucide-react";
 import { imageToDataUrl } from "@/aoh/lib/imageResize";
 import { toast } from "sonner";
 import { formatCurrency, useApp } from "@/aoh/context/AppContext";
@@ -10,6 +10,7 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import UserAvatar from "@/aoh/components/UserAvatar";
 import { durationLabel } from "@/aoh/lib/programDelivery";
 import { kvLoad, kvSave } from "@/aoh/lib/portalKv";
+import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
 import { cn } from "@/aoh/lib/utils";
 
 type Tab = "invoice" | "slip" | "receipt";
@@ -173,6 +174,22 @@ export default function FinanceDocuments() {
   const fee = myFees.find((f) => f.id === receiptId) ?? null;
   const paidUpTo = fee ? myFees.filter((f) => f.date <= fee.date).reduce((t, f) => t + f.amount, 0) : 0;
 
+  const downloadReceipt = () => {
+    if (!fee || !student) return;
+    downloadPaymentReceiptPdf({
+      receiptNumber: fee.reference || `RCT-${fee.id.slice(0, 8).toUpperCase()}`,
+      studentName: student.name,
+      studentEmail: student.email,
+      category: `${fee.category} fee`,
+      amountLabel: formatCurrency(fee.amount),
+      method: fee.method,
+      paidOn: fmt(fee.date),
+      transactionReference: fee.reference,
+      schoolName: template.schoolName || "Africa of Hope School of Professional Studies",
+      schoolContact: template.contact,
+    });
+  };
+
   const saveAll = async () => {
     setSaving(true);
     const a = await kvSave("finance-template", template);
@@ -207,6 +224,11 @@ export default function FinanceDocuments() {
           {editing && (
             <Button disabled={saving} onClick={() => void saveAll()} className="bg-emerald-800 text-white hover:bg-emerald-900">
               <Save className="mr-1.5 h-4 w-4" /> {saving ? "Saving…" : "Save changes"}
+            </Button>
+          )}
+          {tab === "receipt" && fee && (
+            <Button variant="outline" onClick={downloadReceipt}>
+              <Download className="mr-1.5 h-4 w-4" /> Download receipt
             </Button>
           )}
           <Button onClick={() => window.print()} className="bg-amber-500 text-slate-950 hover:bg-amber-400">

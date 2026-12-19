@@ -115,6 +115,19 @@ function AttachmentBody({ message }: { message: Message }) {
   if (attachment.type === "voice") {
     return <VoiceNote url={url} seconds={attachment.duration} />;
   }
+  if (attachment.type === "file" && /\.(mp4|webm|mov|m4v|ogv|3gp)$/i.test(attachment.name)) {
+    return (
+      <div className="overflow-hidden rounded-lg bg-black">
+        <video
+          src={url}
+          controls
+          playsInline
+          preload="metadata"
+          className="max-h-[320px] w-full max-w-full object-contain"
+        />
+      </div>
+    );
+  }
   return (
     <a
       href={url}

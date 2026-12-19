@@ -22,6 +22,7 @@ import {
   GraduationCap,
   Gavel,
   Newspaper,
+  Smartphone,
   Mail,
   Bell,
   Activity,
@@ -76,6 +77,7 @@ const MessagingWorkspace = lazy(() => import("./components/messaging/MessagingWo
 const BlogManager = lazy(() => import("./components/portal/BlogManager"));
 const SchoolPolicies = lazy(() => import("./components/policies/SchoolPolicies"));
 const RecommendedTraining = lazy(() => import("./components/portal/RecommendedTraining"));
+const StudentPayments = lazy(() => import("./components/portal/StudentPayments"));
 const PaymentsReview = lazy(() => import("./components/portal/PaymentsReview"));
 const EmailOutboxPanel = lazy(() => import("./components/portal/EmailOutboxPanel"));
 const EngagementInbox = lazy(() => import("./components/portal/EngagementInbox"));
@@ -432,6 +434,13 @@ export const PORTAL_VIEWS: PortalView[] = [
     render: () => <FeeRegister />,
   },
   {
+    key: "payments",
+    label: "Pay fees",
+    icon: Smartphone,
+    visible: (ctx) => ctx.can("payments.submit") && !ctx.can("payments.confirm"),
+    render: () => <StudentPayments />,
+  },
+  {
     key: "payment-review",
     label: "Payment confirmations",
     icon: ReceiptText,
@@ -598,6 +607,7 @@ const NAV_RELEVANCE_ORDER = [
   "training-library",
   "entrance-control",
   "fees",
+  "payments",
   "payment-review",
   "certificates",
   "verification",
@@ -672,7 +682,7 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
   {
     id: "finance",
     label: "Finance & Records",
-    keys: ["fees", "finance-documents", "payment-review", "certificates", "verification"],
+    keys: ["fees", "payments", "finance-documents", "payment-review", "certificates", "verification"],
   },
   {
     id: "community",
