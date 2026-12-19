@@ -44,6 +44,7 @@ import TermDatesPage from "./public/TermDatesPage";
 import AdmissionsPage from "./public/AdmissionsPage";
 import CampusLifePage, { CampusLifePreview } from "./public/CampusLifePage";
 import SupportSection from "./public/SupportSection";
+import CertificatePaymentPage from "./public/CertificatePaymentPage";
 import NewsletterSignup from "./public/NewsletterSignup";
 import NewsletterAction from "./public/NewsletterAction";
 import OrderedSections from './public/OrderedSections';
@@ -598,6 +599,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             </Suspense>
           )}
           {view.type === "campus" && <CampusLifePage />}
+          {view.type === "certificatePayment" && <CertificatePaymentPage />}
 
           {view.type === "home" && (
             <>
@@ -768,6 +770,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             <p className="text-sm font-bold uppercase tracking-widest text-amber-400">{w.publicCopy["footer.started"]}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
               <li><a href="/admissions" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.apply"]}</a></li>
+              <li><a href="/crash-course-certificate-payment" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Pay certificate fee</a></li>
               <li><button type="button" onClick={openLogin} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.portal"]}</button></li>
               <li><a href="/?section=support&support=donation" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.donate']}</a></li>
               <li><a href="/?section=support&support=volunteer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.volunteer']}</a></li>

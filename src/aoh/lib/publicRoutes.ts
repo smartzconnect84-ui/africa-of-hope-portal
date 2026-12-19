@@ -3,7 +3,7 @@
  * Canonical paths (no `#`): /, /about, /programmes, /admissions,
  * /term-dates, /verify, /transparency, /team, /blog,
  * /blog/:slug, /policies, /campus-life, /cookies, /newsletter/confirm,
- * /newsletter/unsubscribe.
+ * /newsletter/unsubscribe, /crash-course-certificate-payment.
  * Home section jumps use `?section=<id>` (e.g. /?section=support&support=donation)
  * so no hash navigation remains. Legacy `#...` URLs redirect to clean paths.
  */
@@ -24,6 +24,7 @@ export type PublicView =
   | { type: "team" }
   | { type: "newsletter"; action: "confirm" | "unsubscribe"; params: string }
   | { type: "verify"; serial: string | null }
+  | { type: "certificatePayment" }
   | { type: "blogPost"; slug: string };
 
 const stripSlash = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -47,6 +48,12 @@ export function parsePublicPath(pathname: string, search = ""): PublicView {
   if (path === "/policies") return { type: "policies" };
   if (path === "/transparency") return { type: "transparency" };
   if (path === "/cookies") return { type: "cookies" };
+  if (
+    path === "/crash-course-certificate-payment"
+    || path === "/certificate-payment"
+    || path === "/certificate-fees"
+    || path === "/crash-course-payment"
+  ) return { type: "certificatePayment" };
   // Giving now lives in the Home support section.
   if (path === "/donate" || path.startsWith("/donate/")) {
     return { type: "home", anchor: "support" };
@@ -105,6 +112,8 @@ export function viewToPath(view: PublicView): string {
       return "/campus-life";
     case "verify":
       return view.serial ? `/verify?serial=${encodeURIComponent(view.serial)}` : "/verify";
+    case "certificatePayment":
+      return "/crash-course-certificate-payment";
     case "blogPost":
       return `/blog/${encodeURIComponent(view.slug)}`;
     case "programmeDetail":
@@ -134,6 +143,7 @@ export function legacyHashToPath(hash: string): string | null {
   if (/^#policies\/?$/i.test(h)) return "/policies";
   if (/^#cookies\/?$/i.test(h)) return "/cookies";
   if (/^#donate\/?$/i.test(h)) return "/?section=support&support=donation";
+  if (/^#(?:crash-course-)?certificate-(?:payment|fees?)\/?$/i.test(h)) return "/crash-course-certificate-payment";
   if (/^#transparency\/?$/i.test(h)) return "/transparency";
   if (/^#\/?(team|our-team)\/?$/i.test(h)) return "/team";
   if (/^#(admissions|apply|apply-online)\/?$/i.test(h)) return "/admissions";
