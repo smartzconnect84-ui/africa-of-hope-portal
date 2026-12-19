@@ -446,7 +446,7 @@ export function ProgramBuilder() {
       durationWeeks: String(p.durationWeeks ?? ""),
       durationDays: p.durationDays ? String(p.durationDays) : "",
       tuition: String(p.tuition ?? ""),
-      modulesRaw: p.modules.map((m) => `${m.title} | ${m.weeks} | ${m.summary}`).join("\n"),
+      modulesRaw: (p.modules ?? []).map((m) => `${m.title} | ${m.weeks} | ${m.summary}`).join("\n"),
       deliveryModes: [...(p.deliveryModes ?? [])] as string[],
       studyPlan: p.studyPlan ?? "",
       imageUrl: p.imageUrl ?? "",
@@ -516,6 +516,8 @@ export function ProgramBuilder() {
     }
     if (s === 2 && moduleLines.length === 0)
       return "Add at least one module (one per line: Title | Weeks | Summary).";
+    if (s === 3 && form.imageUrl.trim() && !/^https?:\/\//i.test(form.imageUrl.trim()))
+      return "Cover image URL must start with http:// or https://.";
     return null;
   };
 
@@ -592,7 +594,7 @@ export function ProgramBuilder() {
       />
       <p className="rounded-xl border border-emerald-900/10 bg-emerald-50/60 p-3 text-[11px] text-emerald-900">
         <RefreshCw className="mr-1 inline h-3.5 w-3.5" />
-        <strong>Import 2026 catalogue</strong> writes the 31 courses that are missing from the live
+        <strong>Import 2026 catalogue</strong> writes the 32 courses that are missing from the live
         programmes table into it — nothing is overwritten or duplicated. Use it when the public site
         still shows the built-in catalogue, or run the same seed in the Supabase SQL editor.
       </p>
@@ -645,7 +647,7 @@ export function ProgramBuilder() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingId ? "Edit program setup" : "New program setup"}</DialogTitle>
             <DialogDescription>
@@ -984,7 +986,7 @@ export function CohortCoordinator() {
       </div>
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditingId(null); }}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingId ? "Edit cohort" : "Create a cohort"}</DialogTitle>
             <DialogDescription>{editingId ? "Update program, Instructors, dates, room and roster." : "Assign a program, Instructors and student roster."}</DialogDescription>

@@ -686,7 +686,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               modules.map((m, index) => ({
                 id: m.id,
                 program_id: id,
-                title: m.title,
+                name: m.title,
                 weeks: m.weeks,
                 summary: m.summary,
                 position: index,
@@ -768,7 +768,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (nextModules) {
             const { error: delError } = await supabase.from("program_modules").delete().eq("program_id", id);
             if (delError) return migrationHint(delError.message, "Programme modules");
-            const { error: insError } = await supabase.from("program_modules").insert(nextModules.map((m, index) => ({ id: m.id, program_id: id, title: m.title, weeks: m.weeks, summary: m.summary, position: index })));
+            const { error: insError } = await supabase.from("program_modules").insert(nextModules.map((m, index) => ({ id: m.id, program_id: id, name: m.title, weeks: m.weeks, summary: m.summary, position: index })));
             if (insError) return migrationHint(insError.message, "Programme modules");
           }
           setState((s) => ({

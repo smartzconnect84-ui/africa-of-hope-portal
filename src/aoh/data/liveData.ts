@@ -506,7 +506,7 @@ export async function fetchState(
       .sort((a, b) => num(a, "position") - num(b, "position"))
       .map((m) => ({
         id: txt(m.id),
-        title: txt(m.title),
+        title: txt(m.title) || txt(m.name),
         weeks: num(m, "weeks", 1),
         summary: txt(m.summary),
       })),

@@ -713,6 +713,11 @@ html[data-portal-icons="filled"] .portal-icon {
   html { -webkit-text-size-adjust: 100%; }
   /* `clip` guards against sideways scroll without creating a scroll container
      (which would break the sticky header and fixed overlays). */
+  html, body {
+    min-height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   body { overflow-x: clip; overscroll-behavior-x: none; }
 
   @media (pointer: coarse) {
