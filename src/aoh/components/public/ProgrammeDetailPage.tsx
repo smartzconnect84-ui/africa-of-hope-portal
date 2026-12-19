@@ -1,9 +1,9 @@
 import { Link } from "react-router";
-import { ArrowLeft, ArrowRight, Award, CheckCircle2, Clock3, Globe, MapPin, Phone, Wallet } from "lucide-react";
-import { COURSE_CATALOGUE, courseEntryForSlug } from "@/aoh/lib/programSlugs";
+import { ArrowLeft, ArrowRight, Award, BadgeCheck, CheckCircle2, Clock3, Globe, MapPin, Phone, Wallet } from "lucide-react";
+import { COURSE_CATALOGUE, courseEntryForSlug, programSlug } from "@/aoh/lib/programSlugs";
 import type { Program } from "@/aoh/types";
-import { programModes } from "@/aoh/lib/programDelivery";
-import { DELIVERY_META } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, isCrashedCourse, programModes } from "@/aoh/lib/programDelivery";
+import { CRASH_COURSE_CERTIFICATE_PAYMENT_PATH } from "@/aoh/lib/certificatePayment";
 
 /**
  * One crawlable page per certificate course: duration, study modes,
@@ -20,6 +20,9 @@ export default function ProgrammeDetailPage({
   onApply: () => void;
 }) {
   const entry = courseEntryForSlug(slug);
+  const key = slug.trim().toLowerCase();
+  const matchedProgram = programs.find((p) => programSlug(p.title, p.id) === key) ?? null;
+  const crashProgram = matchedProgram && isCrashedCourse(matchedProgram) ? matchedProgram : null;
   const live = programs.filter(
     (p) =>
       p.title.toLowerCase().includes((entry?.title ?? slug).split(" ")[0].toLowerCase()) ||
@@ -76,6 +79,14 @@ export default function ProgrammeDetailPage({
               Tuition is sponsored — a one-time registration package only: US$5 (two-week), US$10
               (one-month), US$30 (three-month), US$45 (six-month). Reserve a seat with half.
             </p>
+            {crashProgram && (
+              <Link
+                to={CRASH_COURSE_CERTIFICATE_PAYMENT_PATH}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 underline decoration-emerald-700/30 underline-offset-2 transition hover:text-emerald-900"
+              >
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Pay certificate fee
+              </Link>
+            )}
           </div>
         </div>
 
