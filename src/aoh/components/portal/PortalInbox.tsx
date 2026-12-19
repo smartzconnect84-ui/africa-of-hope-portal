@@ -3,6 +3,7 @@ import { ArrowRight, MessageCircle } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { conversationTime, useInbox } from "@/aoh/lib/messaging";
 import { useUnreadDMs } from "@/aoh/lib/directMessages";
+import { useMessagingDirectory } from "@/aoh/lib/messagingDirectory";
 import UserAvatar from "../UserAvatar";
 import { cn } from "@/aoh/lib/utils";
 
@@ -18,7 +19,8 @@ export default function PortalInbox() {
   // The badge runs a single unread count so every portal page stays light; the
   // full inbox is only fetched while the panel is actually open.
   const { unread: directUnread, refresh: refreshUnread } = useUnreadDMs(currentUser?.id);
-  const { conversations } = useInbox(open ? currentUser?.id || undefined : undefined, state.users, tick);
+  const users = useMessagingDirectory(state.users, open);
+  const { conversations } = useInbox(open ? currentUser?.id || undefined : undefined, users, tick);
 
   useEffect(() => {
     if (!open) return;

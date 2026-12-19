@@ -679,7 +679,15 @@ export default function Navigation({
             {sidebar}
           </div>
         </aside>
-        <main className="min-w-0 max-w-full flex-1 overflow-x-clip p-4 sm:p-5 lg:p-6 xl:p-8">
+        <main
+          className={cn(
+            "min-w-0 max-w-full flex-1",
+            view === "messages"
+              ? "flex min-h-0 flex-col overflow-hidden p-0"
+              : "overflow-x-clip p-4 sm:p-5 lg:p-6 xl:p-8",
+          )}
+          style={view === "messages" ? { height: `calc(100dvh - ${topOffset}px)` } : undefined}
+        >
           {children}
         </main>
       </div>

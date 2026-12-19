@@ -14,6 +14,7 @@ import {
 } from "@/aoh/lib/messaging";
 import UserAvatar from "@/aoh/components/UserAvatar";
 import { useNavSlot } from "@/aoh/lib/navHistory";
+import { useMessagingDirectory } from "@/aoh/lib/messagingDirectory";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/aoh/components/ui/dialog";
 import ChatList from "./ChatList";
 import ConversationPane from "./ConversationPane";
@@ -59,17 +60,18 @@ function EmptyPane({ onNewChat, onNewGroup, canCreateGroup }: { onNewChat: () =>
 export default function MessagingWorkspace() {
   const { state, currentUser } = useApp();
   const meId = currentUser?.id ?? "";
+  const users = useMessagingDirectory(state.users);
   const people = useMemo(
     () =>
-      state.users
+      users
         .filter((user) => user.id !== meId)
         .slice()
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [state.users, meId],
+    [users, meId],
   );
 
   const [tick, setTick] = useState(0);
-  const { conversations, groups, loading, error, capabilities } = useInbox(meId || undefined, people, tick);
+  const { conversations, groups, loading, error, capabilities } = useInbox(meId || undefined, users, tick);
   // PresenceHost keeps one realtime presence channel for the whole app; the
   // messenger reads that shared set instead of opening a second subscription.
   const onlineSet = useOnlineSet();
@@ -189,8 +191,8 @@ export default function MessagingWorkspace() {
   }
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-4rem-env(safe-area-inset-top))] max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] min-h-0 w-full overflow-hidden border-y border-black/10 bg-[#efeae2] sm:-m-5 lg:-m-6 xl:-m-8">
-      <div className={cn("h-full shrink-0 border-r border-black/10", active ? "hidden md:flex" : "flex w-full md:w-auto")}>
+    <div className="flex min-h-0 w-full flex-1 overflow-hidden border-y border-black/10 bg-[#efeae2]">
+      <div className={cn("h-full min-h-0 shrink-0 border-r border-black/10", active ? "hidden md:flex" : "flex w-full md:w-auto")}>
         <ChatList
           conversations={conversations}
           activeKey={activeKey}
@@ -208,13 +210,13 @@ export default function MessagingWorkspace() {
         />
       </div>
 
-      <div className="flex min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1">
         {active ? (
           <ConversationPane
             key={active.key}
             conversation={active}
             meId={meId}
-            users={state.users}
+            users={users}
             onlineIds={onlineIds}
             onBack={() => setActiveKey(null)}
             onOpenInfo={() => setInfoOpen(true)}
@@ -236,13 +238,13 @@ export default function MessagingWorkspace() {
             type="button"
             aria-label="Close conversation info"
             onClick={() => setInfoOpen(false)}
-            className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+            className="fixed inset-0 z-30 bg-black/30 2xl:hidden"
           />
           <div className="fixed inset-y-0 right-0 z-40 w-full max-w-[360px] border-l border-black/10 shadow-2xl sm:w-[min(92vw,360px)] 2xl:static 2xl:z-auto 2xl:w-[340px] 2xl:shrink-0 2xl:shadow-none">
             <ContactInfoPanel
               conversation={active}
               meId={meId}
-              users={state.users}
+              users={users}
               online={active.peerId ? onlineIds.includes(active.peerId) : false}
               onClose={() => setInfoOpen(false)}
               onLeftGroup={() => {

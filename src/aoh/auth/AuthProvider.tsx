@@ -1,5 +1,6 @@
 import * as React from "react";
 import { supabase, takePendingRegistration } from "@/aoh/integrations/supabase/client";
+import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import type { Session, User } from "@supabase/supabase-js";
 
 export type Profile = {
@@ -157,6 +158,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       fullName?: string
     ): Promise<SignUpResult> => {
       const cleanEmail = email.trim().toLowerCase();
+      const emailStatus = await checkApplicationEmail(cleanEmail, "student");
+      if (emailStatus === "account_exists" || emailStatus === "staff_application_exists" || emailStatus === "invalid") {
+        return { error: applicationEmailMessage(emailStatus), needsConfirmation: false };
+      }
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,

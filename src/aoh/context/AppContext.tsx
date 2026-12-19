@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { notify } from "@/aoh/lib/notifications";
+import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import { fetchState, mergeThemeSettings, mergeWebsiteSettings, persistSettingsPatch, settingsRow, today, uid, type Row } from "@/aoh/data/liveData";
 import type {
   Announcement,
@@ -417,6 +418,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       signUpStudent: async ({ password, ...payload }) => {
         const email = payload.email.trim().toLowerCase();
+        const emailStatus = await checkApplicationEmail(email, "student");
+        if (emailStatus === "account_exists" || emailStatus === "staff_application_exists" || emailStatus === "invalid") {
+          return { error: applicationEmailMessage(emailStatus) };
+        }
         const details = {
           phone: payload.phone,
           program_ids: payload.programIds,

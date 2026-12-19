@@ -240,7 +240,8 @@ function zohoEmbedUrl(value: unknown): string {
   try {
     const url = new URL(raw);
     const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || (host !== "zoho.com" && !host.endsWith(".zoho.com"))) return "";
+    const zohoHost = /(^|\.)zoho\.(com|eu|in|jp|sa|com\.au|com\.cn|co\.uk)$/i.test(host);
+    if (url.protocol !== "https:" || !zohoHost) return "";
     return url.toString();
   } catch {
     return "";
@@ -736,12 +737,13 @@ Deno.serve(async (req) => {
         return json({ ok: true, class: cls, embed_url: session.embedUrl, role: "instructor", notified });
       } catch (err) {
         // Put the class back so the instructor can retry after fixing Zoho.
-        await db
+        const rollback = db
           .from("virtual_classes")
           .update({ status: "scheduled", started_at: null })
           .eq("id", classId)
-          .eq("status", "live")
-          .is("started_at", cls.started_at);
+          .eq("status", "live");
+        if (cls.started_at) await rollback.eq("started_at", cls.started_at);
+        else await rollback.is("started_at", null);
         throw err;
       }
     }

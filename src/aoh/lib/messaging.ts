@@ -463,7 +463,7 @@ async function insertMessage(
   payload: OutgoingMessage,
   caps: MessagingCapabilities,
 ): Promise<InsertResult | null> {
-  const body = (payload.body ?? "").slice(0, 4000);
+  const body = (payload.body ?? "").slice(0, 2000);
   if (!body.trim() && !payload.attachment) return null;
   const record: Row = { sender_id: meId, body };
   if (target.kind === "dm") record.receiver_id = target.peerId;
@@ -525,7 +525,7 @@ function optimisticFrom(meId: string, target: ThreadRef, payload: OutgoingMessag
     sender_id: meId,
     receiver_id: target.kind === "dm" ? target.peerId : null,
     group_id: target.kind === "group" ? target.groupId : null,
-    body: (payload.body ?? "").slice(0, 4000),
+    body: (payload.body ?? "").slice(0, 2000),
     created_at: new Date().toISOString(),
     seen_at: null,
     attachment: payload.attachment ?? null,
@@ -764,13 +764,13 @@ export function useMessageThread(meId: string | undefined, target: ThreadRef | n
     async (payload: OutgoingMessage): Promise<boolean> => {
       const current = targetRef.current;
       if (!meId || !current || sendingRef.current) return false;
-      const body = (payload.body ?? "").trim();
+      const body = (payload.body ?? "").trim().slice(0, 2000);
       if (!body && !payload.attachment) return false;
       sendingRef.current = true;
       setSending(true);
       setError(null);
       const cache = threadCacheKey(meId, current);
-      const optimistic = optimisticFrom(meId, current, { ...payload, body: body.slice(0, 4000) });
+      const optimistic = optimisticFrom(meId, current, { ...payload, body });
       const merged = mergeInto(rowsRef.current, [optimistic]);
       rowsRef.current = merged;
       setMessages(merged);

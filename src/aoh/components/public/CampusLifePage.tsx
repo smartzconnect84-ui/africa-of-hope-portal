@@ -4,6 +4,7 @@ import { ScrollReveal } from "./motion";
 import { useApp } from "@/aoh/context/AppContext";
 import { resolvedCampusLife } from "@/aoh/lib/publicSettingsValidation";
 import { loadBusinesses, loadVacancies, submitBusiness, submitVacancyApplication, uploadBoardImage } from "@/aoh/lib/opportunityBoard";
+import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import type { AlumniBusiness, Vacancy } from "@/aoh/lib/opportunityBoard";
 import YearbookWall from "./YearbookWall";
 
@@ -120,12 +121,25 @@ function Vacancies() {
     setStatus("");
     setBusy(true);
     try {
+      const contactValue = form.contact.trim();
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactValue)) {
+        const emailStatus = await checkApplicationEmail(contactValue, "staff");
+        if (emailStatus !== "ok") {
+          setError(applicationEmailMessage(emailStatus));
+          return;
+        }
+      }
       const vacancy = rows.find((row) => row.title === form.role);
       await submitVacancyApplication({ vacancy_id: vacancy?.id ?? null, role_title: form.role || "General application", name: form.name.trim(), contact: form.contact.trim(), cover_note: form.coverNote.trim() });
       setForm((current) => ({ ...current, name: "", contact: "", coverNote: "" }));
       setStatus("Your application has been submitted to the school team.");
-    } catch {
-      setError("We could not submit your application. Please try again later.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        /already|application|email|account/i.test(message)
+          ? message
+          : "We could not submit your application. Please try again later.",
+      );
     } finally {
       setBusy(false);
     }

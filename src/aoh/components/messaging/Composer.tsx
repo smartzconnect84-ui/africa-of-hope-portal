@@ -349,6 +349,7 @@ export default function Composer({
             }
           }}
           rows={1}
+          maxLength={2000}
           disabled={disabled || uploading}
           placeholder={editing ? "Edit the message…" : "Type a message"}
           aria-label="Message"

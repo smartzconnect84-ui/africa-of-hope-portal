@@ -171,7 +171,17 @@ export default function VirtualClassroom() {
       .on("postgres_changes", { event: "*", schema: "public", table: "virtual_classes" }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "virtual_recordings" }, () => { void load(); })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    // Polling fallback keeps the Live now list fresh even if realtime drops.
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 20_000);
+    const onFocus = () => { void load(); };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(poll);
+      window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
+    };
   }, [load]);
 
   const startClass = useCallback(async (cls: VirtualClassRow) => {
@@ -508,6 +518,20 @@ export default function VirtualClassroom() {
           </div>
         }
       />
+
+      {canSchedule && !loading && managerCohorts.length === 0 && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-semibold">No cohort is available yet</p>
+              <p className="mt-1">
+                Every live class needs a cohort. Ask an administrator to create a cohort and assign you as its teacher (or give you cohort management permission), then choose Schedule class.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {status && !status.configured && canSchedule && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">

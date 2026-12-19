@@ -280,7 +280,7 @@ export async function submitVacancyApplication(input: {
       cover_note: input.cover_note,
       cv_url: input.cv_url ?? null,
     });
-  if (error) throw error instanceof Error ? error : new Error("Could not submit application.");
+  if (error) throw new Error(error.message || "Could not submit application.");
 }
 
 export async function submitBusiness(input: {

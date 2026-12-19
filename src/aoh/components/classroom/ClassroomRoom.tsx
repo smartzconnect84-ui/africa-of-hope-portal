@@ -165,6 +165,7 @@ export default function ClassroomRoom({
         }
       }
     };
+    void beat();
     const timer = window.setInterval(() => { void beat(); }, 45_000);
     const onOnline = () => { void beat(); };
     window.addEventListener("online", onOnline);
@@ -289,13 +290,22 @@ export default function ClassroomRoom({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-rose-100 ring-1 ring-rose-300/30">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" aria-hidden="true" />
-              Live
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ring-1",
+                ended
+                  ? "bg-slate-500/25 text-slate-200 ring-slate-300/30"
+                  : "bg-rose-500/20 text-rose-100 ring-rose-300/30",
+              )}
+            >
+              {!ended && <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" aria-hidden="true" />}
+              {ended ? "Ended" : "Live"}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-white/10">
-              <Clock className="h-3.5 w-3.5 text-[#D4AF37]" /> {fmtClock(elapsedSeconds)}
-            </span>
+            {!ended && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold tabular-nums text-white ring-1 ring-white/10">
+                <Clock className="h-3.5 w-3.5 text-[#D4AF37]" /> {fmtClock(elapsedSeconds)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -308,7 +318,7 @@ export default function ClassroomRoom({
             <p className="mt-1 text-xs text-emerald-200/70">
               {new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(cls.scheduled_start))}
               {" · "}{cls.duration_minutes} min planned
-              {elapsedSeconds * 1000 > (scheduledEndMs - startedMs) ? " · over planned time" : ""}
+              {!ended && elapsedSeconds * 1000 > (scheduledEndMs - startedMs) ? " · over planned time" : ""}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

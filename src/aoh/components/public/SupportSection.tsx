@@ -8,6 +8,7 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { submitSupportPledge, type SupportKind } from "@/aoh/lib/engagement";
+import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import { ScrollReveal } from "./motion";
 import { PageHeroImage } from "./PageImage";
 import { buttonMotionProps } from "./motionConstants";
@@ -71,6 +72,13 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
     if (kind === "donation" && (!Number.isFinite(amount) || amount <= 0)) return setError("Enter a donation amount greater than zero.");
     if (kind !== "donation" && message.trim().length < 10) return setError("Tell us briefly how you would like to help.");
 
+    if (kind === "staff") {
+      setBusy(true);
+      const emailStatus = await checkApplicationEmail(email, "staff");
+      setBusy(false);
+      if (emailStatus !== "ok") return setError(applicationEmailMessage(emailStatus));
+    }
+
     setBusy(true);
     try {
     const result = await submitSupportPledge({
@@ -83,6 +91,11 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
       method: "",
       message: message.trim(),
     });
+    if (result.error && /already|duplicate|unique|violates|application/i.test(result.error)) {
+      setError(result.error);
+      setLocalOnly(false);
+      return;
+    }
     setLocalOnly(result.stored === "local");
     setDone(kind);
     if (result.stored === "remote") {
