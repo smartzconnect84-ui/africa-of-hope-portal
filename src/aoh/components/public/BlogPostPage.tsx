@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Clock3, GraduationCap, Link2, Share2, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, BookOpen, CalendarDays, Clock3, GraduationCap, Link2, Share2, User } from "lucide-react";
 import { getPublishedPost, listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
 import { durationLabel, isCrashedCourse } from "@/aoh/lib/programDelivery";
@@ -171,6 +171,14 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
                 <p className="mt-0.5 text-sm font-semibold text-emerald-950">
                   Admissions open for {program ? program.title : "this programme"}{crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.
                 </p>
+                {crashProgram && (
+                  <a
+                    href="/crash-course-certificate-payment"
+                    className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 underline decoration-emerald-700/30 underline-offset-2 transition hover:text-emerald-900"
+                  >
+                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Pay certificate fee
+                  </a>
+                )}
               </div>
             </div>
             <button
