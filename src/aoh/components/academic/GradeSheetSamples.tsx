@@ -34,40 +34,29 @@ interface Sheet {
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-const sampleReport = (school: string): Report => ({
+const blankReport = (school: string): Report => ({
   school,
   title: "Student Report Card",
-  student: "Amara Okafor",
-  studentId: "AOH-0001",
-  programme: "Professional Certificate in Digital Skills",
-  term: "Term 1 · 2026/2027",
-  attendance: "94%",
-  rows: [
-    { id: uid(), subject: "Digital Literacy", ca: 34, exam: 52 },
-    { id: uid(), subject: "Communication Skills", ca: 30, exam: 48 },
-    { id: uid(), subject: "Spreadsheets & Data", ca: 36, exam: 55 },
-    { id: uid(), subject: "Professional Ethics", ca: 28, exam: 44 },
-    { id: uid(), subject: "Project Work", ca: 38, exam: 54 },
-  ],
-  teacherComment: "Amara is attentive and consistent. Keep practising written reports to lift the exam score further.",
-  principalComment: "A strong term. We are proud of your progress.",
+  student: "",
+  studentId: "",
+  programme: "",
+  term: "",
+  attendance: "",
+  rows: [],
+  teacherComment: "",
+  principalComment: "",
   teacher: "Class Instructor",
   principal: "Director of Education",
 });
 
-const sampleSheet = (school: string): Sheet => ({
+const blankSheet = (school: string): Sheet => ({
   school,
   title: "Class Grade Sheet",
-  cohort: "Digital Skills · Cohort A",
-  term: "Term 1 · 2026/2027",
+  cohort: "",
+  term: "",
   cols: ["Quiz 1", "Assignment", "Midterm", "Final"],
   max: [10, 20, 30, 40],
-  rows: [
-    { id: uid(), name: "Amara Okafor", scores: [9, 18, 26, 35] },
-    { id: uid(), name: "Kwame Mensah", scores: [8, 15, 22, 31] },
-    { id: uid(), name: "Fatima Bello", scores: [10, 19, 28, 37] },
-    { id: uid(), name: "Daniel Tesfaye", scores: [7, 14, 20, 29] },
-  ],
+  rows: [],
 });
 
 const plain = "w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 py-1 outline-none hover:border-slate-300 focus:border-emerald-600 focus:bg-emerald-50/40 print:border-0";
@@ -96,8 +85,8 @@ export default function GradeSheetSamples() {
   const school = state.settings.academyName || "Africa of Hope";
   const canEditShared = currentUser?.role !== "Student";
   const [mode, setMode] = useState<"report" | "sheet">("report");
-  const [report, setReport] = useState<Report>(() => sampleReport(school));
-  const [sheet, setSheet] = useState<Sheet>(() => sampleSheet(school));
+  const [report, setReport] = useState<Report>(() => blankReport(school));
+  const [sheet, setSheet] = useState<Sheet>(() => blankSheet(school));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -120,9 +109,9 @@ export default function GradeSheetSamples() {
   };
 
   const reset = () => {
-    if (!window.confirm("Reset this sample to the original?")) return;
-    if (mode === "report") setReport(sampleReport(school));
-    else setSheet(sampleSheet(school));
+    if (!window.confirm("Reset this template to blank?")) return;
+    if (mode === "report") setReport(blankReport(school));
+    else setSheet(blankSheet(school));
   };
 
   const fromCohort = (cohortId: string) => {
@@ -155,8 +144,8 @@ export default function GradeSheetSamples() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Report card and grade sheet samples</h2>
-          <p className="text-sm text-slate-600">Click any text or number to edit it. Totals and grades update by themselves.</p>
+          <h2 className="text-xl font-bold text-slate-900">Report card and grade sheet templates</h2>
+          <p className="text-sm text-slate-600">Fill the blank template from a real cohort or type the details. Totals and grades update by themselves.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={reset}><RotateCcw className="mr-1.5 h-4 w-4" /> Reset</Button>
@@ -167,7 +156,7 @@ export default function GradeSheetSamples() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-2 print:hidden" role="tablist" aria-label="Sample type">
+      <div className="flex flex-wrap items-end gap-2 print:hidden" role="tablist" aria-label="Template type">
         {(["report", "sheet"] as const).map((m) => (
           <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("h-10 rounded-xl px-4 text-sm font-semibold", mode === m ? "bg-emerald-800 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200")}>
             {m === "report" ? "Report card" : "Grade sheet"}

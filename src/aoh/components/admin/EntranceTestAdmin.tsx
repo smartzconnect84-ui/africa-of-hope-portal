@@ -33,9 +33,9 @@ type Prep = {
 const panel = "rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm";
 const PREP_LS = "aoh-aptitude-preparations";
 const DEFAULT_PREP: Prep[] = [
-  { id: "seed-1", title: "Maths warm-up", body: "Percentages, ratios and word problems. Practice 10 questions a day.", sortOrder: 1, published: true },
-  { id: "seed-2", title: "English warm-up", body: "Comprehension, spelling and professional customer replies.", sortOrder: 2, published: true },
-  { id: "seed-3", title: "Test-day checklist", body: "Bring your reference code, charged phone and arrive 20 minutes early.", sortOrder: 3, published: true },
+  { id: "prep-1", title: "Maths warm-up", body: "Percentages, ratios and word problems. Practice 10 questions a day.", sortOrder: 1, published: true },
+  { id: "prep-2", title: "English warm-up", body: "Comprehension, spelling and professional customer replies.", sortOrder: 2, published: true },
+  { id: "prep-3", title: "Test-day checklist", body: "Bring your reference code, charged phone and arrive 20 minutes early.", sortOrder: 3, published: true },
 ];
 
 function loadPrepLocal(): Prep[] {

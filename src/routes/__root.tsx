@@ -13,6 +13,11 @@ import { CANONICAL_ORIGIN, OG_IMAGE, OG_IMAGE_ALT, SAME_AS_PROFILES, SITE_NAME }
 import AohEntry from "@/aoh/entry";
 import { dismissSplash } from "@/aoh/lib/pwa";
 
+const site = {
+  title: "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES",
+  description: "Practical certificate programmes with mentors and verifiable certificates in Liberia.",
+};
+
 function ClientApp() {
   // Client-only on purpose: the app is built on BrowserRouter, which cannot be
   // rendered by the prerenderer (no `document`), and rendering the home page
@@ -62,7 +67,6 @@ const ORGANIZATION_SCHEMA = {
   },
   sameAs: SAME_AS_PROFILES,
 };
-import { site } from "@/data/content";
 import appCss from "@/styles.css?url";
 // Dev-only side-effect import (in addition to the ?url link above): makes Vite
 // inject the stylesheet client-side AND populates TanStack Start's dev CSS

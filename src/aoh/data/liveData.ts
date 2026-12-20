@@ -13,7 +13,7 @@ import type {
   User,
   WebsiteSettings,
 } from "../types";
-import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings } from "./mockData";
+import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings } from "./defaults";
 import { CATALOG_2026 } from "./programCatalog2026";
 import { programIsPublished, removeDemoPublicData } from "../lib/publicSiteData";
 import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, type PermissionKey } from "../lib/permissions";

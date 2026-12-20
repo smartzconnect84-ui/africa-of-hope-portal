@@ -29,7 +29,7 @@ import type {
   WebsiteSettings,
 } from "../types";
 import { CATALOG_2026 } from "../data/programCatalog2026";
-import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings, initialState } from "../data/mockData";
+import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings, initialState } from "../data/defaults";
 import { DEFAULT_ROLE_PERMISSIONS, type PermissionKey } from "../lib/permissions";
 import { certificatesApi } from "../lib/certificates";
 import { academicApi } from "../lib/academics";

@@ -22,7 +22,7 @@ const COHORT_IMG =
 
 /**
  * Offline defaults only. Every record now lives in Supabase and is hydrated by
- * AppProvider; no mock people, cohorts, marks or announcements are shipped.
+ * AppProvider; no placeholder people, cohorts, marks or announcements ship.
  */
 
 export const defaultSettings: SystemSettings = {
@@ -178,12 +178,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
         "Certificates are issued under our accreditation and are verifiable online by any employer.",
     },
   ],
-  socials: [
-    { id: "soc-1", platform: "Facebook", url: "https://facebook.com" },
-    { id: "soc-2", platform: "Instagram", url: "https://instagram.com" },
-    { id: "soc-3", platform: "LinkedIn", url: "https://linkedin.com" },
-    { id: "soc-4", platform: "X", url: "https://x.com" },
-  ],
+  socials: [],
   navLinks: [
     { id: "nav-programs", label: "Programs", href: "#programs" },
     { id: "nav-2", label: "About", href: "#about" },
