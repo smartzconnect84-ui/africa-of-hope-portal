@@ -49,6 +49,7 @@ export default function AnnouncementManager() {
       scheduled_at: iso(form.scheduledAt), expires_at: iso(form.expiresAt),
       published_at: form.status === "published" ? (editing?.publishedAt ?? new Date().toISOString()) : null,
       published_date: editing?.date ?? new Date().toISOString().slice(0,10),
+      author: editing ? undefined : (currentUser?.name || "School Office"),
       author_id: editing ? undefined : (currentUser?.id ?? null),
     };
     const result = editing ? await supabase.from("announcements").update(payload).eq("id", editing.id) : await supabase.from("announcements").insert(payload);

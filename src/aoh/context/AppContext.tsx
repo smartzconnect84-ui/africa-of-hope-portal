@@ -1034,6 +1034,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             body: payload.body,
             category: payload.category,
             published_date: date,
+            author: currentUser?.name || "School Office",
             author_id: currentUser?.id ?? null,
           });
           if (error) return migrationHint(error.message, "Bulletins");

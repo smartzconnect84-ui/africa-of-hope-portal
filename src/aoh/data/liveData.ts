@@ -615,7 +615,7 @@ export async function fetchState(
       body: txt(a.body),
       category: (txt(a.category, "Academic") as Announcement["category"]) || "Academic",
       date: txt(a.published_date).slice(0, 10),
-      author: txt(a.author_name),
+      author: txt(a.author),
       status: (txt(a.status, "published") as Announcement["status"]) || "published",
       audience: (txt(a.audience, "all") as Announcement["audience"]) || "all",
       scheduledAt: a.scheduled_at ? txt(a.scheduled_at) : null,

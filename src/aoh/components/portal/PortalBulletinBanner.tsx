@@ -11,7 +11,7 @@ import Marquee from "@/aoh/components/animata/container/marquee";
  * strip, pause on hover, and stay still for users who prefer reduced motion.
  * "View all" opens the Bulletin Board.
  */
-export default function PortalBulletinBanner({ onOpen }: { onOpen: () => void }) {
+export default function PortalBulletinBanner({ onOpen, inMessages = false }: { onOpen: () => void; inMessages?: boolean }) {
   const { state, currentUser } = useApp();
   const role = currentUser?.role;
 
@@ -35,7 +35,12 @@ export default function PortalBulletinBanner({ onOpen }: { onOpen: () => void })
   return (
     <section
       aria-label="Bulletin banner"
-      className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 mb-4 flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-emerald-950 shadow-md sm:px-4 print:hidden"
+      className={cn(
+        "sticky z-20 flex items-center gap-2 border-0 border-b border-amber-300 bg-amber-50 px-3 py-2 text-emerald-950 shadow-md sm:px-4 print:hidden",
+        inMessages
+          ? "top-0 mb-0"
+          : "top-[calc(4rem+env(safe-area-inset-top))] -mx-4 -mt-4 mb-4 sm:-mx-5 sm:-mt-5 lg:-mx-6 lg:-mt-6 xl:-mx-8 xl:-mt-8",
+      )}
     >
       <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="sr-only" aria-live="polite">{items.map((i) => i.title).join(". ")}</span>

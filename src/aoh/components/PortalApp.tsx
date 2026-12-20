@@ -136,7 +136,7 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
     <KnockProviderShell>
     <Navigation view={activeKey} onNavigate={setView} onExitToPublic={onExitToPublic}>
       <div key={currentUser.id} className={activeKey === "messages" ? "flex min-h-0 flex-1 flex-col" : undefined}>
-        <PortalBulletinBanner onOpen={() => setView("announcements")} />
+        <PortalBulletinBanner onOpen={() => setView("announcements")} inMessages={activeKey === "messages"} />
         <Suspense fallback={<div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
           {activeView?.render(ctx)}
         </Suspense>
