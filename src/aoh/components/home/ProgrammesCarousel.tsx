@@ -5,7 +5,6 @@ import { ArrowRight, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { programImage } from "@/aoh/lib/programImages";
 import { durationLabel } from "@/aoh/lib/programDelivery";
 import type { Program } from "@/aoh/types";
-import ProgramBrochureButton from "../public/ProgramBrochureButton";
 import WhatsAppShareButton from "../public/WhatsAppShareButton";
 import { ScrollReveal } from "../public/motion";
 
@@ -158,9 +157,6 @@ export default function ProgrammesCarousel({ programs, onApply }: { programs: Pr
                         {program.durationWeeks ? durationLabel(program) : "Flexible"}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="[&_button]:h-7 [&_button]:px-2 [&_button]:text-[11px]">
-                          <ProgramBrochureButton program={program} variant="ghost" className="bg-black text-white hover:bg-neutral-800 hover:text-white" />
-                        </span>
                         <WhatsAppShareButton
                           program={program}
                           variant="ghost"

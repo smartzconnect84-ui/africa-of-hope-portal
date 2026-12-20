@@ -7,7 +7,6 @@ import { Input } from "@/aoh/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
 import { programImage } from "@/aoh/lib/programImages";
 import { DELIVERY_META, costSummary, durationLabel, modesPresent, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
-import ProgramBrochureButton from "./ProgramBrochureButton";
 import WhatsAppShareButton from "./WhatsAppShareButton";
 import StudyPlanDialog from "./StudyPlanDialog";
 import type { DeliveryMode, Program } from "@/aoh/types";
@@ -264,7 +263,6 @@ export default function ProgrammesPage({
                             >
                               Plan & apply <ChevronRight className="h-4 w-4" />
                             </motion.button>
-                            <ProgramBrochureButton program={program} />
                             <WhatsAppShareButton program={program} />
                           </div>
                         </div>
