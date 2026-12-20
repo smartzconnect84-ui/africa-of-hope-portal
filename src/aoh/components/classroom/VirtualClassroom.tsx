@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle, CalendarClock, CalendarPlus, CheckCircle2, CircleDashed, Clock,
@@ -116,6 +116,10 @@ export default function VirtualClassroom() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const submitBtnRef = useRef<HTMLButtonElement>(null);
+  const submitBtnHandlerRef = useRef<((e: Event) => void) | null>(null);
+  const saveClassRef = useRef<() => void>(() => {});
 
   const [playing, setPlaying] = useState<{ recording: VirtualRecordingRow; url: string } | null>(null);
   const [loadingRecording, setLoadingRecording] = useState("");
@@ -282,8 +286,7 @@ export default function VirtualClassroom() {
     setForm((f) => ({ ...f, courseId, cohortId: first?.id ?? "" }));
   }
 
-  async function saveClass(event: FormEvent) {
-    event.preventDefault();
+  async function saveClass() {
     if (saving) return;
     const title = form.title.trim();
     if (title.length < 2) { setFormError("Enter a class title with at least 2 characters."); return; }
@@ -330,6 +333,10 @@ export default function VirtualClassroom() {
       setSaving(false);
     }
   }
+
+  // Keep the native-event bridge in sync with the latest saveClass closure.
+  saveClassRef.current = saveClass;
+  (window as unknown as { __saveClass?: () => void }).__saveClass = saveClass;
 
   async function cancelClass(cls: VirtualClassRow) {
     const ok = window.confirm(`Cancel "${cls.title}"? Enrolled students will be notified.`);
@@ -663,7 +670,7 @@ export default function VirtualClassroom() {
               The class is saved in Supabase for your course and cohort. Enrolled students get a notification and a reminder before it starts.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void saveClass(e)} className="space-y-4">
+          <form ref={formRef} className="space-y-4">
             {formError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -713,7 +720,22 @@ export default function VirtualClassroom() {
             </label>
             <DialogFooter>
               <Button type="button" variant="outline" disabled={saving} onClick={() => { setFormOpen(false); setEditing(null); }}>Cancel</Button>
-              <Button type="submit" disabled={saving} className="bg-emerald-800 hover:bg-emerald-700">
+              <Button ref={(node) => {
+                // Clean up any previously attached native listener.
+                if (submitBtnRef.current && submitBtnHandlerRef.current) {
+                  submitBtnRef.current.removeEventListener("click", submitBtnHandlerRef.current);
+                }
+                submitBtnRef.current = node;
+                if (!node) return;
+                const handler = (e: Event) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const fn = (window as unknown as { __saveClass?: () => void }).__saveClass;
+                  if (fn) void fn(); else void saveClassRef.current();
+                };
+                submitBtnHandlerRef.current = handler;
+                node.addEventListener("click", handler);
+              }} type="submit" disabled={saving} className="bg-emerald-800 hover:bg-emerald-700">
                 {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : editing ? "Save changes" : "Schedule class"}
               </Button>
             </DialogFooter>
