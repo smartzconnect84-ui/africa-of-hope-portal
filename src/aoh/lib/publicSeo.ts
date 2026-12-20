@@ -149,7 +149,7 @@ export function applyPublicSeo({ view, displayName }: SeoInput) {
 
 /** Per-article head + BlogPosting JSON-LD when a blog post loads. */
 export function applyBlogPostSeo(post: BlogPostSeo) {
-  const clean = (post.excerpt || "").trim().slice(0, 160) || PAGE_COPY.blogPost.description;
+  const clean = (post.excerpt || "").replace(/\s+/g, " ").trim().slice(0, 160) || PAGE_COPY.blogPost.description;
   const title = `${post.title} | ${SITE_NAME}`;
   const canonical = `${CANONICAL_ORIGIN}/blog/${encodeURIComponent(post.slug)}`;
   const image = post.coverImageUrl || OG_IMAGE;

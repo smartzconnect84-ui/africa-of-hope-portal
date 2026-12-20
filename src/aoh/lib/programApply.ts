@@ -26,6 +26,15 @@ export function linkedProgramId(post: LinkedPost): string | null {
   return null;
 }
 
+/** Lowercase, turn `&` into `and` and drop punctuation so titles compare reliably. */
+function normalizeTitle(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 /**
  * Resolve a blog post to a live catalogue programme.
  * Id first (exact), then explicit title, then a lenient title-in-post-title
@@ -42,13 +51,23 @@ export function resolveBlogProgram(
     const byId = programs.find((p) => p.id === id);
     if (byId) return byId;
   }
-  const title = (post.programTitle ?? "").trim().toLowerCase();
+  const title = normalizeTitle(post.programTitle ?? "");
   if (title) {
-    const byTitle = programs.find((p) => p.title.trim().toLowerCase() === title);
+    const byTitle = programs.find((p) => normalizeTitle(p.title) === title);
     if (byTitle) return byTitle;
   }
-  const postTitle = post.title.toLowerCase();
-  return programs.find((p) => p.title && postTitle.includes(p.title.toLowerCase())) ?? null;
+  const postTitle = normalizeTitle(post.title);
+  if (!postTitle) return null;
+  // Match the longest programme title mentioned in the post title, so a
+  // specific course wins over a shorter course with a similar name.
+  return (
+    programs
+      .filter((p) => {
+        const t = normalizeTitle(p.title);
+        return t.length > 0 && postTitle.includes(t);
+      })
+      .sort((a, b) => normalizeTitle(b.title).length - normalizeTitle(a.title).length)[0] ?? null
+  );
 }
 
 /** Remember which programme the visitor tapped Apply for (survives the public→portal switch). */

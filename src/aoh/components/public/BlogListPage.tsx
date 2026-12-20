@@ -86,7 +86,8 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
           >
             <Sparkles className="h-3.5 w-3.5 text-amber-400" /> AOH blog
           </motion.p>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-white/80">News, stories and updates from the academy.</p>
+          <h1 className="mt-4 max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Stories, news and updates.</h1>
+          <p className="mt-3 max-w-3xl text-base leading-7 text-white/80">News, stories and updates from the academy.</p>
         </div>
       </section>
 
@@ -148,7 +149,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                 <h2 className="mt-3 text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl">
                   {featured.title}
                 </h2>
-                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600 sm:text-base">
+                <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm leading-6 text-slate-600 sm:text-base">
                   {featured.excerpt || featured.body.slice(0, 180)}
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
@@ -171,15 +172,18 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
               return (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-900/10 bg-emerald-50/70 px-6 py-4 sm:px-8">
                   <p className="text-sm text-emerald-950">
-                    <span className="font-semibold">Admissions open:</span> {fp ? fp.title : "this programme"}
-                    {crash && fp ? ` · ${durationLabel(fp)}` : ""}
+                    {fp ? (
+                      <><span className="font-semibold">Admissions open:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""}</>
+                    ) : (
+                      "Register your interest and our team will guide you."
+                    )}
                   </p>
                   <button
                     type="button"
                     onClick={() => onApply?.(fp?.id)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                   >
-                    {crash ? "Apply for this crashed course" : "Apply for this programme"} <ArrowRight className="h-4 w-4" />
+                    {crash ? "Apply for this crashed course" : fp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               );
@@ -204,7 +208,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                       {post.category || "News"}
                     </p>
                     <h3 className="mt-2 line-clamp-2 text-base font-semibold text-emerald-950">{post.title}</h3>
-                    <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-slate-600">
+                    <p className="mt-2 line-clamp-2 flex-1 whitespace-pre-line text-sm leading-6 text-slate-600">
                       {post.excerpt || post.body.slice(0, 140)}
                     </p>
                     <div className="mt-4 flex items-center gap-3 border-t border-emerald-900/10 pt-3 text-[11px] text-slate-500">
@@ -228,7 +232,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                         onClick={() => onApply?.(cp?.id)}
                         className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                       >
-                        {crash ? "Apply for this crashed course" : "Apply for this programme"} <ArrowRight className="h-4 w-4" />
+                        {crash ? "Apply for this crashed course" : cp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
                       </button>
                     </div>
                   );

@@ -464,7 +464,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
         className="sticky top-0 z-50 w-full border-b border-white/10 bg-black/95 text-white backdrop-blur-md pt-[env(safe-area-inset-top)]"
         data-aoh-sticky-header=""
       >
-        <div className="mx-auto flex h-16 md:h-[72px] max-w-7xl items-center gap-2 px-4 md:gap-3 md:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 md:h-[72px] max-w-7xl items-center gap-1 px-3 sm:gap-2 sm:px-4 md:gap-3 md:px-6 lg:px-8">
           <a href="/" onClick={goHomeTop} className="flex h-full min-w-0 max-w-[220px] shrink-0 items-center overflow-visible sm:max-w-[260px] md:max-w-[300px]" aria-label="Africa of Hope — home">
             <BrandLockup
               logoUrl={w.logos?.header || w.logoUrl}
@@ -481,7 +481,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
               type="button"
               onClick={openLogin}
               {...buttonMotionProps}
-              className="btn-sheen inline-flex h-10 items-center whitespace-nowrap rounded-xl bg-amber-400 px-3.5 text-[13px] font-semibold text-emerald-950 shadow-sm transition hover:bg-amber-300 hover:shadow-[0_8px_24px_-8px_rgba(251,191,36,0.7)] md:px-4"
+              className="btn-sheen inline-flex h-10 items-center whitespace-nowrap rounded-xl bg-amber-400 px-2.5 text-[13px] font-semibold text-emerald-950 shadow-sm transition hover:bg-amber-300 hover:shadow-[0_8px_24px_-8px_rgba(251,191,36,0.7)] sm:px-3.5 md:px-4"
               style={{ fontFamily: "system-ui, sans-serif" }}
             >
               <LogIn className="mr-1 h-4 w-4" /> MY PORTAL

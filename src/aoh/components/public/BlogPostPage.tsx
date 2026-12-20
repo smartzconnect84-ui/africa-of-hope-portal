@@ -26,7 +26,7 @@ function BodyParagraphs({ body }: { body: string }) {
   return (
     <div className="space-y-4 text-sm leading-7 text-slate-700 sm:text-base">
       {paragraphs.map((p, i) => (
-        <p key={i}>{p}</p>
+        <p key={i} className="whitespace-pre-line">{p}</p>
       ))}
     </div>
   );
@@ -169,7 +169,9 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">{crashProgram ? "Crashed course announcement" : "Programme announcement"}</p>
                 <p className="mt-0.5 text-sm font-semibold text-emerald-950">
-                  Admissions open for {program ? program.title : "this programme"}{crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.
+                  {program
+                    ? `Admissions open for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
+                    : "Register your interest and our team will guide you."}
                 </p>
                 {crashProgram && (
                   <a
@@ -186,7 +188,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
               onClick={() => onApply?.(program?.id)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
-              {crashProgram ? "Apply for this crashed course" : "Apply for this programme"} <ArrowRight className="h-4 w-4" />
+              {crashProgram ? "Apply for this crashed course" : program ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         )}
@@ -220,7 +222,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
               {more.map((p) => (
                 <a
                   key={p.id}
-                  href={`#blog/${p.slug}`}
+                  href={`/blog/${encodeURIComponent(p.slug)}`}
                   className="group rounded-xl border border-emerald-900/10 p-4 transition hover:border-emerald-700/30 hover:shadow-sm"
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
