@@ -340,7 +340,7 @@ function ChannelsTab() {
               <Label htmlFor="channel-label">Label</Label>
               <Input id="channel-label" value={form.label} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} placeholder="Main tuition account" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="channel-account-name">Account name</Label>
                 <Input id="channel-account-name" value={form.accountName} onChange={(e) => setForm((f) => ({ ...f, accountName: e.target.value }))} />

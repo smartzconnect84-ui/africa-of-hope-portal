@@ -108,7 +108,7 @@ export function ReferenceLetterRequest() {
             <label className={labelCls} htmlFor="ref-name">Full name (as on certificate)</label>
             <input id="ref-name" className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelCls} htmlFor="ref-prog">Programme</label>
               <input id="ref-prog" className={inputCls} value={f.programme} onChange={(e) => setF({ ...f, programme: e.target.value })} placeholder="e.g. Computer Studies" />

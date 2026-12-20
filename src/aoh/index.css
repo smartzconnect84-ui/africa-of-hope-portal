@@ -715,9 +715,9 @@ html[data-portal-icons="filled"] .portal-icon {
      (which would break the sticky header and fixed overlays). */
   html, body {
     min-height: 100%;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
   }
+  /* Do not set overflow-y on html/body: it turns body into a scroll container
+     and detaches the sticky header and bulletin banner from the page scroll. */
   body { overflow-x: clip; overscroll-behavior-x: none; }
 
   @media (pointer: coarse) {
@@ -908,6 +908,8 @@ html[data-portal-icons="filled"] .portal-icon {
 html:not(.dark) body { background-color: var(--aoh-canvas); color: #0a0f0d; }
 html:not(.dark) .aoh-public { background-color: var(--aoh-canvas-soft) !important; color: #0a0f0d; }
 html:not(.dark) body :is(h1, h2, h3, h4) { color: #07130d; }
+/* Headings inside dark portal cards (classroom header, dashboard card) stay light. */
+html:not(.dark) body .portal-on-dark :is(h1, h2, h3, h4) { color: inherit; }
 html:not(.dark) .aoh-public :is(h1, h2, h3, h4) { color: #06281c !important; }
 /* About page uses dark green/gold panels; headings there follow the panel text colour. */
 html:not(.dark) .aoh-public .aoh-about :is(h1, h2, h3, h4) { color: inherit !important; }
@@ -1075,6 +1077,12 @@ img, video, svg { max-width: 100%; }
 @media (max-width: 767px) {
   .portal-content { max-width: 100%; }
   .aoh-table-scroll table { min-width: 620px; }
+  /* Portal pages on phones: long words, e-mails and labels wrap instead of
+     widening the page; wide tables keep scrolling inside their own card. */
+  .portal-main :is(h1, h2, h3, td, th, dd, dt) { overflow-wrap: anywhere; }
+  .portal-main :is(pre, code) { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .portal-main :is(img, video, iframe) { max-width: 100%; }
+  .portal-main :is(.overflow-x-auto) { max-width: 100%; -webkit-overflow-scrolling: touch; }
 }
 
 /* Global 15% module text uplift: every portal + public module reads larger.

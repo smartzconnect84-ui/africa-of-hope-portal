@@ -433,7 +433,7 @@ export default function VirtualClassroom() {
     const instructor = userById.get(cls.instructor_id);
 
     return (
-      <article className={cn(panelClass, "flex flex-col gap-3 p-4 sm:p-5", isLive && "ring-2 ring-rose-300")}>
+      <article className={cn(panelClass, "flex min-w-0 flex-col gap-3 p-3 sm:p-5", isLive && "ring-2 ring-rose-300")}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -444,13 +444,13 @@ export default function VirtualClassroom() {
               {overdue && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">Not started</span>}
               {isLive && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">Inside AFRICA OF HOPE</span>}
             </div>
-            <h3 className="mt-2 text-base font-semibold text-slate-900 sm:text-lg">{cls.title}</h3>
+            <h3 className="mt-2 break-words text-base font-semibold text-slate-900 sm:text-lg">{cls.title}</h3>
             <p className="mt-0.5 text-sm text-slate-600">
               {program?.title ?? "Course"}{cohort ? ` · ${cohort.name}` : ""}{instructor ? ` · ${instructor.name}` : ""}
             </p>
-            {cls.description && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{cls.description}</p>}
+            {cls.description && <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-600">{cls.description}</p>}
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
             {isScheduled && manager && (
               <>
                 <Button size="sm" className="bg-emerald-800 text-white hover:bg-emerald-700" disabled={busy} onClick={() => void startClass(cls)}>
@@ -506,19 +506,19 @@ export default function VirtualClassroom() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       <SectionHeader
         title={isStudent ? "Virtual Classroom" : "Virtual Classroom"}
         subtitle={isStudent
           ? "Join live classes with your instructor and classmates without leaving your student portal."
           : "Schedule, start and manage live Zoho Meeting AV SDK classes for your courses and cohorts."}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void load(true)} disabled={loading}>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => void load(true)} disabled={loading}>
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /> Refresh
             </Button>
             {canSchedule && (
-              <Button className="bg-emerald-800 hover:bg-emerald-700" onClick={openCreate} disabled={managerCohorts.length === 0}>
+              <Button className="flex-1 bg-emerald-800 hover:bg-emerald-700 sm:flex-none" onClick={openCreate} disabled={managerCohorts.length === 0}>
                 <Plus className="h-4 w-4" /> Schedule class
               </Button>
             )}
@@ -527,7 +527,7 @@ export default function VirtualClassroom() {
       />
 
       {canSchedule && !loading && managerCohorts.length === 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 sm:p-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="min-w-0">
@@ -541,15 +541,15 @@ export default function VirtualClassroom() {
       )}
 
       {status && !status.configured && canSchedule && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 sm:p-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="min-w-0">
               <p className="font-semibold">Zoho Meeting needs server credentials before a class can go live</p>
-              <p className="mt-1">
+              <p className="mt-1 break-words">
                 You can schedule classes now. Before pressing “Start class”, save these Supabase Edge Function secrets:{" "}
-                <code className="rounded bg-white/70 px-1.5 py-0.5 text-xs">{status.missing.join(", ")}</code>. Also add{" "}
-                <code className="rounded bg-white/70 px-1.5 py-0.5 text-xs">ZOHO_ORG_ID</code> (optional) and register this site domain in Zoho Meeting → Settings → Integration → SDK.
+                <code className="rounded bg-white/70 px-1.5 py-0.5 text-xs break-all">{status.missing.join(", ")}</code>. Also add{" "}
+                <code className="rounded bg-white/70 px-1.5 py-0.5 text-xs break-all">ZOHO_ORG_ID</code> (optional) and register this site domain in Zoho Meeting → Settings → Integration → SDK.
               </p>
             </div>
           </div>
@@ -557,13 +557,13 @@ export default function VirtualClassroom() {
       )}
 
       {loadError && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 sm:p-4">
           <p className="font-semibold">The Virtual Classroom database is not ready.</p>
           <p className="mt-1">Ask an administrator to apply the latest database migration. Detail: {loadError}</p>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Virtual classroom sections">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Virtual classroom sections">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -572,7 +572,7 @@ export default function VirtualClassroom() {
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition",
+              "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition sm:px-3.5",
               tab === t.key ? "bg-emerald-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50",
             )}
           >
@@ -621,13 +621,13 @@ export default function VirtualClassroom() {
             const manager = cls ? canManageClass(cls) : false;
             const busy = busyId === rec.id || loadingRecording === rec.id;
             return (
-              <article key={rec.id} className={cn(panelClass, "flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5")}>
+              <article key={rec.id} className={cn(panelClass, "flex min-w-0 flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-5")}>
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
                     <Film className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-slate-900 sm:text-base">{cls?.title ?? (rec.topic || "Class recording")}</h3>
+                    <h3 className="break-words text-sm font-semibold text-slate-900 sm:text-base">{cls?.title ?? (rec.topic || "Class recording")}</h3>
                     <p className="mt-0.5 text-xs text-slate-600">
                       {formatRecordingDate(rec.recorded_at)} · {formatDuration(rec.duration_seconds)}
                       {rec.file_size ? ` · ${rec.file_size}` : ""}
@@ -644,12 +644,12 @@ export default function VirtualClassroom() {
                     </div>
                   </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void watchRecording(rec)}>
+                <div className="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto">
+                  <Button size="sm" variant="outline" className="flex-1 sm:flex-none" disabled={busy} onClick={() => void watchRecording(rec)}>
                     {loadingRecording === rec.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlayCircle className="h-3.5 w-3.5" />} Watch recording
                   </Button>
                   {manager && (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void toggleRecordingVisibility(rec)}>
+                    <Button size="sm" variant="outline" className="flex-1 sm:flex-none" disabled={busy} onClick={() => void toggleRecordingVisibility(rec)}>
                       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : rec.visible_to_students ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       {rec.visible_to_students ? "Hide from students" : "Share with students"}
                     </Button>
@@ -663,7 +663,7 @@ export default function VirtualClassroom() {
 
       {/* Schedule / edit class */}
       <Dialog open={formOpen} onOpenChange={(open) => { if (!open && !saving) { setFormOpen(false); setEditing(null); } }}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto p-4 sm:max-w-xl sm:p-6">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit live class" : "Schedule a live class"}</DialogTitle>
             <DialogDescription>
@@ -745,7 +745,7 @@ export default function VirtualClassroom() {
 
       {/* Recording playback inside the portal */}
       <Dialog open={!!playing} onOpenChange={(open) => { if (!open) setPlaying(null); }}>
-        <DialogContent className="max-h-[94vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="max-h-[94dvh] overflow-y-auto p-4 sm:max-w-4xl sm:p-6">
           <DialogHeader>
             <DialogTitle>{playing ? (classById.get(playing.recording.class_id)?.title ?? playing.recording.topic ?? "Class recording") : "Class recording"}</DialogTitle>
             <DialogDescription>Zoho Meeting recording · {playing ? formatDuration(playing.recording.duration_seconds) : ""}</DialogDescription>
@@ -756,7 +756,7 @@ export default function VirtualClassroom() {
                 <iframe
                   src={playing.url}
                   title="Class recording playback"
-                  className="h-[55vh] min-h-[320px] w-full border-0 bg-black"
+                  className="h-[50dvh] min-h-[200px] w-full border-0 bg-black sm:min-h-[320px]"
                   allow="autoplay; fullscreen; picture-in-picture; clipboard-write"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"

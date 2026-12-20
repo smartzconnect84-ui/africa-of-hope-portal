@@ -362,7 +362,7 @@ export default function QuizPlayer({
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm">
             <p className="text-sm font-semibold text-slate-900">Questions</p>
             <p className="mb-3 text-xs text-slate-500">Jump to any question. Your answers are saved as you go.</p>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
               {payload.questions.map((q, i) => {
                 const answered = isAnswered(answers[q.id]);
                 const current = i === index;

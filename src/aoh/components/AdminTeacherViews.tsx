@@ -338,11 +338,11 @@ export function StudentDirectory() {
                   </Badge>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <p className="flex items-center gap-2 text-slate-600"><Mail className="h-4 w-4 text-emerald-700" /> {selected.email}</p>
+              <div className="grid gap-2 text-sm sm:grid-cols-2">
+                <p className="flex min-w-0 break-all items-center gap-2 text-slate-600"><Mail className="h-4 w-4 shrink-0 text-emerald-700" /> {selected.email}</p>
                 <p className="flex items-center gap-2 text-slate-600"><Phone className="h-4 w-4 text-emerald-700" /> {selected.phone}</p>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-2 min-[420px]:grid-cols-3 sm:gap-3">
                 <div className="rounded-xl bg-slate-50 p-3 text-center">
                   <Percent className="mx-auto h-4 w-4 text-emerald-700" />
                   <p className="mt-1 text-lg font-semibold text-slate-900">{dossier.rate}%</p>
@@ -673,8 +673,8 @@ export function ProgramBuilder() {
             ))}
           </ol>
           {step === 0 && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2 space-y-1.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label>Program title</Label>
                 <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Data Analytics with Python" />
               </div>
@@ -697,11 +697,11 @@ export function ProgramBuilder() {
                 <Label>Certification</Label>
                 <Input value={form.certification} onChange={(e) => setForm({ ...form, certification: e.target.value })} />
               </div>
-              <div className="col-span-2 space-y-1.5">
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label>Description</Label>
                 <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} placeholder="What graduates will be able to do" />
               </div>
-              <div className="col-span-2 space-y-1.5">
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label>Entry requirements</Label>
                 <Input value={form.entryRequirements} onChange={(e) => setForm({ ...form, entryRequirements: e.target.value })} placeholder="Secondary certificate, aptitude interview" />
               </div>
@@ -709,7 +709,7 @@ export function ProgramBuilder() {
           )}
           {step === 1 && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>{isCrashCourse ? "Duration (days)" : "Duration (weeks)"}</Label>
                   {isCrashCourse ? (
@@ -956,8 +956,8 @@ export function CohortCoordinator() {
                 </div>
                 <Badge className="bg-emerald-800 text-amber-400">{c.studentIds.length} enrolled</Badge>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <p className="flex items-center gap-2 text-slate-600"><BadgeCheck className="h-4 w-4 text-emerald-700" /> {teacher?.name ?? "Unassigned"}</p>
+              <div className="mt-4 grid gap-2 text-sm min-[420px]:grid-cols-2 sm:gap-3">
+                <p className="flex min-w-0 items-center gap-2 text-slate-600"><BadgeCheck className="h-4 w-4 shrink-0 text-emerald-700" /> {teacher?.name ?? "Unassigned"}</p>
                 <p className="flex items-center gap-2 text-slate-600"><Boxes className="h-4 w-4 text-emerald-700" /> {c.room}</p>
                 <p className="flex items-center gap-2 text-slate-600"><CalendarDays className="h-4 w-4 text-emerald-700" /> {c.startDate}</p>
                 <p className="flex items-center gap-2 text-slate-600"><CalendarDays className="h-4 w-4 text-amber-500" /> {c.endDate}</p>
@@ -991,8 +991,8 @@ export function CohortCoordinator() {
             <DialogTitle>{editingId ? "Edit cohort" : "Create a cohort"}</DialogTitle>
             <DialogDescription>{editingId ? "Update program, Instructors, dates, room and roster." : "Assign a program, Instructors and student roster."}</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2 space-y-1.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
               <Label>Cohort name</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="2025 Q3 Data Analytics, Evening Batch" />
             </div>
@@ -1022,11 +1022,11 @@ export function CohortCoordinator() {
               <Label>End date</Label>
               <Input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
             </div>
-            <div className="col-span-2 space-y-1.5">
+            <div className="space-y-1.5 sm:col-span-2">
               <Label>Training room</Label>
               <Input value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} placeholder="Innovation Lab B" />
             </div>
-            <div className="col-span-2 space-y-2">
+            <div className="space-y-2 sm:col-span-2">
               <Label>Roster ({roster.length} selected)</Label>
               <div className="grid max-h-40 grid-cols-2 gap-2 overflow-auto rounded-xl border border-slate-100 p-2">
                 {state.users

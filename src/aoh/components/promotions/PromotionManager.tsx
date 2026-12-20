@@ -447,7 +447,7 @@ export default function PromotionManager() {
           <div className={cn(panelClass, "flex flex-wrap items-end gap-3 p-4")}>
             <div><Label>From</Label><Input type="date" className="mt-1" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></div>
             <div><Label>To</Label><Input type="date" className="mt-1" value={toDate} onChange={(e) => setToDate(e.target.value)} /></div>
-            <div className="min-w-[14rem]"><Label>Campaign report</Label>
+            <div className="w-full min-w-0 sm:min-w-[14rem] sm:flex-1"><Label>Campaign report</Label>
               <Select value={reportId} onValueChange={setReportId}>
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -500,8 +500,8 @@ export default function PromotionManager() {
 
       {tab === "categories" && (
         <div className="space-y-4">
-          <div className={cn(panelClass, "flex flex-wrap items-end gap-2 p-4")}>
-            <div className="min-w-[16rem] flex-1"><Label>New category name</Label><Input className="mt-1" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="e.g. Graduation 2027" /></div>
+          <div className={cn(panelClass, "flex flex-wrap items-end gap-2 p-3 sm:p-4")}>
+            <div className="w-full min-w-0 flex-1 sm:min-w-[16rem]"><Label>New category name</Label><Input className="mt-1" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="e.g. Graduation 2027" /></div>
             <Button onClick={() => void addCategory()} className="bg-emerald-700"><Plus className="mr-1 h-4 w-4" /> Add category</Button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

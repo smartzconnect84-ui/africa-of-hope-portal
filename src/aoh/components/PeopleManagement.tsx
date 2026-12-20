@@ -108,7 +108,7 @@ export default function PeopleManagement({ initialTab = "staff" }: { initialTab?
         ]}
       />
 
-      <div className="flex gap-1.5 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm">
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm">
         {([
           ["staff", "Staff"],
           ["students", "Students"],
@@ -120,7 +120,7 @@ export default function PeopleManagement({ initialTab = "staff" }: { initialTab?
             onClick={() => setTab(key)}
             data-component-id={`people-tab-${key}`}
             className={cn(
-              "flex-1 rounded-xl px-4 py-2 text-sm font-medium transition",
+              "min-w-0 rounded-xl px-1.5 py-2 text-xs font-medium transition sm:px-4 sm:text-sm",
               tab === key ? "bg-emerald-800 text-white" : "text-slate-600 hover:bg-slate-100",
             )}
           >

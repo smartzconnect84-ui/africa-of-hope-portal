@@ -2,16 +2,16 @@ import { useMemo } from "react";
 import { ArrowRight, Megaphone } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { isAnnouncementLiveFor } from "@/aoh/lib/announcements";
-import { cn } from "@/aoh/lib/utils";
 import Marquee from "@/aoh/components/animata/container/marquee";
 
 /**
- * Bulletin banner at the top of every portal page. It stays pinned under the
- * header while the page scrolls. The newest live bulletins scroll across the
- * strip, pause on hover, and stay still for users who prefer reduced motion.
- * "View all" opens the Bulletin Board.
+ * Bulletin banner for the portal. Navigation renders it inside the sticky
+ * header, directly under the top bar, so it stays visible on every portal
+ * page from top to bottom of the scroll. The newest live bulletins scroll
+ * across the strip, pause on hover, and stay still for users who prefer
+ * reduced motion. "View all" opens the Bulletin Board.
  */
-export default function PortalBulletinBanner({ onOpen, inMessages = false }: { onOpen: () => void; inMessages?: boolean }) {
+export default function PortalBulletinBanner({ onOpen }: { onOpen: () => void }) {
   const { state, currentUser } = useApp();
   const role = currentUser?.role;
 
@@ -35,12 +35,7 @@ export default function PortalBulletinBanner({ onOpen, inMessages = false }: { o
   return (
     <section
       aria-label="Bulletin banner"
-      className={cn(
-        "sticky z-20 flex items-center gap-2 border-0 border-b border-amber-300 bg-amber-50 px-3 py-2 text-emerald-950 shadow-md sm:px-4 print:hidden",
-        inMessages
-          ? "top-0 mb-0"
-          : "top-[calc(4rem+env(safe-area-inset-top))] -mx-4 -mt-4 mb-4 sm:-mx-5 sm:-mt-5 lg:-mx-6 lg:-mt-6 xl:-mx-8 xl:-mt-8",
-      )}
+      className="flex w-full min-w-0 items-center gap-2 border-0 border-b border-amber-300 bg-amber-50 px-3 py-2 text-emerald-950 shadow-md sm:px-4 print:hidden"
     >
       <Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="sr-only" aria-live="polite">{items.map((i) => i.title).join(". ")}</span>
@@ -54,10 +49,11 @@ export default function PortalBulletinBanner({ onOpen, inMessages = false }: { o
           {items.map((item) => (
             <span key={item.id} className="whitespace-nowrap" aria-hidden="true">
               <span
-                className={cn(
-                  "mr-1.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase",
-                  item.urgent ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800",
-                )}
+                className={
+                  item.urgent
+                    ? "mr-1.5 inline-block rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700"
+                    : "mr-1.5 inline-block rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800"
+                }
               >
                 {item.category}
               </span>

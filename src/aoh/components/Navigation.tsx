@@ -125,13 +125,13 @@ export function StatCard({
   tone?: keyof typeof toneMap;
 }) {
   return (
-    <div className={cn(panelClass, "p-4")}>
+    <div className={cn(panelClass, "min-w-0 p-3 sm:p-4")}>
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
             {label}
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{value}</p>
+          <p className="mt-2 break-words text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{value}</p>
         </div>
         <span
           className={cn(
@@ -253,11 +253,14 @@ export default function Navigation({
   view,
   onNavigate,
   onExitToPublic,
+  banner,
   children,
 }: {
   view: string;
   onNavigate: (v: string) => void;
   onExitToPublic?: () => void;
+  /** Sticky strip rendered inside the header, directly under the top bar. */
+  banner?: ReactNode;
   children: ReactNode;
 }) {
   const { state, currentUser, logout, resetDemoData } = useApp();
@@ -589,7 +592,7 @@ export default function Navigation({
   return (
     <div className="min-h-[100dvh] bg-[#f6f8f7] text-slate-900">
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-800 bg-black/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md print:hidden">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-2 px-3 sm:gap-[1.15rem] sm:px-5">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-1.5 px-2 sm:gap-[1.15rem] sm:px-5">
           <button
             ref={menuButtonRef}
             type="button"
@@ -618,10 +621,10 @@ export default function Navigation({
 
           {renderSearch("ml-auto hidden md:block", "right-0 w-[22rem]", "h-10 w-56 lg:w-80")}
 
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-3 md:ml-2">
+          <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-3 md:ml-2">
             <PortalInbox />
             <div className="text-white"><KnockNotificationBell /></div>
-            <LanguageSwitcher tone="dark" className="flex" />
+            <LanguageSwitcher tone="dark" className="hidden sm:flex" />
             {onExitToPublic && (
               <button
                 type="button"
@@ -665,6 +668,7 @@ export default function Navigation({
             </button>
           </div>
         </div>
+        {banner}
       </header>
 
       <div className="mx-auto flex max-w-[1600px]">
@@ -681,10 +685,10 @@ export default function Navigation({
         </aside>
         <main
           className={cn(
-            "min-w-0 max-w-full flex-1",
+            "portal-main min-w-0 max-w-full flex-1",
             view === "messages"
               ? "flex min-h-0 flex-col overflow-hidden p-0"
-              : "overflow-x-clip p-4 sm:p-5 lg:p-6 xl:p-8",
+              : "overflow-x-clip p-3 sm:p-5 lg:p-6 xl:p-8",
           )}
           style={view === "messages" ? { height: `calc(100dvh - ${topOffset}px)` } : undefined}
         >

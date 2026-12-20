@@ -286,8 +286,8 @@ export default function CohortTimetable() {
         }
       />
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 text-center shadow-sm">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
+        <div className="rounded-2xl border border-emerald-900/10 bg-white p-3 text-center shadow-sm sm:p-4">
           <p className="text-2xl font-bold text-emerald-950">{totalPeriods}</p>
           <p className="text-xs font-medium text-slate-500">Periods / week</p>
         </div>

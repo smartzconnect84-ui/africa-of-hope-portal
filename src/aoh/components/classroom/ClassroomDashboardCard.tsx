@@ -58,7 +58,7 @@ export default function ClassroomDashboardCard({ mode }: { mode: "student" | "in
 
   return (
     <section className={cn(panelClass, "overflow-hidden")}>
-      <div className="flex flex-col gap-4 bg-gradient-to-r from-[#042417] via-[#06351f] to-[#0b4a2c] p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="portal-on-dark flex flex-col gap-3 bg-gradient-to-r from-[#042417] via-[#06351f] to-[#0b4a2c] p-3 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-[#D4AF37]/50">
             {live ? <Radio className="h-5 w-5 animate-pulse text-rose-300" /> : <Video className="h-5 w-5 text-[#D4AF37]" />}
@@ -67,7 +67,7 @@ export default function ClassroomDashboardCard({ mode }: { mode: "student" | "in
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">AFRICA OF HOPE Virtual Classroom</p>
             {live ? (
               <>
-                <h3 className="mt-1 truncate text-base font-semibold sm:text-lg">
+                <h3 className="mt-1 break-words text-base font-semibold sm:text-lg">
                   <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-100">Live</span>
                   {live.title}
                 </h3>
@@ -75,7 +75,7 @@ export default function ClassroomDashboardCard({ mode }: { mode: "student" | "in
               </>
             ) : next ? (
               <>
-                <h3 className="mt-1 truncate text-base font-semibold sm:text-lg">Next live class: {next.title}</h3>
+                <h3 className="mt-1 break-words text-base font-semibold sm:text-lg">Next live class: {next.title}</h3>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-emerald-100/80">
                   <CalendarClock className="h-3.5 w-3.5 text-[#D4AF37]" />
                   {formatWhen(next.scheduled_start, next.timezone)} · {next.duration_minutes} min
@@ -93,13 +93,13 @@ export default function ClassroomDashboardCard({ mode }: { mode: "student" | "in
             )}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto">
           {live ? (
-            <Button size="sm" className="bg-[#D4AF37] text-emerald-950 hover:bg-[#c29f2e]" onClick={() => open(live)}>
+            <Button size="sm" className="w-full justify-center bg-[#D4AF37] text-emerald-950 hover:bg-[#c29f2e] sm:w-auto" onClick={() => open(live)}>
               <Video className="h-4 w-4" /> {mode === "instructor" ? "Enter classroom" : "Join class now"}
             </Button>
           ) : (
-            <Button size="sm" variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => open()}>
+            <Button size="sm" variant="outline" className="w-full justify-center border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white sm:w-auto" onClick={() => open()}>
               {mode === "instructor" ? "Open Virtual Classroom" : "View class schedule"}
             </Button>
           )}

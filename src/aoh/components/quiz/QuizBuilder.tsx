@@ -417,7 +417,7 @@ function QuizEditor({ quiz, onClose, onSaved }: { quiz: Quiz | null; onClose: ()
               <Label className="text-xs text-slate-500">Description</Label>
               <Textarea rows={2} value={settings.description} onChange={(e) => setSettings((s) => ({ ...s, description: e.target.value }))} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label className="text-xs text-slate-500">Programme</Label>
                 <Select
@@ -479,7 +479,7 @@ function QuizEditor({ quiz, onClose, onSaved }: { quiz: Quiz | null; onClose: ()
               </label>
               <p className="mt-1 text-xs text-slate-600">One attempt, a continuous countdown and automatic submission at expiry. Answers are hidden by default. Existing attempts are retained when changing modes.</p>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label className="text-xs text-slate-500">Time limit (minutes)</Label>
                 <Input
@@ -498,7 +498,7 @@ function QuizEditor({ quiz, onClose, onSaved }: { quiz: Quiz | null; onClose: ()
               <Label className="text-xs text-slate-500">Pass mark (%)</Label>
               <Input type="number" min={0} max={100} value={settings.passMark} onChange={(e) => setSettings((s) => ({ ...s, passMark: Number(e.target.value) || 0 }))} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label className="text-xs text-slate-500">Opens</Label>
                 <Input type="datetime-local" value={toLocalInput(settings.opensAt)} onChange={(e) => setSettings((s) => ({ ...s, opensAt: fromLocalInput(e.target.value) }))} />
