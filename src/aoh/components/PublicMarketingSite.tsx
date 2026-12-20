@@ -312,8 +312,8 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
 
   // Keep titles, descriptions, social cards, canonical URLs and page schema in sync with the public view.
   useEffect(() => {
-    applyPublicSeo({ view, displayName });
-  }, [view, displayName]);
+    applyPublicSeo({ view, displayName, programs: publicPrograms });
+  }, [view, displayName, publicPrograms]);
 
   // Animated header shadow once the page scrolls past the hero area.
   useEffect(() => {

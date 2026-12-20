@@ -52,20 +52,14 @@ export function courseEntryForSlug(slug: string): CourseEntry | null {
   return COURSE_CATALOGUE.find((c) => c.slug === key) ?? null;
 }
 
-/** Slug for a catalogue programme title, falling back to a stable id-based slug. */
+/** Slug for a live programme title, using its id only when the title has no usable words. */
 export function programSlug(title: string, id: string): string {
-  const key = (title || "").toLowerCase();
-  if (/computer|ict|digital|software/.test(key)) return "computer-studies";
-  if (/tailor|fashion|sew/.test(key)) return "tailoring-fashion";
-  if (/cater|hospital|cook|culinary|food/.test(key)) return "catering-hospitality";
-  if (/electric/.test(key)) return "electrical-installation";
-  if (/plumb/.test(key)) return "plumbing";
-  if (/business|entrepreneur|account|management/.test(key)) return "business-entrepreneurship";
   const slug = (title || id || "course")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+    .slice(0, 60)
+    .replace(/-+$/g, "");
   return slug || "course";
 }
 

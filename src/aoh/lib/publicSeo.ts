@@ -1,8 +1,10 @@
 import { CANONICAL_ORIGIN, OG_IMAGE, OG_IMAGE_ALT, SAME_AS_PROFILES, SITE_DESCRIPTION, SITE_NAME, SEO_FAQS } from "./seo";
-import { COURSE_CATALOGUE } from "./programSlugs";
+import { COURSE_CATALOGUE, programSlug } from "./programSlugs";
 import { viewToPath, type PublicView } from "./publicRoutes";
+import type { Program } from "@/aoh/types";
+import { DELIVERY_META, durationLabel, isCrashedCourse, programModes } from "./programDelivery";
 
-type SeoInput = { view: PublicView; displayName?: string };
+type SeoInput = { view: PublicView; displayName?: string; programs?: Program[] };
 
 export type BlogPostSeo = {
   title: string;
@@ -33,8 +35,19 @@ const PAGE_COPY: Record<PublicView["type"], { title: string; description: string
   programmeDetail: { title: `Certificate Courses in Liberia | ${SITE_NAME}`, description: "Course duration, study modes, registration fees and how to apply for a certificate course at AFRICA OF HOPE School of Professional Studies in Liberia." },
 };
 
-export function programmeDetailCopy(slug: string): { title: string; description: string; summary: string } {
-  const course = COURSE_CATALOGUE.find((c) => c.slug === slug);
+export function programmeDetailCopy(slug: string, programs?: Program[]): { title: string; description: string; summary: string } {
+  const key = (slug || "").trim().toLowerCase();
+  const live = programs?.find((p) => programSlug(p.title, p.id) === key);
+  if (live) {
+    const modeLabels = programModes(live).map((m) => DELIVERY_META[m].label).join(", ");
+    const description = `${live.title}${isCrashedCourse(live) ? " Crashed Course" : " certificate"} at AFRICA OF HOPE School of Professional Studies: ${(live.description || "").trim()} Duration: ${durationLabel(live)}. Modes: ${modeLabels || "Fully online"}. Apply online.`;
+    return {
+      title: `${live.title}${isCrashedCourse(live) ? " — Crashed Course" : ""} | ${SITE_NAME}`,
+      description,
+      summary: description,
+    };
+  }
+  const course = COURSE_CATALOGUE.find((c) => c.slug === key);
   if (!course) return { title: PAGE_COPY.programmeDetail.title, description: PAGE_COPY.programmeDetail.description, summary: PAGE_COPY.programmeDetail.description };
   const title = `${course.title} Certificate in Liberia | ${SITE_NAME}`;
   const description = `${course.title} certificate at AFRICA OF HOPE School of Professional Studies: ${course.blurb} Modes: ${course.modes.join(", ")}. Registration US$5 (two-week), US$10 (one-month), US$30 (three-month), US$45 (six-month). Apply online for 2026/2027.`;
@@ -65,8 +78,8 @@ function setCanonical(href: string) {
   link.href = href;
 }
 
-export function applyPublicSeo({ view, displayName }: SeoInput) {
-  const detailCopy = view.type === "programmeDetail" ? programmeDetailCopy(view.slug) : null;
+export function applyPublicSeo({ view, displayName, programs }: SeoInput) {
+  const detailCopy = view.type === "programmeDetail" ? programmeDetailCopy(view.slug, programs) : null;
   const copy = detailCopy ?? PAGE_COPY[view.type];
   const title = displayName && view.type === "home" ? `${displayName} | Certificates that open doors` : copy.title;
   const path = viewToPath(view).split("?")[0] || "/";
@@ -129,10 +142,21 @@ export function applyPublicSeo({ view, displayName }: SeoInput) {
     } : {}),
     ...(view.type === "programmeDetail" ? (() => {
       const course = COURSE_CATALOGUE.find((c) => c.slug === view.slug);
+      const live = programs?.find((p) => programSlug(p.title, p.id) === view.slug.trim().toLowerCase());
+      const liveModes = live ? programModes(live).map((m) => DELIVERY_META[m].label) : null;
       return {
         provider: { "@type": "EducationalOrganization", name: SITE_NAME, url: CANONICAL_ORIGIN },
-        hasCourseInstance: { "@type": "CourseInstance", courseMode: course?.modes ?? ["Fully online", "Partially online", "Fully on-site"], courseWorkload: course?.schedule ?? "1 hour a day, 3 days a week (online)" },
-        offers: { "@type": "Offer", priceCurrency: "USD", price: "5", category: "Registration package" },
+        hasCourseInstance: {
+          "@type": "CourseInstance",
+          courseMode: liveModes?.length ? liveModes : course?.modes ?? ["Fully online", "Partially online", "Fully on-site"],
+          courseWorkload: live ? (live.studyPlan || durationLabel(live)) : course?.schedule ?? "1 hour a day, 3 days a week (online)",
+        },
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "USD",
+          price: String(live?.tuition ?? 5),
+          category: live && isCrashedCourse(live) ? "Crashed Course registration" : "Registration package",
+        },
       };
     })() : {}),
     ...(view.type === "home" ? { mainEntity: SEO_FAQS.map((faq) => ({ "@type": "Question", name: faq.q, acceptedAnswer: { "@type": "Answer", text: faq.a } })) } : {}),

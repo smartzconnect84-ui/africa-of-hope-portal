@@ -107,7 +107,7 @@ export default function ProgrammesPage({
             transition={{ duration: 0.5, delay: 0.16 }}
             className="mt-4 max-w-2xl text-sm leading-6 text-white/85 sm:text-base"
           >
-            {programs.length} courses in two-week, one-month, three-month and six-month tracks. Fully online is 1 hour a day, 3 days a week;
+            {programs.length} courses in 3–7 day Crashed Courses and two-week, one-month, three-month and six-month tracks. Fully online is 1 hour a day, 3 days a week;
             fully on-site is 2 hours daily, 2 days a week. Tuition-free: you only pay the registration package.
           </motion.p>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
