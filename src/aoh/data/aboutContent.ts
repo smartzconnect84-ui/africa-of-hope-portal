@@ -31,7 +31,7 @@ import {
  * AFRICA OF HOPE, INC. — institutional profile.
  *
  * The About page renders this official copy. Edit wording here only, so the
- * About page, CMS defaults and future brochure output stay identical.
+ * About page and CMS defaults stay identical.
  */
 
 export interface AboutValue {

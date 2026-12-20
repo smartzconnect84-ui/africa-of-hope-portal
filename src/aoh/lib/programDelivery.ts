@@ -119,7 +119,7 @@ export function costSummary(
   };
 }
 
-/** One-line study plan used on application forms, brochures and admin records. */
+/** One-line study plan used on application forms and admin records. */
 export function studyPlanLine(
   program: (Pick<Program, "title" | "durationWeeks"> & Partial<Pick<Program, "durationDays" | "category">>) | null,
   mode: DeliveryMode | null,

@@ -79,7 +79,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
     consent: "I agree to receive email updates. I can unsubscribe at any time.",
     button: "Subscribe",
   },
-  logos: { header: '/logo/aoh-logo.png', footer: '/logo/aoh-logo.png', portal: '/logo/aoh-logo.png', auth: '/logo/aoh-logo.png', certificate: '/logo/aoh-logo.png', brochure: '/logo/aoh-logo.png' },
+  logos: { header: '/logo/aoh-logo.png', footer: '/logo/aoh-logo.png', portal: '/logo/aoh-logo.png', auth: '/logo/aoh-logo.png', certificate: '/logo/aoh-logo.png' },
   logoUrl: "/logo/aoh-logo.png",
   faviconUrl: "/favicon.png",
   pageImages: {},

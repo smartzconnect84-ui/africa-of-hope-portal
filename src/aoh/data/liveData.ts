@@ -232,7 +232,6 @@ export function mergeWebsiteSettings(
       portal: savedLogos?.portal || logo,
       auth: savedLogos?.auth || logo,
       certificate: savedLogos?.certificate || logo,
-      brochure: savedLogos?.brochure || logo,
     };
   }
   // Seed the owner-approved founder once, preserving other published profiles.
