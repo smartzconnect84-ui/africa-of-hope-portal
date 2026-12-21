@@ -74,23 +74,6 @@ export function downloadCertificatesCsv(certs: Certificate[], lookup: Certificat
   return certs.length;
 }
 
-/** Downloads a JSON archive of certificate records, including revocation details. */
-export function downloadCertificatesJson(certs: Certificate[], lookup: CertificateLookup, filename?: string): number {
-  if (!certs.length) return 0;
-  const payload = {
-    institution: lookup.academyName,
-    academicYear: lookup.academicYear,
-    exportedAt: new Date().toISOString(),
-    count: certs.length,
-    certificates: certificateExportRows(certs, lookup),
-  };
-  downloadBlob(
-    new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }),
-    filename ?? `aoh-certificates-${stamp()}.json`,
-  );
-  return certs.length;
-}
-
 /**
  * Certificate PDFs are produced from the branded certificate template
  * (see src/lib/certificatePdf.ts) so print output always matches the preview.

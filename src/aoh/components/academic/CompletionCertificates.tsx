@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Award, Download, Loader2, Printer, BadgeCheck, Lock, FileJson, FileSpreadsheet } from "lucide-react";
+import { Award, Download, Loader2, Printer, BadgeCheck, Lock } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
-import {
-  downloadCertificatesCsv, downloadCertificatesJson,
-} from "@/aoh/lib/certificateDownloads";
 import { downloadCertificatePdf, viewFor } from "@/aoh/lib/certificatePdf";
 import CertificateDocument, { printCertificateElement } from "@/aoh/components/certificate/CertificateDocument";
 import { Button } from "@/aoh/components/ui/button";
@@ -105,29 +102,12 @@ export default function CompletionCertificates() {
     }
   };
 
-  const exportIssued = (format: "csv" | "json") => {
-    const mine = state.certificates.filter((c) => c.studentId === currentUser?.id);
-    if (!mine.length) { toast.info("No certificates to export yet."); return; }
-    const count = format === "csv"
-      ? downloadCertificatesCsv(mine, lookup)
-      : downloadCertificatesJson(mine, lookup);
-    toast.success(`${count} certificate${count === 1 ? "" : "s"} exported as ${format.toUpperCase()}.`);
-  };
-
   if (loading) return <div className={cn(panelClass, "grid place-items-center p-10")}><Loader2 className="h-6 w-6 animate-spin text-emerald-700" /></div>;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionHeader title="My Completion Certificates" subtitle="Finish 100% of a programme to unlock your officially verifiable certificate" />
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => exportIssued("csv")}>
-            <FileSpreadsheet className="mr-1.5 h-4 w-4" /> Export CSV
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => exportIssued("json")}>
-            <FileJson className="mr-1.5 h-4 w-4" /> Export JSON
-          </Button>
-        </div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={Award} label="Programmes" value={rows.length} />

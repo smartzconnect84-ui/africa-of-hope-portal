@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Award, Printer, Plus, Check, X, Search, CalendarDays, Download, FileDown, FileJson,
+  Award, Printer, Plus, Check, X, Search, CalendarDays, Download, FileDown,
   FileSpreadsheet, Loader2, ShieldX, AlertTriangle, MoreHorizontal, Trash2,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -24,8 +24,7 @@ import {
 import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "./Navigation";
 import { cn } from "@/aoh/lib/utils";
 import {
-  downloadCertificateRegisterPdf, downloadCertificatesCsv,
-  downloadCertificatesJson, type CertificateLookup,
+  downloadCertificateRegisterPdf, downloadCertificatesCsv, type CertificateLookup,
 } from "@/aoh/lib/certificateDownloads";
 import { downloadCertificatePdf, downloadCertificatesPdfBatch, viewFor } from "@/aoh/lib/certificatePdf";
 import { formatCertificateDate } from "@/aoh/lib/certificateBrand";
@@ -195,7 +194,7 @@ export function CertificateStudio() {
     });
   }, [certs, query, state.users, state.programs]);
 
-  const downloadRows = (rows: Certificate[], format: "csv" | "json" | "pdf") => {
+  const downloadRows = (rows: Certificate[], format: "csv" | "pdf") => {
     if (!rows.length) {
       toast.info("There are no certificate records to export yet.");
       return;
@@ -203,24 +202,16 @@ export function CertificateStudio() {
     try {
       const count = format === "csv"
         ? downloadCertificatesCsv(rows, lookup)
-        : format === "json"
-          ? downloadCertificatesJson(rows, lookup)
-          : downloadCertificateRegisterPdf(rows, lookup);
+        : downloadCertificateRegisterPdf(rows, lookup);
       toast.success(`${count} certificate record${count === 1 ? "" : "s"} exported as ${format.toUpperCase()}.`);
     } catch {
       toast.error(`The ${format.toUpperCase()} export failed. Try again or use another format.`);
     }
   };
 
-  const downloadSingle = (cert: Certificate, format: "csv" | "json") => {
-    const lookupSingle = lookup;
-    if (format === "csv") {
-      downloadCertificatesCsv([cert], lookupSingle, `certificate-${cert.serial}.csv`);
-      toast.success(`CSV record for ${cert.serial} downloaded.`);
-    } else {
-      downloadCertificatesJson([cert], lookupSingle, `certificate-${cert.serial}.json`);
-      toast.success(`JSON record for ${cert.serial} downloaded.`);
-    }
+  const downloadSingle = (cert: Certificate) => {
+    downloadCertificatesCsv([cert], lookup, `certificate-${cert.serial}.csv`);
+    toast.success(`CSV record for ${cert.serial} downloaded.`);
   };
 
   const previewCert = certs.find((c) => c.id === preview) ?? null;
@@ -237,9 +228,6 @@ export function CertificateStudio() {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => downloadRows(canManage ? certs : myCerts, "csv")}>
             <FileSpreadsheet className="mr-1.5 h-4 w-4" /> CSV
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => downloadRows(canManage ? certs : myCerts, "json")}>
-            <FileJson className="mr-1.5 h-4 w-4" /> JSON
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => downloadRows(canManage ? certs : myCerts, "pdf")}>
             <FileDown className="mr-1.5 h-4 w-4" /> {canManage ? "Register PDF" : "PDF list"}
@@ -385,11 +373,8 @@ export function CertificateStudio() {
                             <DropdownMenuItem onClick={() => downloadPdf(c)}>
                               <Download className="mr-2 h-4 w-4" /> PDF certificate
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadSingle(c, "csv")}>
+                            <DropdownMenuItem onClick={() => downloadSingle(c)}>
                               <FileSpreadsheet className="mr-2 h-4 w-4" /> CSV record
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadSingle(c, "json")}>
-                              <FileJson className="mr-2 h-4 w-4" /> JSON record
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -432,7 +417,7 @@ export function CertificateStudio() {
       )}
 
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-5xl">
           <DialogHeader>
             <DialogTitle>Certificate preview</DialogTitle>
             <DialogDescription>
@@ -444,7 +429,7 @@ export function CertificateStudio() {
           {previewCert && (
             <div
               id={`certificate-${previewCert.serial}`}
-              className="max-h-[60vh] overflow-auto rounded-xl border border-amber-200/70 bg-white p-2"
+              className="max-h-[76vh] overflow-auto rounded-xl border border-amber-200/70 bg-white p-2"
             >
               <CertificateDocument view={viewOf(previewCert)} />
             </div>
@@ -453,12 +438,6 @@ export function CertificateStudio() {
             <Button variant="outline" onClick={() => setPreview(null)}>Close</Button>
             {previewCert && (
               <>
-                <Button variant="outline" onClick={() => downloadSingle(previewCert, "json")}>
-                  <FileJson className="mr-1 h-4 w-4" /> JSON
-                </Button>
-                <Button variant="outline" onClick={() => downloadSingle(previewCert, "csv")}>
-                  <FileSpreadsheet className="mr-1 h-4 w-4" /> CSV
-                </Button>
                 <Button variant="outline" onClick={() => downloadPdf(previewCert)}>
                   <Download className="mr-1 h-4 w-4" /> PDF
                 </Button>

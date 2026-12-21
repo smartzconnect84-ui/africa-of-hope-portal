@@ -40,7 +40,7 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   presentationLine: "This certificate is proudly presented to",
   completionLine: "in recognition of successfully completing the required training and assessment for",
   awardingLine: "offered by AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES.",
-  websiteUrl: "https://africaofhope.monstarx.app",
+  websiteUrl: "https://www.africaofhopelr.org",
   contactEmail: "",
   contactPhone: "",
   contactAddress: "",
@@ -111,11 +111,20 @@ export function certificateBrandingFrom(settings: WebsiteSettings | undefined | 
  * production domain when set, otherwise this site's own /verify page.
  */
 export function certificateVerificationBase(branding: CertificateBranding): string {
-  const configured = branding.verificationBaseUrl.trim();
-  if (configured) return configured.replace(/\/+$/, "");
+  const configured = branding.verificationBaseUrl.trim().replace(/\/+$/, "");
+  const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
+  const currentHost = typeof window !== "undefined" ? (window.location?.hostname || "").toLowerCase() : "";
+  if (configured) {
+    try {
+      const host = new URL(configured).hostname.toLowerCase();
+      const isOurSite = host === "africaofhopelr.org" || host === "www.africaofhopelr.org" || (currentHost && host === currentHost);
+      if (isOurSite) return configured;
+    } catch {
+      // Ignore a malformed saved address and use this site's own page below.
+    }
+  }
   // This site is hash-routed, so the built-in fallback must be a hash route —
   // /verify would need a server rewrite on a static host and would land on Home.
-  const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
   return `${origin}/#/verify`;
 }
 

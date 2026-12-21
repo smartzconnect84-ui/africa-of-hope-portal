@@ -337,7 +337,7 @@ export default function AdminWebsiteSettings() {
               <Field
                 label="Public verification address"
                 value={cert.verificationBaseUrl}
-                placeholder="https://africaofhope.monstarx.app/verify"
+                placeholder="https://www.africaofhopelr.org/verify"
                 onChange={(v) => patchCert({ verificationBaseUrl: v })}
               />
               <p className="mt-1 text-xs text-slate-500">

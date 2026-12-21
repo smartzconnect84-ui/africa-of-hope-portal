@@ -85,12 +85,6 @@ export default function CertificateTemplate({
               {branding.motto ? <p className="aoh-cert-motto">{branding.motto}</p> : null}
             </div>
           </div>
-          {branding.descriptor ? (
-            <div className="aoh-cert-descriptor">
-              <span className="aoh-cert-rule" aria-hidden="true" />
-              <p>{branding.descriptor}</p>
-            </div>
-          ) : null}
         </header>
 
         <h1 className="aoh-cert-title">{view.certificateType.toUpperCase()}</h1>
@@ -105,14 +99,14 @@ export default function CertificateTemplate({
 
         <p className="aoh-cert-line">{branding.completionLine}</p>
         <p className="aoh-cert-course" style={{ fontSize: `${titleSize}cqw` }}>{view.courseTitle}</p>
-        <p className="aoh-cert-programme-type">{view.programmeType}</p>
-        <p className="aoh-cert-line aoh-cert-line-last">{branding.awardingLine}</p>
 
         <ul className="aoh-cert-meta">
-          <li>
-            <span className="lbl">Date of completion</span>
-            <span className="val">{view.completionDate || "—"}</span>
-          </li>
+          {view.completionDate ? (
+            <li>
+              <span className="lbl">Date of completion</span>
+              <span className="val">{view.completionDate}</span>
+            </li>
+          ) : null}
           <li>
             <span className="lbl">Certificate ID</span>
             <span className="val mono">{view.serial}</span>
@@ -121,18 +115,6 @@ export default function CertificateTemplate({
             <span className="lbl">Date of issue</span>
             <span className="val">{view.issueDate || "—"}</span>
           </li>
-          {view.duration ? (
-            <li>
-              <span className="lbl">Course duration</span>
-              <span className="val">{view.duration}</span>
-            </li>
-          ) : null}
-          {view.award ? (
-            <li>
-              <span className="lbl">Award classification</span>
-              <span className="val">{view.award}</span>
-            </li>
-          ) : null}
         </ul>
 
         <div className="aoh-cert-signatures">
@@ -167,7 +149,6 @@ export default function CertificateTemplate({
             <div>
               <p className="aoh-cert-verify-label">Verify this certificate at:</p>
               <p className="aoh-cert-verify-url">{verifyLabel}</p>
-              <p className="aoh-cert-verify-id">Certificate ID: {view.serial}</p>
             </div>
           </div>
           <p className="aoh-cert-tagline">{branding.tagline}</p>

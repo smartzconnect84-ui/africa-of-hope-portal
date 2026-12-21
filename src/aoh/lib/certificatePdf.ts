@@ -92,14 +92,6 @@ function header(doc: jsPDF, view: CertificateView, logo: string | null) {
     setFont(doc, "helvetica", "normal", 6.4, GREEN_DEEP);
     doc.text(b.motto.toUpperCase(), textX, 34.4, { charSpace: 0.7 });
   }
-  if (b.descriptor) {
-    setFont(doc, "helvetica", "normal", 6.6, MUTED);
-    const lines = doc.splitTextToSize(b.descriptor.toUpperCase(), 44) as string[];
-    lines.slice(0, 3).forEach((line, i) => doc.text(line, 288, 18.6 + i * 4.4, { align: "right", charSpace: 0.4 }));
-    doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
-    doc.setLineWidth(0.4);
-    doc.line(240, 14.5, 240, 27.5);
-  }
 }
 
 function titleBlock(doc: jsPDF, view: CertificateView) {
@@ -136,22 +128,14 @@ function titleBlock(doc: jsPDF, view: CertificateView) {
   const courseLines = fitLines(doc, view.courseTitle, 226, 2);
   courseLines.forEach((line, i) => doc.text(line, centre, courseY + i * 8, { align: "center" }));
 
-  const typeY = courseY + (courseLines.length - 1) * 8 + 6;
-  setFont(doc, "helvetica", "bold", 7.6, MUTED);
-  doc.text(view.programmeType.toUpperCase(), centre, typeY, { align: "center", charSpace: 1.5 });
-
-  setFont(doc, "times", "normal", 9, MUTED);
-  doc.text(view.branding.awardingLine, centre, typeY + 6.4, { align: "center", maxWidth: 210 });
-  return typeY + 6.4;
+  return courseY + (courseLines.length - 1) * 8;
 }
 
 function metaRow(doc: jsPDF, view: CertificateView, top: number) {
   const entries = [
-    { label: "DATE OF COMPLETION", value: view.completionDate || "—" },
+    ...(view.completionDate ? [{ label: "DATE OF COMPLETION", value: view.completionDate }] : []),
     { label: "CERTIFICATE ID", value: view.serial },
     { label: "DATE OF ISSUE", value: view.issueDate || "—" },
-    ...(view.duration ? [{ label: "COURSE DURATION", value: view.duration }] : []),
-    ...(view.award ? [{ label: "AWARD CLASSIFICATION", value: view.award }] : []),
   ];
   const left = 34;
   const right = 263;
@@ -171,8 +155,8 @@ function metaRow(doc: jsPDF, view: CertificateView, top: number) {
 
 function seal(doc: jsPDF, view: CertificateView) {
   const cx = PAGE_W / 2;
-  const cy = 152;
-  const r = 12;
+  const cy = 176;
+  const r = 10.5;
   const revoked = view.status !== "Valid";
   const outer = revoked ? ([169, 68, 66] as [number, number, number]) : GOLD;
   doc.setFillColor(outer[0], outer[1], outer[2]);
@@ -200,7 +184,7 @@ function signatures(doc: jsPDF, view: CertificateView) {
   const list = configured.length > 0 ? configured : [{ id: "blank", name: "", title: "Authorised signatory", signatureUrl: "" }];
   const shown = list.slice(0, 3);
   const centres = shown.length === 1 ? [PAGE_W / 2] : shown.length === 2 ? [58, 239] : [50, 148.5, 247];
-  const baseline = 163;
+  const baseline = 150;
   shown.forEach((signatory, index) => {
     const x = centres[index];
     if (signatory.signatureUrl && drawImageBox(doc, signatory.signatureUrl, x - 25, baseline - 15, 50, 10)) {
@@ -231,12 +215,12 @@ function footer(doc: jsPDF, view: CertificateView, qr: string | null) {
   doc.text("Verify this certificate at:", 45, 177.4);
   setFont(doc, "helvetica", "bold", 7.4, GREEN);
   const verifyLabel = view.verificationUrl.replace(/^https?:\/\//, "");
-  doc.text(fitLines(doc, verifyLabel, 128, 2), 45, 181.6);
-  setFont(doc, "courier", "normal", 6.6, INK);
-  doc.text(`Certificate ID: ${view.serial}`, 45, 189.4);
+  doc.text(fitLines(doc, verifyLabel, 150, 2), 45, 181.6);
 
-  setFont(doc, "helvetica", "bold", 6.8, GREEN);
-  doc.text(b.tagline.toUpperCase(), 288, 186, { align: "right", charSpace: 1.2 });
+  if (b.tagline.trim()) {
+    setFont(doc, "helvetica", "bold", 6.8, GREEN);
+    doc.text(b.tagline.toUpperCase(), 288, 186, { align: "right", charSpace: 1.2 });
+  }
 
   const contacts = [
     b.websiteUrl && `Website: ${b.websiteUrl}`,
@@ -296,17 +280,6 @@ function drawCertificatePage(doc: jsPDF, view: CertificateView, assets: Certific
   seal(doc, view);
   footer(doc, view, assets.qr ?? null);
   revokedMark(doc, view);
-
-  // The footer strip of the printed sheet carries the verification reminder.
-  setFont(doc, "helvetica", "normal", 5.6, MUTED);
-  doc.text(
-    view.status === "Valid"
-      ? "This certificate can be verified online. Report any alteration to the registrar."
-      : "This certificate has been revoked and is no longer a valid credential.",
-    PAGE_W / 2,
-    205,
-    { align: "center" },
-  );
 }
 
 /** Builds the A4 landscape certificate PDF from the same view model as the on-screen template. */
