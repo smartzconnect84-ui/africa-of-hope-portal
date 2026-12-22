@@ -18,6 +18,7 @@ import { CATALOG_2026 } from "./programCatalog2026";
 import { programIsPublished, removeDemoPublicData } from "../lib/publicSiteData";
 import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, type PermissionKey } from "../lib/permissions";
 import { resolveCertificateBranding } from "../lib/certificateBrand";
+import { mapCertificateRow } from "../lib/certificates";
 import { normalizePublicPages } from "../lib/publicPages";
 import { DEFAULT_CAMPUS_LIFE } from "./publicPresentation";
 
@@ -595,19 +596,7 @@ export async function fetchState(
       method: txt(f.method),
       reference: txt(f.reference),
     })),
-    certificates: ((certificates.data ?? []) as Row[]).map((c) => ({
-      id: txt(c.id),
-      studentId: txt(c.student_id),
-      programId: txt(c.program_id),
-      serial: txt(c.serial),
-      issueDate: txt(c.issue_date).slice(0, 10),
-      honors: txt(c.honors),
-      grade: txt(c.grade),
-      status: c.status === "Valid" ? "Valid" : "Revoked",
-      revokedAt: c.revoked_at ? txt(c.revoked_at) : undefined,
-      revokedBy: c.revoked_by ? txt(c.revoked_by) : undefined,
-      revocationReason: c.revocation_reason ? txt(c.revocation_reason) : undefined,
-    })),
+    certificates: ((certificates.data ?? []) as Row[]).map(mapCertificateRow),
     announcements: ((announcements.data ?? []) as Row[]).map((a) => ({
       id: txt(a.id),
       title: txt(a.title),

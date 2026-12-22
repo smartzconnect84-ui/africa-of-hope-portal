@@ -37,6 +37,7 @@ export default function MyStudyMaterials() {
 
   const myProgramIds = useMemo(() => {
     const ids = new Set<string>();
+    for (const pid of currentUser?.programIds ?? []) ids.add(pid);
     for (const p of plans) ids.add(p.program_id);
     // also include cohort programs the user belongs to
     for (const c of state.cohorts) {
@@ -46,7 +47,7 @@ export default function MyStudyMaterials() {
       }
     }
     return ids;
-  }, [plans, state.cohorts, state.programs, currentUser?.id]);
+  }, [plans, state.cohorts, state.programs, currentUser?.id, currentUser?.programIds]);
 
   const visible = useMemo(() => {
     return materials.filter((m) => {

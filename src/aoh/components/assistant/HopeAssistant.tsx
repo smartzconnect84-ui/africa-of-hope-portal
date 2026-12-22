@@ -153,7 +153,7 @@ export default function HopeAssistant() {
   const surface: "public" | "portal" = currentUser ? "portal" : "public";
   // Only Instructors, Staff and Admin accounts may save research into the Resource Center.
   // Explicit staff allowlist: every non-student staff role qualifies; Students never see the save control.
-  const STAFF_SAVE_ROLES = ["Teacher-Instructor", "Registrar", "Admission Officer", "Finance Officer", "School Admin", "Super Admin", "Director of Education", "Research Officer", "Executive Assistant", "Data Entry Officer", "Public Relations Officer", "Customer Care Officer"] as const;
+  const STAFF_SAVE_ROLES = ["Teacher-Instructor", "Registrar", "Admission Officer", "Finance Officer", "School Admin", "Super Admin", "Director of Education", "Founder", "CEO", "Program Director", "Coordinator", "Research Officer", "Executive Assistant", "Data Entry Officer", "Public Relations Officer", "Customer Care Officer"] as const;
   const canSaveMaterial = !!currentUser && (STAFF_SAVE_ROLES as readonly string[]).includes(currentUser.role);
   const materialCohorts = (state.cohorts ?? []).filter((c) => !currentUser || currentUser.role !== "Teacher-Instructor" || c.teacherId === currentUser.id).slice(0, 50);
 

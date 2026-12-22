@@ -11,13 +11,17 @@ export type Role =
   | "Research Officer"
   | "Customer Care Officer"
   | "Director of Education"
+  | "Founder"
+  | "CEO"
+  | "Program Director"
+  | "Coordinator"
   | "Intern"
   | "Student";
 export type AcademicStatus = "Active" | "Suspended" | "Pending Approval";
 export type AttendanceStatus = "Present" | "Absent" | "Late";
 export type FeeCategory = "Registration" | "Tuition" | "Exam" | "Certificate";
 export type SubmissionStatus = "In Progress" | "Submitted" | "Graded" | "Missing";
-export type CertificateStatus = "Valid" | "Revoked";
+export type CertificateStatus = "Pending Approval" | "Valid" | "Revoked";
 /** The award actually being issued. Never assume every award is a diploma. */
 export type CertificateType =
   | "Certificate of Completion"
@@ -160,6 +164,14 @@ export interface Certificate {
   revokedAt?: string;
   revokedBy?: string;
   revocationReason?: string;
+  issuedBy?: string;
+  issuedByRole?: string;
+  approvalRequired?: boolean;
+  ceoApprovedBy?: string;
+  ceoApprovedAt?: string;
+  directorApprovedBy?: string;
+  directorApprovedAt?: string;
+  approvedAt?: string;
 }
 
 export interface Announcement {

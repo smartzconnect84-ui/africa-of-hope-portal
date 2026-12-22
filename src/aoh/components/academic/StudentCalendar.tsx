@@ -78,7 +78,7 @@ export default function StudentCalendar() {
         }
       }
     }
-    const myAssignments = state.assignments.filter((a) => !currentUser?.cohortIds.length || currentUser.cohortIds.includes(a.cohortId));
+    const myAssignments = state.assignments.filter((a) => !!currentUser?.cohortIds.includes(a.cohortId));
     for (const a of myAssignments) {
       list.push({ key: `assign-${a.id}`, date: a.dueDate, time: "23:59", title: a.title, kind: "Assignment", detail: `${a.maxMarks} marks` });
     }

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Award, Download, Loader2, Printer, BadgeCheck, Lock } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
+import { certificatesApi } from "@/aoh/lib/certificates";
 import { downloadCertificatePdf, viewFor } from "@/aoh/lib/certificatePdf";
 import CertificateDocument, { printCertificateElement } from "@/aoh/components/certificate/CertificateDocument";
 import { Button } from "@/aoh/components/ui/button";
@@ -14,23 +15,28 @@ export default function CompletionCertificates() {
   const { state, currentUser, issueCertificate } = useApp();
   const [units, setUnits] = useState<LearningUnit[]>([]);
   const [progress, setProgress] = useState<StudentProgressRow[]>([]);
+  const [pendingPrograms, setPendingPrograms] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const academyName = state.websiteSettings.academyName || state.settings.academyName || "AFRICA OF HOPE";
-  const academicYear = state.settings.academicYear;
 
   useEffect(() => {
     let off = false;
     (async () => {
       if (!currentUser) { setLoading(false); return; }
       try {
-        const [u, p] = await Promise.all([
+        const [u, p, pending] = await Promise.all([
           academicApi.units(currentUser.programIds, currentUser.cohortIds).catch(() => []),
           academicApi.myProgress(currentUser.cohortIds).catch(() => []),
+          certificatesApi.pendingRequests().catch(() => []),
         ]);
-        if (!off) { setUnits(u); setProgress(p); }
+        if (!off) {
+          setUnits(u);
+          setProgress(p);
+          setPendingPrograms(new Set(pending.map((row) => row.programId)));
+        }
       } catch { /* offline — fall back to local */ }
       finally { if (!off) setLoading(false); }
     })();
@@ -40,23 +46,31 @@ export default function CompletionCertificates() {
   const doneIds = useMemo(() => new Set(progress.filter((r) => r.status === "completed").map((r) => r.learning_unit_id)), [progress]);
 
   const rows = useMemo(() => {
-    const myPrograms = state.programs.filter((p) => currentUser?.programIds.includes(p.id));
+    const enrolled = state.programs.filter((p) => currentUser?.programIds.includes(p.id));
+    const enrolledIds = new Set(enrolled.map((p) => p.id));
+    const certProgramIds = new Set(
+      state.certificates
+        .filter((c) => c.studentId === currentUser?.id && (c.status === "Valid" || c.status === "Revoked" || c.status === "Pending Approval"))
+        .map((c) => c.programId),
+    );
+    // Certificates issued outside the current programme list (for example self-paced
+    // awards) must still be visible so the student can open and download them.
+    const extra = state.programs.filter((p) => (certProgramIds.has(p.id) || pendingPrograms.has(p.id)) && !enrolledIds.has(p.id));
+    const myPrograms = [...enrolled, ...extra];
     return myPrograms.map((p) => {
       const list = units.filter((u) => u.program_id === p.id);
       const total = list.length;
       const done = list.filter((u) => doneIds.has(u.id)).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
-      const existing = state.certificates.find((c) => c.studentId === currentUser?.id && c.programId === p.id);
-      return { program: p, total, done, pct, complete: total > 0 && done >= total, existing };
+      const mine = state.certificates.filter((c) => c.studentId === currentUser?.id && c.programId === p.id);
+      const existing =
+        mine.find((c) => c.status === "Valid") ??
+        mine.find((c) => c.status === "Pending Approval") ??
+        mine[0];
+      const pending = pendingPrograms.has(p.id) || existing?.status === "Pending Approval";
+      return { program: p, total, done, pct, complete: total > 0 && done >= total, existing, pending };
     });
-  }, [state.programs, state.certificates, units, doneIds, currentUser]);
-
-  const lookup = {
-    users: state.users,
-    programs: state.programs,
-    academyName,
-    academicYear,
-  };
+  }, [state.programs, state.certificates, units, doneIds, currentUser, pendingPrograms]);
 
   const viewOf = (cert: Parameters<typeof viewFor>[0] & { studentId: string; programId: string }) =>
     viewFor(
@@ -71,7 +85,17 @@ export default function CompletionCertificates() {
     setClaimingId(programId);
     try {
       const cert = await issueCertificate(currentUser.id, programId, "Pass");
-      toast.success(`Certificate ${cert.serial} issued for ${title}`);
+      if (cert.status === "Pending Approval") {
+        setPendingPrograms((prev) => new Set(prev).add(programId));
+        toast.success("Certificate request submitted. The CEO and Director of Education must approve it before you can view or download it.");
+      } else {
+        setPendingPrograms((prev) => {
+          const next = new Set(prev);
+          next.delete(programId);
+          return next;
+        });
+        toast.success(`Certificate ${cert.serial} issued for ${title}`);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -81,6 +105,7 @@ export default function CompletionCertificates() {
 
   const printCert = (certId: string, serial: string) => {
     const cert = state.certificates.find((item) => item.id === certId && item.studentId === currentUser?.id);
+    if (cert?.status === "Pending Approval") { toast.info("This certificate is waiting for approval and cannot be printed yet."); return; }
     if (!cert || cert.status !== "Valid") { toast.error("This certificate is not valid and cannot be printed."); return; }
     if (!printCertificateElement(`certificate-${cert.serial}`, `Certificate ${serial} — ${academyName}`)) {
       toast.error("Allow pop-ups to print your certificate.");
@@ -90,6 +115,7 @@ export default function CompletionCertificates() {
   const downloadCert = async (certId: string) => {
     const cert = state.certificates.find((c) => c.id === certId);
     if (!cert || cert.studentId !== currentUser?.id) { toast.error("Certificate is not ready yet."); return; }
+    if (cert.status === "Pending Approval") { toast.info("This certificate is waiting for approval and cannot be downloaded yet."); return; }
     if (cert.status !== "Valid") { toast.error("Revoked certificates cannot be downloaded as certificates."); return; }
     setBusyId(cert.id);
     try {
@@ -104,6 +130,8 @@ export default function CompletionCertificates() {
 
   if (loading) return <div className={cn(panelClass, "grid place-items-center p-10")}><Loader2 className="h-6 w-6 animate-spin text-emerald-700" /></div>;
 
+  const releasedCertificates = state.certificates.filter((c) => c.studentId === currentUser?.id && c.status !== "Pending Approval");
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -112,48 +140,52 @@ export default function CompletionCertificates() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={Award} label="Programmes" value={rows.length} />
         <StatCard icon={BadgeCheck} label="Completed" value={rows.filter((r) => r.complete).length} />
-        <StatCard icon={Printer} label="Certificates" value={state.certificates.filter((c) => c.studentId === currentUser?.id).length} />
+        <StatCard icon={Printer} label="Certificates" value={releasedCertificates.length} />
       </div>
       {rows.length === 0 ? (
         <EmptyState icon={Award} title="No enrolments yet" hint="Enrol in a programme to start earning certificates." />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
-          {rows.map(({ program, total, done, pct, complete, existing }) => (
+          {rows.map(({ program, total, done, pct, complete, existing, pending }) => (
             <div key={program.id} className={cn(panelClass, "p-5")}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-semibold text-slate-900 dark:text-white">{program.title}</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-300">{done}/{total} lessons · {pct}%</p>
                 </div>
-                {existing
-                  ? <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", existing.status === "Valid" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800")}>{existing.status} · {existing.serial}</span>
-                  : complete
-                    ? <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">Ready to claim</span>
-                    : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600"><Lock className="h-3 w-3" /> Locked</span>}
+                {existing?.status === "Valid"
+                  ? <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">Valid · {existing.serial}</span>
+                  : existing?.status === "Revoked"
+                    ? <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">Revoked · {existing.serial}</span>
+                    : pending
+                      ? <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">Pending approval</span>
+                      : complete
+                        ? <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">Ready to claim</span>
+                        : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600"><Lock className="h-3 w-3" /> Locked</span>}
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${pct}%` }} /></div>
-              {existing ? (
+              {existing?.status === "Valid" ? (
                 <div className="mt-4">
-                  {existing.status === "Valid" ? (
-                    <>
-                      <div id={`certificate-${existing.serial}`} className="overflow-x-auto rounded-xl border border-amber-200/70 bg-white p-2">
-                        <CertificateDocument view={viewOf(existing)} />
-                      </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <Button variant="outline" className="w-full" onClick={() => printCert(existing.id, existing.serial)}>
-                          <Printer className="mr-1.5 h-4 w-4" /> Print A4
-                        </Button>
-                        <Button variant="outline" className="w-full" disabled={busyId === existing.id} onClick={() => void downloadCert(existing.id)}>
-                          {busyId === existing.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />} PDF
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <p role="status" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800">
-                      <strong>Revoked — not a valid credential.</strong> This certificate was revoked{existing.revokedAt ? ` on ${existing.revokedAt.slice(0, 10)}` : ""}. {existing.revocationReason || "Contact the registrar for details."} Printing and certificate downloads are unavailable. Record exports retain the revoked status.
-                    </p>
-                  )}
+                  <div id={`certificate-${existing.serial}`} className="overflow-x-auto rounded-xl border border-amber-200/70 bg-white p-2">
+                    <CertificateDocument view={viewOf(existing)} />
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button variant="outline" className="w-full" onClick={() => printCert(existing.id, existing.serial)}>
+                      <Printer className="mr-1.5 h-4 w-4" /> Print A4
+                    </Button>
+                    <Button variant="outline" className="w-full" disabled={busyId === existing.id} onClick={() => void downloadCert(existing.id)}>
+                      {busyId === existing.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />} PDF
+                    </Button>
+                  </div>
                 </div>
+              ) : existing?.status === "Revoked" ? (
+                <p role="status" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800">
+                  <strong>Revoked — not a valid credential.</strong> This certificate was revoked{existing.revokedAt ? ` on ${existing.revokedAt.slice(0, 10)}` : ""}. {existing.revocationReason || "Contact the registrar for details."} Printing and certificate downloads are unavailable. Record exports retain the revoked status.
+                </p>
+              ) : pending ? (
+                <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+                  <strong>Pending approval.</strong> Waiting for the CEO and Director of Education to approve this certificate. You can view and download it here after both approvals.
+                </p>
               ) : complete ? (
                 <Button
                   className="mt-4 w-full bg-emerald-700 hover:bg-emerald-800"
@@ -161,7 +193,7 @@ export default function CompletionCertificates() {
                   onClick={() => void claim(program.id, program.title)}
                 >
                   {claimingId === program.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Award className="mr-1.5 h-4 w-4" />}
-                  {claimingId === program.id ? "Issuing…" : "Claim my certificate"}
+                  {claimingId === program.id ? "Submitting…" : "Claim my certificate"}
                 </Button>
               ) : (
                 <p className="mt-3 text-xs text-slate-500 dark:text-slate-300">Complete {total - done} more lesson{total - done === 1 ? "" : "s"} in My Courses to unlock.</p>

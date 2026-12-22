@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Award, Printer, Plus, Check, X, Search, CalendarDays, Download, FileDown,
+  Award, Printer, Plus, Check, X, Search, Clock, Download, FileDown,
   FileSpreadsheet, Loader2, ShieldX, AlertTriangle, MoreHorizontal, Trash2,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -38,7 +38,11 @@ const statusPill = (status: string) => (
   <span
     className={cn(
       "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-      status === "Valid" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700",
+      status === "Valid"
+        ? "bg-emerald-100 text-emerald-800"
+        : status === "Pending Approval"
+          ? "bg-amber-100 text-amber-900"
+          : "bg-rose-100 text-rose-700",
     )}
   >
     {status}
@@ -46,10 +50,14 @@ const statusPill = (status: string) => (
 );
 
 export function CertificateStudio() {
-  const { state, currentUser, issueCertificate, revokeCertificate, refresh } = useApp();
+  const { state, currentUser, issueCertificate, approveCertificate, revokeCertificate, deleteRevokedCertificates } = useApp();
   const canManage = usePermission("certificates.manage");
-  // Revocation is fixed to the two administrative roles and re-checked by the database.
-  const isAdministrator = currentUser?.role === "School Admin" || currentUser?.role === "Super Admin";
+  const role = currentUser?.role;
+  // Revocation/deletion roles are re-checked by the database.
+  const isAdministrator = role === "Super Admin" || role === "School Admin" || role === "CEO" || role === "Founder";
+  const isCeoApprover = canManage && (role === "Super Admin" || role === "CEO" || role === "Founder");
+  const isDirectorApprover = canManage && role === "Director of Education";
+  const isDirectIssuer = role === "Super Admin" || role === "CEO" || role === "Founder" || role === "Director of Education";
   const [studentId, setStudentId] = useState("");
   const [programId, setProgramId] = useState("");
   const [honors, setHonors] = useState("Pass");
@@ -58,6 +66,7 @@ export function CertificateStudio() {
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [issuing, setIssuing] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<Certificate | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
   const [revokeError, setRevokeError] = useState("");
@@ -98,15 +107,31 @@ export function CertificateStudio() {
     setIssuing(true);
     try {
       const cert = await issueCertificate(studentId, programId, honors, certificateType, completionDate || undefined);
-      toast.success(`Certificate ${cert.serial} is confirmed by the register`);
+      toast.success(cert.status === "Pending Approval"
+        ? `Certificate ${cert.serial} submitted for CEO and Director of Education approval`
+        : `Certificate ${cert.serial} issued and released to the student portal`);
       setStudentId("");
       setProgramId("");
       setCompletionDate("");
-      setPreview(cert.id);
+      setPreview(cert.status === "Valid" ? cert.id : null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setIssuing(false);
+    }
+  };
+
+  const approve = async (cert: Certificate) => {
+    setApprovingId(cert.id);
+    try {
+      const updated = await approveCertificate(cert.id);
+      toast.success(updated.status === "Valid"
+        ? `Certificate ${updated.serial} approved and released to the student portal`
+        : `Approval recorded for ${updated.serial}. ${isDirectorApprover ? "Waiting for CEO-side approval." : "Waiting for Director of Education approval."}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setApprovingId(null);
     }
   };
 
@@ -126,7 +151,8 @@ export function CertificateStudio() {
     }
   };
 
-  const revokedCerts = state.certificates.filter((c) => c.status === "Revoked");
+  const revokedCerts = certs.filter((c) => c.status === "Revoked");
+  const pendingCerts = certs.filter((c) => c.status === "Pending Approval");
 
   /** Permanently removes revoked records only; valid certificates must be revoked first. */
   const deleteRevoked = async (rows: Certificate[]) => {
@@ -138,11 +164,9 @@ export function CertificateStudio() {
     if (!window.confirm(message)) return;
     setDeleting(true);
     try {
-      const { data, error } = await supabase.from("certificates").delete().in("id", targets.map((c) => c.id)).select("id");
-      if (error) throw new Error(error.message);
-      if (!data?.length) throw new Error("Nothing was deleted. Your account may not have permission to delete certificates.");
-      toast.success(`${data.length} revoked certificate${data.length === 1 ? "" : "s"} deleted`);
-      await refresh();
+      const count = await deleteRevokedCertificates(targets.map((c) => c.id));
+      if (!count) throw new Error("Nothing was deleted. Your account may not have permission to delete certificates.");
+      toast.success(`${count} revoked certificate${count === 1 ? "" : "s"} deleted`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete the certificate.");
     } finally {
@@ -151,6 +175,10 @@ export function CertificateStudio() {
   };
 
   const downloadPdf = async (cert: Certificate) => {
+    if (cert.status === "Pending Approval") {
+      toast.info("This certificate is waiting for approval and cannot be downloaded yet.");
+      return;
+    }
     if (cert.status !== "Valid") {
       toast.error("Revoked certificates cannot be downloaded as certificates.");
       return;
@@ -178,6 +206,14 @@ export function CertificateStudio() {
   };
 
   const printCert = (cert: Certificate) => {
+    if (cert.status === "Pending Approval") {
+      toast.info("This certificate is waiting for approval and cannot be printed yet.");
+      return;
+    }
+    if (cert.status !== "Valid") {
+      toast.error("Revoked certificates cannot be printed as certificates.");
+      return;
+    }
     if (!printCertificateElement(`certificate-${cert.serial}`, `Certificate ${cert.serial}`)) {
       toast.error("Allow pop-ups to print this certificate.");
     }
@@ -238,7 +274,7 @@ export function CertificateStudio() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={Award} label="Certificates issued" value={certs.length} />
         <StatCard icon={Check} label="Valid credentials" value={certs.filter((c) => c.status === "Valid").length} tone="emerald" />
-        <StatCard icon={CalendarDays} label={canManage ? "All records" : "Mine"} value={certs.length} tone="slate" />
+        <StatCard icon={Clock} label="Pending approval" value={pendingCerts.length} tone="amber" />
         <StatCard icon={X} label="Revoked" value={certs.filter((c) => c.status === "Revoked").length} tone="amber" />
       </div>
 
@@ -302,8 +338,76 @@ export function CertificateStudio() {
             </div>
           </div>
           <p className="mt-3 text-[11px] text-slate-500">
+            {isDirectIssuer
+              ? "Your role can issue certificates directly; new certificates are valid and reach the student portal immediately."
+              : "Certificates you issue go to the CEO and Director of Education for approval. Both must approve before the student can view or download the certificate."}{" "}
             Issuing again for the same holder and programme returns the existing record — that is the authorised reissue path and it never changes a serial. Issuing is confirmed by the database register. If the certificate service is not deployed yet, the error explains what is missing — nothing is saved locally as a stand-in.
           </p>
+        </Reveal>
+      )}
+
+      {canManage && pendingCerts.length > 0 && (
+        <Reveal className={cn(panelClass, "p-5")}>
+          <SectionHeader
+            title="Pending approval"
+            subtitle="CEO-side approval and Director of Education approval are both required before the student can view or download the certificate."
+          />
+          <div className="mt-4 space-y-3">
+            {pendingCerts.map((c) => {
+              const holder = state.users.find((u) => u.id === c.studentId);
+              const program = state.programs.find((p) => p.id === c.programId);
+              const issuer = state.users.find((u) => u.id === c.issuedBy);
+              const ceoApproved = !!c.ceoApprovedAt;
+              const directorApproved = !!c.directorApprovedAt;
+              return (
+                <div key={c.id} className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900">{holder?.name ?? "Student"} · {program?.title ?? "Programme"}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{c.serial} · {c.certificateType || "Certificate of Completion"} · Issued {c.issueDate}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Submitted by {issuer?.name ?? "Staff"}{c.issuedByRole ? ` (${c.issuedByRole})` : ""}
+                      </p>
+                    </div>
+                    {statusPill(c.status)}
+                  </div>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <div className={cn("rounded-lg border px-3 py-2 text-xs", ceoApproved ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-white text-slate-700")}>
+                      <span className="font-semibold">CEO side:</span>{" "}
+                      {ceoApproved
+                        ? `Approved ${c.ceoApprovedAt?.slice(0, 10)}${c.ceoApprovedBy ? ` by ${state.users.find((u) => u.id === c.ceoApprovedBy)?.name ?? "leadership"}` : ""}`
+                        : "Waiting for CEO, Founder or Super Admin"}
+                    </div>
+                    <div className={cn("rounded-lg border px-3 py-2 text-xs", directorApproved ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-white text-slate-700")}>
+                      <span className="font-semibold">Director of Education:</span>{" "}
+                      {directorApproved ? `Approved ${c.directorApprovedAt?.slice(0, 10)}` : "Waiting for Director of Education"}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {isCeoApprover && (ceoApproved
+                      ? <span className="text-xs font-semibold text-emerald-700">CEO-side approval recorded</span>
+                      : (
+                        <Button size="sm" disabled={approvingId === c.id} onClick={() => void approve(c)} className="bg-emerald-700 hover:bg-emerald-800">
+                          {approvingId === c.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1 h-3.5 w-3.5" />}
+                          Approve (CEO side)
+                        </Button>
+                      ))}
+                    {isDirectorApprover && (directorApproved
+                      ? <span className="text-xs font-semibold text-emerald-700">Director approval recorded</span>
+                      : (
+                        <Button size="sm" disabled={approvingId === c.id} onClick={() => void approve(c)} className="bg-emerald-700 hover:bg-emerald-800">
+                          {approvingId === c.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1 h-3.5 w-3.5" />}
+                          Approve as Director of Education
+                        </Button>
+                      ))}
+                    {!isCeoApprover && !isDirectorApprover && (
+                      <span className="text-xs text-slate-500">Waiting for leadership approval. Only the CEO side and the Director of Education can approve.</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </Reveal>
       )}
 
@@ -359,7 +463,7 @@ export function CertificateStudio() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button size="sm" variant="outline" onClick={() => setPreview(c.id)}>
+                        <Button size="sm" variant="outline" disabled={c.status === "Pending Approval"} title={c.status === "Pending Approval" ? "Available after approval" : undefined} onClick={() => setPreview(c.id)}>
                           <Printer className="mr-1 h-3.5 w-3.5" /> View
                         </Button>
                         <DropdownMenu>
@@ -370,7 +474,7 @@ export function CertificateStudio() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-slate-400">Download</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => downloadPdf(c)}>
+                            <DropdownMenuItem disabled={c.status !== "Valid"} onClick={() => downloadPdf(c)}>
                               <Download className="mr-2 h-4 w-4" /> PDF certificate
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => downloadSingle(c)}>
@@ -378,7 +482,7 @@ export function CertificateStudio() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                        {isAdministrator && c.status === "Valid" && (
+                        {isAdministrator && (c.status === "Valid" || c.status === "Pending Approval") && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -423,10 +527,12 @@ export function CertificateStudio() {
             <DialogDescription>
               {previewCert?.status === "Valid"
                 ? "Download the official PDF or print it for framing."
-                : "This credential is revoked — downloads show its revoked status."}
+                : previewCert?.status === "Pending Approval"
+                  ? "This certificate is waiting for CEO-side and Director of Education approval. It is not available to the student yet."
+                  : "This credential is revoked — downloads show its revoked status."}
             </DialogDescription>
           </DialogHeader>
-          {previewCert && (
+          {previewCert && previewCert.status !== "Pending Approval" && (
             <div
               id={`certificate-${previewCert.serial}`}
               className="max-h-[76vh] overflow-auto rounded-xl border border-amber-200/70 bg-white p-2"
@@ -436,7 +542,7 @@ export function CertificateStudio() {
           )}
           <DialogFooter className="flex-wrap gap-2">
             <Button variant="outline" onClick={() => setPreview(null)}>Close</Button>
-            {previewCert && (
+            {previewCert && previewCert.status !== "Pending Approval" && (
               <>
                 <Button variant="outline" onClick={() => downloadPdf(previewCert)}>
                   <Download className="mr-1 h-4 w-4" /> PDF
@@ -444,6 +550,7 @@ export function CertificateStudio() {
               </>
             )}
             <Button
+              disabled={!previewCert || previewCert.status !== "Valid"}
               onClick={() => previewCert && printCert(previewCert)}
               className="bg-emerald-700 hover:bg-emerald-800"
             >

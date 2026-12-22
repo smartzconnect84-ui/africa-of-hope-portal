@@ -179,6 +179,34 @@ const CORE_ROLE_GUIDE: StaffRoleGuide[] = [
     modules: ["Dashboard", "Finance Ledger", "Payment confirmations", "Donations & vacancies", "Certificates (view only)"],
     accountsNote: "Create via Staff & Students → Add staff. Cannot change staff roles or system settings.",
   },
+  {
+    role: "Founder",
+    mission: "Institutional founder: issues certificates directly, approves pending certificates on the CEO side and oversees leadership operations.",
+    limits: "Cannot approve alone: a pending certificate also needs the Director of Education.",
+    modules: ["Dashboard", "Certificates", "Verification Hub", "Staff & Students", "Program Builder", "Cohort Learning", "Grade Evaluation", "Finance Ledger", "Website CMS", "System Settings"],
+    accountsNote: "Create via Staff & Students → Add staff. Only a Super Admin can create or change a Founder account.",
+  },
+  {
+    role: "CEO",
+    mission: "Chief executive: issues certificates directly and approves certificates issued by other staff on the CEO side.",
+    limits: "Cannot approve alone: a pending certificate also needs the Director of Education.",
+    modules: ["Dashboard", "Certificates", "Verification Hub", "Staff & Students", "Program Builder", "Cohort Learning", "Grade Evaluation", "Finance Ledger", "Website CMS", "System Settings"],
+    accountsNote: "Create via Staff & Students → Add staff. Only a Super Admin can create or change a CEO account.",
+  },
+  {
+    role: "Program Director",
+    mission: "Leads programme delivery: approves academic plans and materials, manages cohorts, grades and certificate requests.",
+    limits: "Certificates it issues need CEO-side and Director of Education approval. No staff accounts, fee recording or system settings.",
+    modules: ["Dashboard", "Staff & Students", "Academic Approvals", "Program Builder", "Cohort Learning", "Grade Evaluation", "Appeal & remark desk", "Certificates", "Verification Hub", "Finance Ledger (view only)", "Bulletin Board", "Training Library", "Student helpdesk"],
+    accountsNote: "Create via Staff & Students → Add staff. Certificates issued by this role wait for CEO-side and Director approval.",
+  },
+  {
+    role: "Coordinator",
+    mission: "Coordinates cohorts, schedules, attendance, student records and certificate requests.",
+    limits: "Certificates it issues need CEO-side and Director of Education approval. No staff accounts, fee recording or system settings.",
+    modules: ["Dashboard", "Staff & Students", "Cohort Learning", "Attendance Sheet", "Weekly modules", "Report cards", "Timetable", "Certificates", "Verification Hub", "Student helpdesk", "Bulletin Board", "Training Library"],
+    accountsNote: "Create via Staff & Students → Add staff. Certificates issued by this role wait for CEO-side and Director approval.",
+  },
 ];
 
 export const STAFF_ROLE_GUIDE = [...CORE_ROLE_GUIDE, ...NEW_BACK_OFFICE_ROLES].map((r) => ({

@@ -35,10 +35,14 @@ const STAFF_ROLES = [
   "Research Officer",
   "Customer Care Officer",
   "Director of Education",
+  "Founder",
+  "CEO",
+  "Program Director",
+  "Coordinator",
   "Intern",
 ];
 
-const ADMIN_ROLES = ["Super Admin", "School Admin"];
+const ADMIN_ROLES = ["Super Admin", "School Admin", "CEO", "Founder"];
 
 const STATUSES = ["Active", "Suspended", "Pending Approval", "Rejected"];
 

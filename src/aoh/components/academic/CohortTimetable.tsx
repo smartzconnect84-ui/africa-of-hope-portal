@@ -59,10 +59,15 @@ function overlaps(aStart: string, aEnd: string, bStart: string, bEnd: string) {
 
 const emptyForm = { title: "", day_of_week: "1", teacher_id: "", room: "", starts_at: "08:00", ends_at: "09:00", notes: "" };
 
+const TIMETABLE_EDIT_ROLES = new Set([
+  "Super Admin", "School Admin", "Registrar", "Teacher-Instructor", "Director of Education",
+  "Executive Assistant", "CEO", "Founder", "Program Director", "Coordinator", "Data Entry Officer",
+]);
+
 export default function CohortTimetable() {
   const { state, currentUser } = useApp();
   const isStudent = currentUser?.role === "Student";
-  const canEdit = !!currentUser && !isStudent;
+  const canEdit = !!currentUser && TIMETABLE_EDIT_ROLES.has(currentUser.role);
 
   const visibleCohorts = useMemo(() => {
     if (!currentUser) return [];

@@ -45,7 +45,8 @@ import { panelClass, SectionHeader, EmptyState } from "./Navigation";
 import { toast } from "sonner";
 
 const isInstructor = (role: string | null | undefined) =>
-  role === "Teacher-Instructor" || role === "Instructor" || role === "School Admin" || role === "Super Admin" || role === "Director of Education";
+  role === "Teacher-Instructor" || role === "Instructor" || role === "School Admin" || role === "Super Admin" || role === "Director of Education"
+  || role === "Founder" || role === "CEO" || role === "Program Director" || role === "Coordinator";
 
 export default function SelfPacedLearning() {
   const { currentUser, state, updateProgram, issueCertificate } = useApp();
@@ -211,7 +212,7 @@ export default function SelfPacedLearning() {
       try {
         const parts = participations.filter((p) => p.programId === programId && p.status === "active");
         if (parts.length) {
-          await supabase.from("notifications").insert(parts.map((p) => ({ recipient_id: p.userId, title: "New weekly module available", body: `Week ${newWeekNumber}: ${newWeekTitle.trim()}`, read: false })));
+          await supabase.from("notifications").insert(parts.map((p) => ({ recipient_id: p.userId, kind: "self_paced_week", title: "New weekly module available", body: `Week ${newWeekNumber}: ${newWeekTitle.trim()}`, url: "/", read: false })));
         }
       } catch { /* best effort */ }
       await loadWeeks(programId);
@@ -426,7 +427,7 @@ export default function SelfPacedLearning() {
       await upsertProgress(currentUser.id, activeWeek.id, completed ? "completed" : "in_progress", percent);
       setProgress((prev) => ({ ...prev, [activeWeek.id]: completed ? "completed" : "in_progress" }));
       try {
-        await supabase.from("notifications").insert({ recipient_id: currentUser.id, title: completed ? "Week completed" : "Week progress updated", body: completed ? `Week ${activeWeek.weekNumber} completed. Next week unlocked.` : `Progress ${percent}%.`, read: false });
+        await supabase.from("notifications").insert({ recipient_id: currentUser.id, kind: "self_paced_progress", title: completed ? "Week completed" : "Week progress updated", body: completed ? `Week ${activeWeek.weekNumber} completed. Next week unlocked.` : `Progress ${percent}%.`, url: "/", read: false });
       } catch { /* best effort */ }
       toast.success(completed ? "Week completed. Next week unlocked." : `Progress ${percent}% — complete more activities.`);
     } catch (e) {
@@ -442,7 +443,7 @@ export default function SelfPacedLearning() {
     try {
       await approveParticipation(p.id, currentUser.id);
       try {
-        await supabase.from("notifications").insert({ recipient_id: p.userId, title: "Self-paced learning approved", body: "Your self-paced learning participation has been approved.", read: false });
+        await supabase.from("notifications").insert({ recipient_id: p.userId, kind: "self_paced_approved", title: "Self-paced learning approved", body: "Your self-paced learning participation has been approved.", url: "/", read: false });
       } catch { /* best effort */ }
       const items = await listParticipations();
       setParticipations(items);
@@ -949,8 +950,10 @@ export default function SelfPacedLearning() {
                         toast.error("All weekly modules must be completed before issuing a certificate.");
                         return;
                       }
-                      await issueCertificate(p.userId, p.programId, "", "Certificate of Completion", new Date().toISOString().slice(0, 10));
-                      toast.success("Certificate issued.");
+                      const cert = await issueCertificate(p.userId, p.programId, "", "Certificate of Completion", new Date().toISOString().slice(0, 10));
+                      toast.success(cert.status === "Pending Approval"
+                        ? "Certificate submitted for CEO and Director of Education approval."
+                        : `Certificate ${cert.serial} issued.`);
                     } catch (e) {
                       toast.error(e instanceof Error ? e.message : "Could not issue certificate.");
                     } finally {

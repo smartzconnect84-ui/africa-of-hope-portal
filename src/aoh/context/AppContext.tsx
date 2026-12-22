@@ -138,8 +138,12 @@ interface AppContextValue {
     certificateType?: string,
     completionDate?: string,
   ) => Promise<Certificate>;
-  /** Administrator-only revocation of an issued certificate, recorded with actor, time and reason. */
+  /** CEO-side or Director of Education approval; the certificate becomes valid after both approve. */
+  approveCertificate: (certificateId: string) => Promise<Certificate>;
+  /** Administrator/leadership revocation of an issued certificate, recorded with actor, time and reason. */
   revokeCertificate: (certificateId: string, reason: string) => Promise<Certificate>;
+  /** Permanently removes revoked certificate records. Resolves to the number deleted. */
+  deleteRevokedCertificates: (certificateIds: string[]) => Promise<number>;
   addAnnouncement: (payload: Omit<Announcement, "id" | "date">) => Promise<string | null>;
   updateSystemSettings: (patch: Partial<SystemSettings>) => Promise<string | null>;
   /** Publishes a whole settings object live (the CMS editor's "Publish changes" button). */
@@ -1008,11 +1012,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // The database assigns the serial and enforces completion/authorization, so the
         // browser never invents an identifier. A failure is surfaced, never faked locally.
         const certificate = await certificatesApi.issue(studentId, programId, honors, certificateType, completionDate);
+        // Pending certificates stay out of the student's portal cache until both approvals release them.
+        if (!(currentUser?.role === "Student" && certificate.status === "Pending Approval")) {
+          setState((s) => ({
+            ...s,
+            certificates: s.certificates.some((c) => c.id === certificate.id)
+              ? s.certificates.map((c) => (c.id === certificate.id ? certificate : c))
+              : [...s.certificates, certificate],
+          }));
+        }
+        return certificate;
+      },
+      approveCertificate: async (certificateId) => {
+        const certificate = await certificatesApi.approve(certificateId);
         setState((s) => ({
           ...s,
-          certificates: s.certificates.some((c) => c.id === certificate.id)
-            ? s.certificates.map((c) => (c.id === certificate.id ? certificate : c))
-            : [...s.certificates, certificate],
+          certificates: s.certificates.map((c) => (c.id === certificate.id ? certificate : c)),
         }));
         return certificate;
       },
@@ -1023,6 +1038,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           certificates: s.certificates.map((c) => (c.id === certificate.id ? certificate : c)),
         }));
         return certificate;
+      },
+      deleteRevokedCertificates: async (certificateIds) => {
+        const count = await certificatesApi.deleteRevoked(certificateIds);
+        if (count > 0) {
+          const removed = new Set(certificateIds);
+          setState((s) => ({ ...s, certificates: s.certificates.filter((c) => !removed.has(c.id)) }));
+        }
+        return count;
       },
       addAnnouncement: async (payload) => {
         const id = uid();

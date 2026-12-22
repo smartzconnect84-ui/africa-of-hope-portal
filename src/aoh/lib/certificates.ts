@@ -9,7 +9,8 @@ const text = (value: unknown, fallback = "") =>
 
 /** Maps a `certificates` row (snake_case, from the RPC or a select) to the app's Certificate type. */
 export function mapCertificateRow(row: Row): Certificate {
-  const status: CertificateStatus = row.status === "Valid" ? "Valid" : "Revoked";
+  const status: CertificateStatus =
+    row.status === "Valid" ? "Valid" : row.status === "Pending Approval" ? "Pending Approval" : "Revoked";
   return {
     id: text(row.id),
     studentId: text(row.student_id),
@@ -24,6 +25,14 @@ export function mapCertificateRow(row: Row): Certificate {
     revokedAt: row.revoked_at ? text(row.revoked_at) : undefined,
     revokedBy: row.revoked_by ? text(row.revoked_by) : undefined,
     revocationReason: row.revocation_reason ? text(row.revocation_reason) : undefined,
+    issuedBy: row.issued_by ? text(row.issued_by) : undefined,
+    issuedByRole: row.issued_by_role ? text(row.issued_by_role) : undefined,
+    approvalRequired: row.approval_required === true,
+    ceoApprovedBy: row.ceo_approved_by ? text(row.ceo_approved_by) : undefined,
+    ceoApprovedAt: row.ceo_approved_at ? text(row.ceo_approved_at) : undefined,
+    directorApprovedBy: row.director_approved_by ? text(row.director_approved_by) : undefined,
+    directorApprovedAt: row.director_approved_at ? text(row.director_approved_at) : undefined,
+    approvedAt: row.approved_at ? text(row.approved_at) : undefined,
   };
 }
 
@@ -40,8 +49,20 @@ export function explainCertificateError(error: { message?: string } | null | und
   if (/complete all approved lessons/i.test(message)) {
     return "Complete every approved lesson in this programme before claiming its certificate.";
   }
-  if (/only active school admin or super admin/i.test(message)) {
-    return "Only an active School Admin or Super Admin can revoke a certificate.";
+  if (/only active super admin, school admin, ceo or founder|only active school admin or super admin/i.test(message)) {
+    return "Only an active Super Admin, School Admin, CEO or Founder can revoke or delete certificates.";
+  }
+  if (/only active super admin, school admin, ceo or founder accounts may delete/i.test(message)) {
+    return "Only an active Super Admin, School Admin, CEO or Founder can delete revoked certificates.";
+  }
+  if (/only the ceo, founder, super admin or director of education/i.test(message)) {
+    return "Only the CEO, Founder, Super Admin or Director of Education can approve certificates.";
+  }
+  if (/revoked certificate cannot be approved/i.test(message)) {
+    return "A revoked certificate cannot be approved.";
+  }
+  if (/does not need approval/i.test(message)) {
+    return "This certificate was issued directly and does not need approval.";
   }
   if (/certificate type/i.test(message)) {
     return "Choose one of the supported certificate types before issuing.";
@@ -62,6 +83,11 @@ export function explainCertificateError(error: { message?: string } | null | und
   return message || "The certificate request failed.";
 }
 
+export interface PendingCertificateRequest {
+  programId: string;
+  requestedAt: string;
+}
+
 export interface CertificatesApi {
   /** Issues (or returns the existing) certificate through the checked database function. */
   issue(
@@ -71,8 +97,14 @@ export interface CertificatesApi {
     certificateType?: string,
     completionDate?: string,
   ): Promise<Certificate>;
-  /** Administrator-only revocation; the database re-checks the role and requires a reason. */
+  /** Approves the certificate on the caller's side (CEO side or Director of Education). */
+  approve(certificateId: string): Promise<Certificate>;
+  /** Administrator/leadership revocation; the database re-checks the role and requires a reason. */
   revoke(certificateId: string, reason: string): Promise<Certificate>;
+  /** Permanently removes revoked records only, through the checked database function. */
+  deleteRevoked(certificateIds: string[]): Promise<number>;
+  /** Minimal pending status for the signed-in student's own claim requests, without certificate details. */
+  pendingRequests(): Promise<PendingCertificateRequest[]>;
 }
 
 export function createCertificatesApi(client: Client): CertificatesApi {
@@ -92,6 +124,17 @@ export function createCertificatesApi(client: Client): CertificatesApi {
       return mapCertificateRow(data as Row);
     },
 
+    async approve(certificateId) {
+      if (!certificateId) throw new Error("Choose a certificate to approve.");
+      const { data, error } = await client.rpc("approve_certificate", {
+        p_certificate_id: certificateId,
+      });
+      const message = explainCertificateError(error);
+      if (message) throw new Error(message);
+      if (!data) throw new Error("The server did not return the certificate. Reload and check the register.");
+      return mapCertificateRow(data as Row);
+    },
+
     async revoke(certificateId, reason) {
       const trimmed = reason.trim();
       if (trimmed.length < 5) throw new Error("Add a revocation reason of at least 5 characters.");
@@ -103,6 +146,28 @@ export function createCertificatesApi(client: Client): CertificatesApi {
       if (message) throw new Error(message);
       if (!data) throw new Error("The server did not confirm the revocation. Reload and check the register.");
       return mapCertificateRow(data as Row);
+    },
+
+    async deleteRevoked(certificateIds) {
+      const ids = certificateIds.filter(Boolean);
+      if (!ids.length) return 0;
+      const { data, error } = await client.rpc("delete_revoked_certificates", { p_ids: ids });
+      const message = explainCertificateError(error);
+      if (message) throw new Error(message);
+      return Number(data ?? 0);
+    },
+
+    async pendingRequests() {
+      const { data, error } = await client.rpc("my_pending_certificate_requests");
+      if (error) {
+        // Older database without the helper: treat as no pending requests.
+        if (/could not find the function|function .* does not exist|schema cache/i.test(error.message ?? "")) return [];
+        throw new Error(explainCertificateError(error) ?? "Could not load pending certificate requests.");
+      }
+      return ((data ?? []) as Row[]).map((row) => ({
+        programId: text(row.program_id),
+        requestedAt: text(row.requested_at),
+      }));
     },
   };
 }
