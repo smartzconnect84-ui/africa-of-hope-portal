@@ -6,6 +6,7 @@ import { ABOUT_META } from "./aboutContent";
 import { DEFAULT_TEAM } from "./teamContent";
 import { DEFAULT_ABOUT, DEFAULT_PRESENTATION, DEFAULT_PWA, DEFAULT_LAYOUT, DEFAULT_CAMPUS_LIFE } from './publicPresentation';
 import { DEFAULT_PUBLIC_PAGES } from '../lib/publicPages';
+import { DEFAULT_BROCHURE } from './brochureContent';
 
 // Reused by the homepage CTA band so the defaults look like today's live site
 // until an admin uploads replacements.
@@ -62,6 +63,7 @@ export const defaultThemeSettings: PortalThemeSettings = {
 };
 
 export const defaultWebsiteSettings: WebsiteSettings = {
+  brochure: DEFAULT_BROCHURE,
   aboutPage: DEFAULT_ABOUT,
   presentation: DEFAULT_PRESENTATION,
   pwa: DEFAULT_PWA,

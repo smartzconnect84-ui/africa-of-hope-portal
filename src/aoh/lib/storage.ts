@@ -156,6 +156,28 @@ export const uploadSiteAsset = (folder: string, file: File) =>
 export const pruneSiteAssets = (folder: string, keepUrl?: string) =>
   pruneFolder(SITE_ASSETS_BUCKET, folder, keepUrl);
 
+/**
+ * Uploads the generated prospectus PDF to the public site-assets bucket.
+ * Returns the viewer URL and a download URL (Content-Disposition attachment).
+ */
+export async function uploadBrochurePdf(
+  bytes: Uint8Array,
+  downloadName: string,
+): Promise<{ url: string; downloadUrl: string }> {
+  const body = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const file = new Blob([body], { type: "application/pdf" });
+  const path = `brochure/${newStorageId()}.pdf`;
+  const { error } = await supabase.storage
+    .from(SITE_ASSETS_BUCKET)
+    .upload(path, file, { cacheControl: "300", upsert: false, contentType: "application/pdf" });
+  if (error) throw new Error(explain(error.message));
+  const bucket = supabase.storage.from(SITE_ASSETS_BUCKET);
+  const url = bucket.getPublicUrl(path).data.publicUrl;
+  // A distinct filename keeps the browser download name friendly.
+  const downloadUrl = bucket.getPublicUrl(path, { download: downloadName }).data.publicUrl;
+  return { url, downloadUrl };
+}
+
 // ── Personal documents (private bucket, "profiles/<uid>/<ts>__<category>__<name>") ──
 
 const docFolder = (userId: string) => `profiles/${userId}`;

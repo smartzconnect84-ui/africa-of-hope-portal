@@ -5,7 +5,7 @@ import { resolvedPwa, validatePublicSettings, type PublicSettingsErrors } from '
 import { DEFAULT_LAYOUT, DEFAULT_PWA } from '@/aoh/data/publicPresentation';
 import { toast } from "sonner";
 import {
-  Globe, LayoutTemplate, Star, Quote, HelpCircle, Link2, Building2, Award,
+  Globe, LayoutTemplate, Star, Quote, HelpCircle, Link2, Building2, Award, FileText,
   Save, RotateCcw, Lock, GripVertical, Eye, EyeOff, LogIn as LogInIcon, Plus,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -17,11 +17,14 @@ import type { CertificateBranding, HomeSectionKey, WebsiteSettings } from "../ty
 import { DEFAULT_CERTIFICATE_BRANDING } from "../lib/certificateBrand";
 import { copySuppliedBrandAssets, builtInBrandAssets } from "../lib/brandSetup";
 import CampusLifeEditor from './CampusLifeEditor';
+import BrochureEditor from './BrochureEditor';
+import { prepareBrochureForPublish } from '@/aoh/lib/brochurePublish';
 import SiteModulesManager from './SiteModulesManager';
 import { FOUNDER_PROFILE } from "../data/teamContent";
 
 const TABS: { key: string; label: string; icon: typeof Globe; hint: string }[] = [
   { key: "modules", label: "Modules & downloads", icon: Globe, hint: "Edit, hide/delete and download every public feature" },
+  { key: "brochure", label: "Prospectus / brochure", icon: FileText, hint: "Edit the brochure and publish its PDF" },
   { key: "branding", label: "Branding & header", icon: Building2, hint: "Logo, favicon, announcement bar" },
   { key: "presentation", label: "Public design & About page", icon: Globe, hint: "Fonts, icons, complete section order and About content" },
   { key: "pwa", label: "PWA & favicon", icon: Globe, hint: "Install icons, app name, launch screen and favicon" },
@@ -162,10 +165,33 @@ export default function AdminWebsiteSettings() {
     setSaving(true);
     const publishingRevision = revision.current;
     try {
-      const err = await publishWebsiteSettings(draft);
+      // Rebuild the prospectus PDF first when its content or images changed,
+      // so the saved settings always point at the current brochure.
+      let next = draft;
+      let brochurePages: number | undefined;
+      if (draft.brochure?.enabled !== false) {
+        let prepared;
+        try {
+          prepared = await prepareBrochureForPublish(draft);
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : 'unknown error';
+          const message = `The brochure PDF could not be built: ${detail}. Nothing was published. Your draft is retained.`;
+          setPublishError(message);
+          toast.error(message);
+          return;
+        }
+        next = prepared.settings;
+        brochurePages = prepared.pages;
+        if (prepared.regenerated) setDraft(next);
+      }
+      const err = await publishWebsiteSettings(next);
       if (err) throw new Error(err);
       setDirty(revision.current !== publishingRevision);
-      toast.success("Website updated. Changes are live.");
+      toast.success(
+        brochurePages
+          ? `Website and prospectus PDF updated (${brochurePages} pages). Changes are live.`
+          : "Website updated. Changes are live.",
+      );
     } catch (error) {
       const message = 'Publishing could not be confirmed. Your draft is retained. Check the live website and your connection before trying again.';
       setPublishError(message);
@@ -254,6 +280,7 @@ export default function AdminWebsiteSettings() {
       {(publishError || Object.keys(errors).length > 0) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><p className="font-semibold">Changes have not been published. Your draft is retained.</p>{publishError && <p className="mt-2">{publishError}</p>}<ul className="mt-2 list-inside list-disc">{Object.entries(errors).map(([key, message]) => <li key={key}>{key}: {message}</li>)}</ul></div>}
       <fieldset disabled={saving || copyingBrand} className="min-w-0 space-y-5 [min-inline-size:0] disabled:opacity-75">
       {tab === "modules" && <SiteModulesManager draft={draft} patch={patch} />}
+      {tab === "brochure" && <BrochureEditor draft={draft} patch={patch} />}
       {tab === "campus" && <CampusLifeEditor draft={draft} patch={patch} />}
       {tab === 'presentation' && <PublicContentEditor draft={draft} patch={patch} errors={errors} />}
       {tab === 'pwa' && <><PwaSettingsEditor draft={draft} patch={patch} errors={errors} /><div className={`${panelClass} p-5`}><ImageBox label="Favicon" folder="favicon" round value={draft.faviconUrl} onChange={faviconUrl => patch({ faviconUrl })} />{errors.faviconUrl && <p role="alert" className="mt-2 text-sm text-rose-800">{errors.faviconUrl}</p>}</div></>}

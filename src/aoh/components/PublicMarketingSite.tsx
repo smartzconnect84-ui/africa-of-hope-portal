@@ -6,6 +6,7 @@ import {
   BookOpen, CalendarDays,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { brochureLinks } from "@/aoh/data/brochureContent";
 import type { AuthTab } from "./AuthPortal";
 import { useLocation, useNavigate } from "react-router";
 import {
@@ -181,6 +182,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
     setCachedAt(cachedPublicContentAt());
   }, [live, loading]);
   const { settings, websiteSettings: w } = state;
+  const brochure = brochureLinks(w.brochure);
   const publicPrograms = useMemo(() => state.programs.filter(p => p.published !== false), [state.programs]);
   const saved = w.navLinks.length > 0 ? w.navLinks : NAV_LINKS.map(([href, label]) => ({ id: href, href, label }));
   const navLinks = useMemo(() => {
@@ -770,7 +772,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             <p className="text-sm font-bold uppercase tracking-widest text-amber-400">{w.publicCopy["footer.started"]}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
               <li><a href="/admissions" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.apply"]}</a></li>
-              <li><a href="/prospectus-2026-2027.pdf" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Prospectus 2026/2027 (PDF)</a></li>
+              {brochure.enabled && <li><a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Prospectus 2026/2027 (PDF)</a></li>}
               <li><a href="/crash-course-certificate-payment" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Pay certificate fee</a></li>
               <li><button type="button" onClick={openLogin} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.portal"]}</button></li>
               <li><a href="/?section=support&support=donation" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.donate']}</a></li>

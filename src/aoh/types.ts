@@ -373,6 +373,8 @@ export interface WebsiteSettings {
   logos?: Partial<Record<LogoPlacement, string>>;
   /** Certificate wording, signatories and verified institutional contact details. */
   certificate?: CertificateBranding;
+  /** Editable public prospectus / brochure; the admin panel builds and publishes its PDF. */
+  brochure?: import('./data/brochureContent').BrochureContent;
   logoUrl: string;
   faviconUrl: string;
   academyName: string;
