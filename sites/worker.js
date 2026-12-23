@@ -16,6 +16,13 @@ const FILE_EXT = /\.[a-z0-9]{2,5}$/i;
 const BLOB_PREFIX = "/api/blob/";
 const MB = 1024 * 1024;
 
+// Old single-form links (shared in chats, posters and search results) go to the
+// canonical public page instead of the 404 page.
+const LEGACY_REDIRECTS = {
+  "/admission": "/admissions",
+  "/programme": "/programmes",
+};
+
 // Public marketing routes the SPA owns (mirrors src/aoh/lib/publicRoutes.ts).
 // Anything else is a genuine 404 instead of a 200 that renders the home page.
 const PUBLIC_ROUTE =
@@ -460,6 +467,18 @@ async function handleBlob(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Permanent redirect for old links, keeping any query string.
+    const legacyTarget = LEGACY_REDIRECTS[url.pathname.replace(/\/+$/, "").toLowerCase()];
+    if (legacyTarget) {
+      return withHeaders(
+        new Response(null, {
+          status: 301,
+          headers: { location: `${legacyTarget}${url.search}`, "cache-control": "public, max-age=3600" },
+        }),
+        url,
+      );
+    }
 
     if (url.pathname.startsWith(BLOB_PREFIX)) {
       try {
