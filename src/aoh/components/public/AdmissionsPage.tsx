@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Award, Banknote, CalendarCheck2, ClipboardCheck, GraduationCap, MonitorSmartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Banknote, CalendarCheck2, ClipboardCheck, Download, FileText, GraduationCap, MonitorSmartphone, Sparkles } from "lucide-react";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { PageHeroImage } from "./PageImage";
@@ -40,6 +40,9 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
             <a href="/programmes" className="inline-flex h-10 items-center rounded-xl border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10">
               Browse programmes
             </a>
+            <a href="/prospectus-2026-2027.pdf" target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10">
+              <FileText className="h-4 w-4" /> Prospectus (PDF)
+            </a>
             <a href="/term-dates" className="inline-flex h-10 items-center rounded-xl px-2 text-sm font-medium text-amber-50 underline decoration-amber-300/60 underline-offset-4 hover:text-amber-100">
               Term dates
             </a>
@@ -47,6 +50,28 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
         </div>
       </section>
       <PageHeroImage src={state.websiteSettings.pageImages?.["admissions"]} alt="Admissions" />
+
+      <section className="mx-auto max-w-6xl px-4 pt-8 sm:pt-10">
+        <div className="flex flex-col gap-4 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-900/10"><FileText className="h-5 w-5" /></span>
+            <div>
+              <h2 className="text-base font-semibold text-emerald-950">2026/2027 Prospectus</h2>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">
+                Every programme, fee, start date and admission step in one PDF. Open it in your browser or save it to read offline.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <a href="/prospectus-2026-2027.pdf" target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-700">
+              <FileText className="h-4 w-4" /> Open prospectus
+            </a>
+            <a href="/prospectus-2026-2027.pdf" download="AFRICA-OF-HOPE-2026-2027-Prospectus.pdf" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-[#16803C]">
+              <Download className="h-4 w-4" /> Download PDF
+            </a>
+          </div>
+        </div>
+      </section>
 
       <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
         <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-3">
