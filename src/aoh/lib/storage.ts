@@ -45,6 +45,11 @@ export interface ProfileDocument {
   uploadedAt: string;
 }
 
+/** True for MP4, WebM, MOV and other common video file names and URLs. */
+export function isVideoFile(value: string): boolean {
+  return /\.(mp4|webm|mov|m4v|ogv|3gp)(\?|#|$)/i.test(value.trim());
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < MB) return `${(bytes / 1024).toFixed(0)} KB`;

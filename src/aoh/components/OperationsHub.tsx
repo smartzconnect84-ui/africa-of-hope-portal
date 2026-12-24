@@ -6,7 +6,9 @@ import {
   Download,
   FileDown,
   FileText,
+  Film,
   Pencil,
+  PlayCircle,
   LineChart,
   Printer,
   Search,
@@ -25,6 +27,7 @@ import {
   documentUrl,
   editDocument,
   formatBytes,
+  isVideoFile,
   listDocuments,
   uploadDocument,
   validateDocumentFile,
@@ -42,6 +45,7 @@ import { EmptyState, panelClass, SectionHeader, StatCard } from "./Navigation";
 import EnquiryInbox from "./portal/EnquiryInbox";
 import OneSignalAdminPanel from "./admin/OneSignalAdminPanel";
 import EngagementInbox from "./portal/EngagementInbox";
+import VideoPlayerDialog from "./VideoPlayerDialog";
 import { MessageCircle, HeartHandshake } from "lucide-react";
 
 type HubTab = "resources" | "notifications" | "timetable" | "analytics" | "audit" | "enquiries" | "support";
@@ -114,6 +118,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
   const [editTarget, setEditTarget] = useState<ProfileDocument | null>(null);
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState<DocumentCategory>("Other");
+  const [videoDoc, setVideoDoc] = useState<ProfileDocument | null>(null);
   const visibleTabs = tabs.filter(({ key }) => key !== "enquiries" && key !== "support" || permissions.canAny("students.manage", "fees.manage"));
 
   useEffect(() => {
@@ -235,7 +240,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
             </div>
           </div>
           <div className="relative mt-5"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources" className="pl-9" /></div>
-          {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Loading private files…</p> : loadError ? <div role="alert" className="mt-4 text-sm text-rose-700">{loadError}<Button variant="outline" className="ml-2" onClick={() => setReload((value) => value + 1)}>Retry</Button></div> : filteredDocuments.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{filteredDocuments.map((doc) => <div key={doc.path} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 p-3"><FileText className="h-5 w-5 shrink-0 text-emerald-700" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800">{doc.name}</p><p className="text-xs text-slate-500">{doc.category} · {formatBytes(doc.size)}</p></div><Button size="icon" variant="ghost" aria-label={`Download ${doc.name}`} onClick={() => void openDocument(doc, true)}><Download /></Button>{canManageResources && <><Button size="icon" variant="ghost" disabled={busy} aria-label={`Edit ${doc.name}`} onClick={() => { setEditTarget(doc); setEditName(doc.name); setEditCategory(doc.category); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} aria-label={`Remove ${doc.name}`} onClick={() => void removeDocument(doc)}><X /></Button></>}</div>)}</div> : <div className="mt-5"><EmptyState icon={FileText} title="No resources found" hint="Upload a PDF, image, Word document or video to get started." /></div>}
+          {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Loading private files…</p> : loadError ? <div role="alert" className="mt-4 text-sm text-rose-700">{loadError}<Button variant="outline" className="ml-2" onClick={() => setReload((value) => value + 1)}>Retry</Button></div> : filteredDocuments.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{filteredDocuments.map((doc) => <div key={doc.path} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 p-3">{isVideoFile(doc.name) ? <Film className="h-5 w-5 shrink-0 text-emerald-700" /> : <FileText className="h-5 w-5 shrink-0 text-emerald-700" />}<div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800">{doc.name}</p><p className="text-xs text-slate-500">{doc.category} · {formatBytes(doc.size)}</p></div>{isVideoFile(doc.name) && <Button size="icon" variant="ghost" aria-label={`Play ${doc.name}`} onClick={() => setVideoDoc(doc)}><PlayCircle /></Button>}<Button size="icon" variant="ghost" aria-label={`Download ${doc.name}`} onClick={() => void openDocument(doc, true)}><Download /></Button>{canManageResources && <><Button size="icon" variant="ghost" disabled={busy} aria-label={`Edit ${doc.name}`} onClick={() => { setEditTarget(doc); setEditName(doc.name); setEditCategory(doc.category); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} aria-label={`Remove ${doc.name}`} onClick={() => void removeDocument(doc)}><X /></Button></>}</div>)}</div> : <div className="mt-5"><EmptyState icon={FileText} title="No resources found" hint="Upload a PDF, image, Word document or video to get started." /></div>}
         </section>
       )}
 
@@ -246,6 +251,14 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
           <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setEditTarget(null)}>Cancel</Button><Button disabled={busy || !editName.trim()} onClick={() => void saveEdit()}>{busy ? "Saving…" : "Save changes"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <VideoPlayerDialog
+        open={!!videoDoc}
+        onOpenChange={(open) => { if (!open) setVideoDoc(null); }}
+        title={videoDoc?.name ?? "Video"}
+        description={videoDoc?.category}
+        loadUrl={videoDoc ? () => documentUrl(videoDoc.path) : null}
+      />
 
       {tab === "notifications" && <><section className={cn(panelClass, "p-4 sm:p-6")}><SectionHeader title="Notifications" subtitle="Published announcements currently visible in the portal." action={<div className="flex gap-2"><Button variant="outline" onClick={() => exportRows("announcements.csv", notificationRows)}><FileDown data-icon="inline-start" /> CSV</Button><Button variant="outline" onClick={() => exportPdf("announcements.pdf", "Notifications", notificationRows)}><FileText data-icon="inline-start" /> PDF</Button></div>} />{activeAnnouncements.length ? <div className="mt-5 grid gap-3">{activeAnnouncements.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-medium text-slate-800">{item.title}</p><p className="mt-1 text-sm text-slate-600">{item.body}</p></div><span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">{item.category}</span></div><p className="mt-3 text-xs text-slate-500">{item.date} · {item.audience ?? "all"}</p></article>)}</div> : <div className="mt-5"><EmptyState icon={Bell} title="No notifications" /></div>}</section><div className="mt-4"><OneSignalAdminPanel /></div></>}
 

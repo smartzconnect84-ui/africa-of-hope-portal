@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { displayRole } from "@/aoh/lib/roleDisplay";
 import { toast } from "sonner";
 import {
-  CalendarDays, Camera, CheckCircle2, Download, Eye, FileText, FolderOpen, Image as ImageIcon,
+  CalendarDays, Camera, CheckCircle2, Download, Eye, FileText, Film, FolderOpen, Image as ImageIcon, PlayCircle,
   KeyRound, Loader2, Lock, Mail, MapPin, Phone, RefreshCw, Save, ShieldCheck, Trash2, Upload,
   User as UserIcon, UserCircle, X, type LucideIcon,
 } from "lucide-react";
@@ -11,7 +11,7 @@ import type { User } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
 import {
   DOCUMENT_CATEGORIES, DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES,
-  deleteDocument, documentUrl, formatBytes, listDocuments, pruneAvatars, uploadAvatar, uploadDocument,
+  deleteDocument, documentUrl, formatBytes, isVideoFile, listDocuments, pruneAvatars, uploadAvatar, uploadDocument,
   validateDocumentFile, validateFile, type DocumentCategory, type ProfileDocument,
 } from "@/aoh/lib/storage";
 import { panelClass, Reveal, SectionHeader } from "./Navigation";
@@ -20,6 +20,7 @@ import { INPUT_CLASS, newPasswordErrors } from "@/aoh/lib/forms";
 import UserAvatar from "./UserAvatar";
 import ReminderSettings from "./academic/ReminderSettings";
 import OneSignalPanel from "./notifications/OneSignalPanel";
+import VideoPlayerDialog from "./VideoPlayerDialog";
 import { accountId } from "@/aoh/lib/identifiers";
 import { useServiceWorkerUpdate } from "@/aoh/lib/pwa";
 import { Button } from "@/aoh/components/ui/button";
@@ -313,6 +314,7 @@ function DocumentsPanel({ user }: { user: User }) {
   const [dragging, setDragging] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ProfileDocument | null>(null);
+  const [videoDoc, setVideoDoc] = useState<ProfileDocument | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -355,6 +357,10 @@ function DocumentsPanel({ user }: { user: User }) {
   };
 
   const open = async (doc: ProfileDocument, download: boolean) => {
+    if (!download && isVideoFile(doc.name)) {
+      setVideoDoc(doc);
+      return;
+    }
     // Open the tab synchronously so pop-up blockers allow it, then point it at the signed URL.
     const win = download ? null : window.open("", "_blank");
     setPending(doc.path);
@@ -460,7 +466,7 @@ function DocumentsPanel({ user }: { user: User }) {
               return (
                 <li key={doc.path} className="flex items-center gap-3 py-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-                    {/\.(png|jpe?g|webp|gif)$/i.test(doc.name) ? <ImageIcon className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
+                    {isVideoFile(doc.name) ? <Film className="h-5 w-5" /> : /\.(png|jpe?g|webp|gif)$/i.test(doc.name) ? <ImageIcon className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-800" title={doc.name}>{doc.name}</p>
@@ -471,7 +477,7 @@ function DocumentsPanel({ user }: { user: User }) {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <IconAction label="View" icon={Eye} disabled={busy} onClick={() => void open(doc, false)} />
+                    <IconAction label={isVideoFile(doc.name) ? "Play" : "View"} icon={isVideoFile(doc.name) ? PlayCircle : Eye} disabled={busy} onClick={() => void open(doc, false)} />
                     <IconAction label="Download" icon={Download} disabled={busy} onClick={() => void open(doc, true)} />
                     <IconAction label="Delete" icon={busy ? Loader2 : Trash2} spin={busy} danger disabled={busy} onClick={() => setConfirm(doc)} />
                   </div>
@@ -481,6 +487,14 @@ function DocumentsPanel({ user }: { user: User }) {
           </ul>
         )}
       </div>
+
+      <VideoPlayerDialog
+        open={!!videoDoc}
+        onOpenChange={(o) => { if (!o) setVideoDoc(null); }}
+        title={videoDoc?.name ?? "Video"}
+        description={videoDoc?.category}
+        loadUrl={videoDoc ? () => documentUrl(videoDoc.path) : null}
+      />
 
       <AlertDialog open={Boolean(confirm)} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>

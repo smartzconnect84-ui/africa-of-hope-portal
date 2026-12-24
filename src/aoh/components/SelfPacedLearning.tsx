@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, ExternalLink, GraduationCap, Link2, Pencil, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { BookOpen, CheckCircle2, ExternalLink, GraduationCap, Link2, Pencil, PlayCircle, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { supabase } from "@/aoh/integrations/supabase/client";
-import { uploadDocument, documentUrl, DOCUMENT_TYPES } from "@/aoh/lib/storage";
+import { uploadDocument, documentUrl, DOCUMENT_TYPES, isVideoFile } from "@/aoh/lib/storage";
 import {
   approveParticipation,
   computeWeekCompletion,
@@ -43,6 +43,7 @@ import { Label } from "@/aoh/components/ui/label";
 import { Textarea } from "@/aoh/components/ui/textarea";
 import { panelClass, SectionHeader, EmptyState } from "./Navigation";
 import { toast } from "sonner";
+import VideoPlayerDialog from "./VideoPlayerDialog";
 
 const isInstructor = (role: string | null | undefined) =>
   role === "Teacher-Instructor" || role === "Instructor" || role === "School Admin" || role === "Super Admin" || role === "Director of Education"
@@ -981,7 +982,11 @@ export default function SelfPacedLearning() {
             <div className="flex justify-end">
               <a href={viewerUrl} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 underline">Open in new tab</a>
             </div>
-            <iframe src={viewerUrl} title="resource" className="h-[70vh] w-full rounded-lg border border-slate-200" />
+            {isVideoFile(viewerUrl) ? (
+              <video controls playsInline preload="metadata" src={viewerUrl} className="max-h-[70vh] w-full rounded-lg bg-black" />
+            ) : (
+              <iframe src={viewerUrl} title="resource" className="h-[70vh] w-full rounded-lg border border-slate-200" />
+            )}
           </div>
         )}
       </DialogContent>
@@ -1003,6 +1008,7 @@ function ActivityGrading({ activity, graderId }: { activity: SelfPacedActivity; 
   const [subs, setSubs] = useState<SelfPacedSubmission[]>([]);
   const [score, setScore] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [videoPath, setVideoPath] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -1032,11 +1038,20 @@ function ActivityGrading({ activity, graderId }: { activity: SelfPacedActivity; 
           {subs.map((s) => (
             <div key={s.id} className="rounded-lg bg-slate-50 p-2 text-xs">
               <p className="text-slate-700">{s.content}</p>
-              {s.fileUrl && (
+              {s.fileUrl && (isVideoFile(s.fileUrl) ? (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  <button type="button" className="inline-flex items-center gap-1 text-emerald-700 underline hover:text-emerald-900" onClick={() => setVideoPath(s.fileUrl!)}>
+                    <PlayCircle className="h-3.5 w-3.5" /> Play attachment
+                  </button>
+                  <button type="button" className="text-slate-500 underline hover:text-slate-700" onClick={() => void openAttachment(s.fileUrl!)}>
+                    Open in new tab
+                  </button>
+                </div>
+              ) : (
                 <button type="button" className="mt-1 text-emerald-700 underline hover:text-emerald-900" onClick={() => void openAttachment(s.fileUrl!)}>
                   📎 Open attachment
                 </button>
-              )}
+              ))}
               <p className="text-slate-400 mt-1">Status: {s.status} {s.score != null ? `· Score: ${s.score}` : ""}</p>
               {s.status === "submitted" && (
                 <div className="mt-2 flex gap-2">
@@ -1049,6 +1064,12 @@ function ActivityGrading({ activity, graderId }: { activity: SelfPacedActivity; 
           ))}
         </div>
       )}
+      <VideoPlayerDialog
+        open={!!videoPath}
+        onOpenChange={(open) => { if (!open) setVideoPath(null); }}
+        title="Submission attachment"
+        loadUrl={videoPath ? async () => (videoPath.startsWith("http") ? videoPath : await documentUrl(videoPath)) : null}
+      />
     </div>
   );
 }

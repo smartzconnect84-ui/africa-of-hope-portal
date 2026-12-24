@@ -10,6 +10,8 @@ import { Badge } from "@/aoh/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
 import { EmptyState, SectionHeader, panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
+import { isVideoFile } from "@/aoh/lib/storage";
+import MaterialPreviewDialog from "./MaterialPreviewDialog";
 import { durationLabel } from "@/aoh/lib/programDelivery";
 
 import { useLocale } from "@/aoh/lib/locale";
@@ -17,7 +19,24 @@ const LOW_DATA_KEY = "aoh-course-player-low-data";
 
 function isVideo(mat: TrainingMaterial): boolean {
   const url = (mat.external_url ?? "").toLowerCase();
-  return mat.material_type.toLowerCase().includes("video") || url.includes("youtube") || url.includes("youtu.be") || url.includes("vimeo") || url.includes(".mp4");
+  const mime = (mat.mime_type ?? "").toLowerCase();
+  return mime.startsWith("video/") || mat.material_type.toLowerCase().includes("video") || isVideoFile(mat.file_path ?? "") || url.includes("youtube") || url.includes("youtu.be") || url.includes("vimeo") || /\.(mp4|webm|mov|m4v|ogv)(\?|$)/.test(url);
+}
+
+/** Plays an uploaded lesson video from private storage with a fresh signed URL. */
+function UploadedVideoPlayer({ path, title }: { path: string; title: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setUrl(null); setError("");
+    academicApi.materialUrl(path).then((resolved) => { if (active) setUrl(resolved); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Could not load video."); });
+    return () => { active = false; };
+  }, [path]);
+  if (error) return <p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>;
+  if (!url) return <p role="status" className="mt-2 text-xs text-slate-500">Loading video…</p>;
+  return <video controls playsInline preload="metadata" className="mt-2 w-full rounded-lg bg-black" src={url} aria-label={title} />;
 }
 
 function embedUrl(url: string): string | null {
@@ -46,6 +65,7 @@ export default function CoursePlayer() {
   const [error, setError] = useState("");
   const [programId, setProgramId] = useState(currentUser?.programIds[0] ?? state.programs[0]?.id ?? "");
   const [activeUnitId, setActiveUnitId] = useState("");
+  const [preview, setPreview] = useState<TrainingMaterial | null>(null);
   const [lowData, setLowData] = useState(() => { try { return localStorage.getItem(LOW_DATA_KEY) === "1"; } catch { return false; } });
   const [busy, setBusy] = useState("");
   const memory = useLearningMemory(currentUser?.id);
@@ -158,24 +178,13 @@ export default function CoursePlayer() {
     finally { setBusy(""); }
   };
 
-  const openMaterial = async (mat: TrainingMaterial) => {
-    try {
-      if (mat.external_url) {
-        const win = window.open(mat.external_url, "_blank", "noopener");
-        if (!win) toast.error("Popup was blocked. Please allow popups for this site, then try again.");
-        else win.opener = null;
-        return;
-      }
-      if (mat.file_path) {
-        const popup = window.open("about:blank", "_blank", "noopener");
-        if (!popup) { toast.error("Allow pop-ups to open lesson files."); return; }
-        popup.opener = null;
-        try {
-          const url = await academicApi.materialUrl(mat.file_path);
-          popup.location.replace(url);
-        } catch (err) { popup.close(); toast.error(err instanceof Error ? err.message : String(err)); }
-      }
-    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); }
+  const openMaterial = (mat: TrainingMaterial) => {
+    // Uploaded files open in the in-app preview so videos, audio and images play in place.
+    if (mat.file_path) { setPreview(mat); return; }
+    if (!mat.external_url) return;
+    const win = window.open(mat.external_url, "_blank", "noopener");
+    if (!win) toast.error("Popup was blocked. Please allow popups for this site, then try again.");
+    else win.opener = null;
   };
 
   if (loading) return <div className={cn(panelClass, "p-10 text-center")}><Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-700" /></div>;
@@ -248,10 +257,11 @@ export default function CoursePlayer() {
                         {video ? <PlayCircle className="h-4 w-4 text-emerald-700" /> : mat.external_url ? <Link2 className="h-4 w-4 text-sky-700" /> : <FileText className="h-4 w-4 text-slate-500 dark:text-slate-300" />}
                         <span className="line-clamp-1">{mat.title}</span>
                       </p>
-                      <Button size="sm" variant="outline" onClick={() => { memory.save(active, { resource_id: mat.id }); void openMaterial(mat); }}>Open</Button>
+                      <Button size="sm" variant="outline" onClick={() => { memory.save(active, { resource_id: mat.id }); openMaterial(mat); }}>Open</Button>
                     </div>
                     {mat.description && <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{mat.description}</p>}
                     {video && !lowData && mat.external_url && /\.(mp4|webm|ogg)(\?|$)/i.test(mat.external_url) && <video key={`${active.id}:${mat.id}`} controls preload="metadata" className="mt-2 w-full bg-black" src={mat.external_url} onLoadedMetadata={(e) => { if (savedPosition?.resource_id === mat.id && savedPosition.position_seconds > 0) e.currentTarget.currentTime = Math.min(savedPosition.position_seconds, e.currentTarget.duration || savedPosition.position_seconds); }} onTimeUpdate={(e) => { if (Date.now() - videoSavedAt.current < 5000) return; videoSavedAt.current = Date.now(); memory.save(active, { resource_id: mat.id, position_seconds: e.currentTarget.currentTime, last_opened_at: new Date().toISOString() }); }} onPause={(e) => memory.save(active, { resource_id: mat.id, position_seconds: e.currentTarget.currentTime })} />}
+                    {video && !lowData && mat.file_path && <UploadedVideoPlayer path={mat.file_path} title={mat.title} />}
                     {video && embed && !lowData && (
                       <div className="mt-2 overflow-hidden rounded-lg border"><div className="aspect-video w-full"><iframe src={embed} title={mat.title} className="h-full w-full" allowFullScreen /></div></div>
                     )}
@@ -272,6 +282,7 @@ export default function CoursePlayer() {
         )}
       </div>
       </div>
+      <MaterialPreviewDialog material={preview} open={!!preview} onOpenChange={(open) => { if (!open) setPreview(null); }} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Download, Loader2 } from "lucide-react";
 import { academicApi, type TrainingMaterial } from "@/aoh/lib/academics";
+import { isVideoFile } from "@/aoh/lib/storage";
 import { Button } from "@/aoh/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/aoh/components/ui/dialog";
 
@@ -43,6 +44,7 @@ export default function MaterialPreviewDialog({
   }, [open, material]);
 
   const mime = material?.mime_type ?? "";
+  const video = mime.startsWith("video/") || isVideoFile(material?.file_path ?? "") || isVideoFile(material?.external_url ?? "");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -65,7 +67,7 @@ export default function MaterialPreviewDialog({
               // No caption track is authored for uploaded training audio, so the
               // player renders without a <track> rather than an empty one.
               <audio controls src={url} className="w-full" />
-            ) : mime.startsWith("video/") ? (
+            ) : video ? (
               // Captions are not authored for teacher-uploaded training clips.
               <video controls src={url} className="max-h-[70vh] w-full rounded-lg bg-black" />
             ) : mime === "application/pdf" ? (

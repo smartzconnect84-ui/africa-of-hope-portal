@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ClipboardList, Inbox, Loader2, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
+import { ClipboardList, Inbox, Loader2, Pencil, PlayCircle, Plus, Send, Trash2, UploadCloud } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { usePermission } from "@/aoh/hooks/usePermission";
 import { Button } from "@/aoh/components/ui/button";
@@ -14,6 +14,17 @@ import ClassworkDialog from "./ClassworkDialog";
 import { academicApi, TRAINING_MATERIAL_ACCEPT, MAX_TRAINING_MATERIAL_BYTES, SUPPORTED_TRAINING_MATERIAL_MIME_TYPES } from "@/aoh/lib/academics";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { isBlobPath, signedBlobUrl } from "@/aoh/lib/blobStore";
+import { isVideoFile } from "@/aoh/lib/storage";
+import VideoPlayerDialog from "../VideoPlayerDialog";
+
+/** Signed URL for in-app playback of a private classwork attachment. */
+async function attachmentVideoUrl(path: string): Promise<string> {
+  if (path.startsWith("http")) return path;
+  if (isBlobPath(path)) return signedBlobUrl(path);
+  const { data, error } = await supabase.storage.from("classwork-submissions").createSignedUrl(path, 600);
+  if (error || !data) throw new Error(error?.message ?? "Could not load the attachment.");
+  return data.signedUrl;
+}
 
 /** Student hand-in (text, reference and private file upload) and staff marking inbox. */
 export default function AssignmentInbox() {
@@ -33,6 +44,7 @@ export default function AssignmentInbox() {
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [classworkId, setClassworkId] = useState<string | null>(null);
+  const [videoPath, setVideoPath] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDue, setEditDue] = useState("");
@@ -268,6 +280,12 @@ export default function AssignmentInbox() {
                         {mine && <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Last hand-in: {mine.submittedAt ?? "just now"} · waiting for marking</p>}
                       </>
                     )}
+                    {(mine?.status === "Submitted" || mine?.status === "Graded") && mine.attachmentPath && isVideoFile(mine.attachmentPath) && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setVideoPath(mine.attachmentPath!)}><PlayCircle className="mr-1.5 h-4 w-4" /> Play my video</Button>
+                        <Button variant="ghost" size="sm" onClick={() => void openAttachment(mine.attachmentPath!)}>Download</Button>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -282,7 +300,14 @@ export default function AssignmentInbox() {
                         <div key={s.id} className="rounded-xl border border-slate-200 p-3">
                           <p className="text-sm font-semibold text-slate-900 dark:text-white">{st?.name ?? "Student"}</p>
                           {s.responseText && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{s.responseText}</p>}
-                          {s.attachmentPath && <Button variant="outline" size="sm" className="mt-2" onClick={() => void openAttachment(s.attachmentPath!)}>Download homework attachment</Button>}
+                          {s.attachmentPath && (isVideoFile(s.attachmentPath) ? (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <Button variant="outline" size="sm" onClick={() => setVideoPath(s.attachmentPath!)}><PlayCircle className="mr-1.5 h-4 w-4" /> Play homework video</Button>
+                              <Button variant="ghost" size="sm" onClick={() => void openAttachment(s.attachmentPath!)}>Download attachment</Button>
+                            </div>
+                          ) : (
+                            <Button variant="outline" size="sm" className="mt-2" onClick={() => void openAttachment(s.attachmentPath!)}>Download homework attachment</Button>
+                          ))}
                           <div className="mt-2 grid gap-2 sm:grid-cols-[120px_1fr_auto]">
                             <Input type="number" min={0} max={a.maxMarks} placeholder={`0–${a.maxMarks}`} value={marks[key] ?? (s.marks ?? "").toString()} onChange={(e) => setMarks((m) => ({ ...m, [key]: e.target.value }))} />
                             <Input placeholder="Feedback for the student…" value={feedback[key] ?? s.feedback ?? ""} onChange={(e) => setFeedback((f) => ({ ...f, [key]: e.target.value }))} />
@@ -308,6 +333,12 @@ export default function AssignmentInbox() {
         onOpenChange={(open) => { if (!open) setClassworkId(null); }}
         onSubmitted={() => { setClassworkId(null); void refresh(); }}
       />}
+      <VideoPlayerDialog
+        open={!!videoPath}
+        onOpenChange={(open) => { if (!open) setVideoPath(null); }}
+        title="Homework attachment"
+        loadUrl={videoPath ? () => attachmentVideoUrl(videoPath) : null}
+      />
     </div>
   );
 }
