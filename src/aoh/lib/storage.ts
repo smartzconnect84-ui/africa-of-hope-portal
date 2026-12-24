@@ -12,6 +12,7 @@ const DOCUMENT_BUCKET = "documents";
 const SITE_ASSETS_BUCKET = "site-assets";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+export const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 export const DOCUMENT_TYPES = [
   "application/pdf",
   "image/jpeg",
@@ -19,11 +20,11 @@ export const DOCUMENT_TYPES = [
   "image/webp",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ...VIDEO_TYPES,
 ];
 export const MAX_IMAGE_BYTES = 5 * MB;
 export const MAX_IMAGE_INPUT_BYTES = 15 * MB;
-export const MAX_VIDEO_BYTES = 100 * MB;
-export const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+export const MAX_VIDEO_BYTES = 50 * MB;
 export const MAX_DOCUMENT_BYTES = 10 * MB;
 
 export const DOCUMENT_CATEGORIES = [
@@ -55,6 +56,12 @@ export function validateFile(file: File, types: string[], maxBytes: number): str
   if (!types.includes(file.type)) return `"${file.name}" is not a supported file type.`;
   if (file.size > maxBytes) return `"${file.name}" is larger than ${formatBytes(maxBytes)}.`;
   return null;
+}
+
+/** Documents, profile files and My Files: videos get a bigger size limit than other files. */
+export function validateDocumentFile(file: File): string | null {
+  const maxBytes = VIDEO_TYPES.includes(file.type) ? MAX_VIDEO_BYTES : MAX_DOCUMENT_BYTES;
+  return validateFile(file, DOCUMENT_TYPES, maxBytes);
 }
 
 function extension(file: File): string {
@@ -235,7 +242,7 @@ export async function uploadDocument(
   file: File,
   category: DocumentCategory,
 ): Promise<string> {
-  const invalid = validateFile(file, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES);
+  const invalid = validateDocumentFile(file);
   if (invalid) throw new Error(invalid);
   const path = `${docFolder(userId)}/${Date.now()}${SEP}${safeName(category)}${SEP}${newStorageId()}-${safeName(file.name)}`;
   // Upload straight to Supabase Storage. The B2 worker route returned 502 and

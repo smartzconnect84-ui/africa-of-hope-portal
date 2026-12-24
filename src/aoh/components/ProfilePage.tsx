@@ -10,9 +10,9 @@ import { useApp } from "@/aoh/context/AppContext";
 import type { User } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
 import {
-  DOCUMENT_CATEGORIES, DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_IMAGE_INPUT_BYTES,
+  DOCUMENT_CATEGORIES, DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES,
   deleteDocument, documentUrl, formatBytes, listDocuments, pruneAvatars, uploadAvatar, uploadDocument,
-  validateFile, type DocumentCategory, type ProfileDocument,
+  validateDocumentFile, validateFile, type DocumentCategory, type ProfileDocument,
 } from "@/aoh/lib/storage";
 import { panelClass, Reveal, SectionHeader } from "./Navigation";
 import { AuthField } from "./AuthPortal";
@@ -334,7 +334,7 @@ function DocumentsPanel({ user }: { user: User }) {
     setUploading(true);
     let ok = 0;
     for (const file of list) {
-      const invalid = validateFile(file, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES);
+      const invalid = validateDocumentFile(file);
       if (invalid) {
         toast.error(`${file.name}: ${invalid}`);
         continue;
@@ -418,7 +418,7 @@ function DocumentsPanel({ user }: { user: User }) {
             {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
           </span>
           <span className="text-sm font-semibold text-slate-800">{uploading ? "Uploading…" : "Click or drop files here"}</span>
-          <span className="text-xs text-slate-500">PDF, Word or image files, up to {formatBytes(MAX_DOCUMENT_BYTES)} each</span>
+          <span className="text-xs text-slate-500">PDF, Word, image or video files, up to {formatBytes(MAX_DOCUMENT_BYTES)} each; videos up to {formatBytes(MAX_VIDEO_BYTES)}</span>
         </button>
         <input
           ref={input}

@@ -27,10 +27,9 @@ import {
   formatBytes,
   listDocuments,
   uploadDocument,
-  validateFile,
+  validateDocumentFile,
   DOCUMENT_CATEGORIES,
   DOCUMENT_TYPES,
-  MAX_DOCUMENT_BYTES,
   type DocumentCategory,
   type ProfileDocument,
 } from "@/aoh/lib/storage";
@@ -156,7 +155,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !currentUser || busy) return;
-    const error = validateFile(file, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES);
+    const error = validateDocumentFile(file);
     if (error) return toast.error(error);
     setBusy(true);
     try {
@@ -236,7 +235,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
             </div>
           </div>
           <div className="relative mt-5"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources" className="pl-9" /></div>
-          {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Loading private files…</p> : loadError ? <div role="alert" className="mt-4 text-sm text-rose-700">{loadError}<Button variant="outline" className="ml-2" onClick={() => setReload((value) => value + 1)}>Retry</Button></div> : filteredDocuments.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{filteredDocuments.map((doc) => <div key={doc.path} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 p-3"><FileText className="h-5 w-5 shrink-0 text-emerald-700" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800">{doc.name}</p><p className="text-xs text-slate-500">{doc.category} · {formatBytes(doc.size)}</p></div><Button size="icon" variant="ghost" aria-label={`Download ${doc.name}`} onClick={() => void openDocument(doc, true)}><Download /></Button>{canManageResources && <><Button size="icon" variant="ghost" disabled={busy} aria-label={`Edit ${doc.name}`} onClick={() => { setEditTarget(doc); setEditName(doc.name); setEditCategory(doc.category); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} aria-label={`Remove ${doc.name}`} onClick={() => void removeDocument(doc)}><X /></Button></>}</div>)}</div> : <div className="mt-5"><EmptyState icon={FileText} title="No resources found" hint="Upload a PDF, image or Word document to get started." /></div>}
+          {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Loading private files…</p> : loadError ? <div role="alert" className="mt-4 text-sm text-rose-700">{loadError}<Button variant="outline" className="ml-2" onClick={() => setReload((value) => value + 1)}>Retry</Button></div> : filteredDocuments.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{filteredDocuments.map((doc) => <div key={doc.path} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 p-3"><FileText className="h-5 w-5 shrink-0 text-emerald-700" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800">{doc.name}</p><p className="text-xs text-slate-500">{doc.category} · {formatBytes(doc.size)}</p></div><Button size="icon" variant="ghost" aria-label={`Download ${doc.name}`} onClick={() => void openDocument(doc, true)}><Download /></Button>{canManageResources && <><Button size="icon" variant="ghost" disabled={busy} aria-label={`Edit ${doc.name}`} onClick={() => { setEditTarget(doc); setEditName(doc.name); setEditCategory(doc.category); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} aria-label={`Remove ${doc.name}`} onClick={() => void removeDocument(doc)}><X /></Button></>}</div>)}</div> : <div className="mt-5"><EmptyState icon={FileText} title="No resources found" hint="Upload a PDF, image, Word document or video to get started." /></div>}
         </section>
       )}
 

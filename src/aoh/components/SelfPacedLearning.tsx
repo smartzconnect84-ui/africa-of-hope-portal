@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpen, CheckCircle2, ExternalLink, GraduationCap, Link2, Pencil, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { supabase } from "@/aoh/integrations/supabase/client";
-import { uploadDocument, documentUrl } from "@/aoh/lib/storage";
+import { uploadDocument, documentUrl, DOCUMENT_TYPES } from "@/aoh/lib/storage";
 import {
   approveParticipation,
   computeWeekCompletion,
@@ -635,6 +635,7 @@ export default function SelfPacedLearning() {
                                 {submissionFiles[a.id] ? submissionFiles[a.id]!.name.slice(0, 18) : "Attach file"}
                                 <input
                                   type="file"
+                                  accept={DOCUMENT_TYPES.join(",")}
                                   className="hidden"
                                   onChange={(e) => {
                                     const f = e.target.files?.[0] ?? null;
