@@ -59,13 +59,20 @@ let mode: Promise<boolean> | null = null;
 export function blobEnabled(): Promise<boolean> {
   if (!mode) {
     mode = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
       try {
-        const response = await fetch("/api/blob/health", { headers: { accept: "application/json" } });
+        const response = await fetch("/api/blob/health", {
+          headers: { accept: "application/json" },
+          signal: controller.signal,
+        });
         if (!response.ok) return false;
         const body = (await response.json()) as { enabled?: boolean };
         return body?.enabled === true;
       } catch {
         return false;
+      } finally {
+        clearTimeout(timer);
       }
     })().then((enabled) => {
       if (!enabled) setTimeout(() => { mode = null; }, 60_000);

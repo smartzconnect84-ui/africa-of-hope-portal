@@ -1,4 +1,4 @@
-import { blobEnabled, deleteBlob, isBlobPath, putBlob, signedBlobUrl, type BlobBucket } from "./blobStore";
+import { deleteBlob, isBlobPath, signedBlobUrl } from "./blobStore";
 
 export type AcademicApiClient = typeof import("../integrations/supabase/client.ts")["supabase"];
 type AcademicRowsQuery = ReturnType<ReturnType<AcademicApiClient["from"]>["select"]>;
@@ -302,9 +302,8 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     if (!SUPPORTED_TRAINING_MATERIAL_MIME_TYPES.has(file.type)) throw new Error("This file format is not supported. Use PDF, Office, image, audio, video, text, or ZIP files.");
     const path = trainingMaterialPath(scopeId, uploaderId, file.name, now());
     const mime = file.type || "application/octet-stream";
-    if (await blobEnabled()) {
-      return { path: await putBlob(bucket as BlobBucket, path, file, mime), mime };
-    }
+    // Supabase Storage direct upload. The B2 worker route failed with 502 for
+    // every upload, so assignments and materials no longer go through it.
     const { error } = await client.storage.from(bucket).upload(path, file, {
       contentType: mime,
       upsert: false,
