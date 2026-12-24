@@ -96,7 +96,7 @@ function header(doc: jsPDF, view: CertificateView, logo: string | null) {
 
 function titleBlock(doc: jsPDF, view: CertificateView): number {
   const centre = PAGE_W / 2;
-  const title = view.certificateType.toUpperCase();
+  const title = view.certificateTitle.toUpperCase();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(28);
   const titleLines = fitLines(doc, title, 235, 1);
@@ -133,11 +133,12 @@ function titleBlock(doc: jsPDF, view: CertificateView): number {
 }
 
 function metaRow(doc: jsPDF, view: CertificateView, top: number) {
+  const labels = view.branding;
   const entries = [
-    ...(view.completionDate ? [{ label: "DATE OF COMPLETION", value: view.completionDate }] : []),
-    { label: "CERTIFICATE ID", value: view.serial },
-    ...(view.durationDisplay ? [{ label: "COURSE DURATION", value: view.durationDisplay }] : []),
-    ...(view.award ? [{ label: "AWARD CLASSIFICATION", value: view.award }] : []),
+    ...(view.completionDate ? [{ key: "date", label: (labels.dateLabel || "Date of completion").toUpperCase(), value: view.completionDate }] : []),
+    { key: "serial", label: (labels.serialLabel || "Certificate ID").toUpperCase(), value: view.serial },
+    ...(view.durationDisplay ? [{ key: "duration", label: (labels.durationLabel || "Course duration").toUpperCase(), value: view.durationDisplay }] : []),
+    ...(view.award ? [{ key: "award", label: (labels.awardLabel || "Award classification").toUpperCase(), value: view.award }] : []),
   ];
   const left = 26;
   const right = 271;
@@ -146,7 +147,7 @@ function metaRow(doc: jsPDF, view: CertificateView, top: number) {
     const x = left + step * index + step / 2;
     setFont(doc, "helvetica", "bold", 6.2, GOLD_DEEP);
     doc.text(entry.label, x, top, { align: "center", charSpace: 0.5 });
-    const isSerial = entry.label === "CERTIFICATE ID";
+    const isSerial = entry.key === "serial";
     setFont(doc, isSerial ? "courier" : "helvetica", isSerial ? "normal" : "bold", isSerial ? 7.4 : 8.2, INK);
     const lines = fitLines(doc, entry.value, step - 8, 2);
     lines.forEach((line, i) => doc.text(line, x, top + 4.4 + i * 3.6, { align: "center" }));
@@ -227,7 +228,7 @@ export interface CertificatePdfAssets {
 /** Draws one certificate onto the current page of an existing document. */
 function drawCertificatePage(doc: jsPDF, view: CertificateView, assets: CertificatePdfAssets) {
   doc.setProperties({
-    title: `${view.certificateType} — ${view.holderName}`,
+    title: `${view.certificateTitle} — ${view.holderName}`,
     subject: `${view.awardTitle} (${view.serial})`,
     author: view.branding.institutionName,
     creator: view.branding.institutionName,
@@ -293,7 +294,7 @@ export async function downloadCertificatesPdfBatch(views: CertificateView[], fil
 
 /** Convenience: build a view model from app records. */
 export function viewFor(
-  cert: Pick<Certificate, "serial" | "issueDate" | "honors" | "grade" | "status" | "certificateType" | "completionDate">,
+  cert: Pick<Certificate, "serial" | "issueDate" | "honors" | "grade" | "status" | "certificateType" | "completionDate" | "overrides">,
   holder: Pick<User, "name" | "accountNumber"> | undefined,
   program: Pick<Program, "title" | "certification" | "durationWeeks" | "courseNumber"> | undefined,
   settings: WebsiteSettings | undefined | null,

@@ -42,6 +42,10 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   completionLine:
     "For successfully completing the required or prescribed manuals, curriculum and training modules, and assessment and evaluations for the {duration} {course} programme offered by {institution}.",
   awardingLine: "offered by AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES.",
+  dateLabel: "Date of completion",
+  serialLabel: "Certificate ID",
+  durationLabel: "Course duration",
+  awardLabel: "Award classification",
   // Tokens: {verifyUrl} · {email} · {phone} · {website} · {address}
   reportNotice:
     "Report any alteration/fraud to the registrar or verify online via website: {verifyUrl} • Email: {email} • Tel: {phone}",
@@ -85,6 +89,10 @@ export function resolveCertificateBranding(raw: unknown): CertificateBranding {
     presentationLine: text(saved.presentationLine, DEFAULT_CERTIFICATE_BRANDING.presentationLine),
     completionLine: text(saved.completionLine, DEFAULT_CERTIFICATE_BRANDING.completionLine),
     awardingLine: text(saved.awardingLine, DEFAULT_CERTIFICATE_BRANDING.awardingLine),
+    dateLabel: text(saved.dateLabel, DEFAULT_CERTIFICATE_BRANDING.dateLabel),
+    serialLabel: text(saved.serialLabel, DEFAULT_CERTIFICATE_BRANDING.serialLabel),
+    durationLabel: text(saved.durationLabel, DEFAULT_CERTIFICATE_BRANDING.durationLabel),
+    awardLabel: text(saved.awardLabel, DEFAULT_CERTIFICATE_BRANDING.awardLabel),
     reportNotice: text(saved.reportNotice, DEFAULT_CERTIFICATE_BRANDING.reportNotice),
     websiteUrl: text(saved.websiteUrl, DEFAULT_CERTIFICATE_BRANDING.websiteUrl),
     contactEmail: text(saved.contactEmail),
@@ -204,6 +212,8 @@ export interface CertificateView {
   courseTitle: string;
   courseNumber: string;
   certificateType: string;
+  /** Title line printed on the certificate; the certificate type unless edited at issue. */
+  certificateTitle: string;
   programmeType: string;
   completionDate: string;
   issueDate: string;
@@ -224,13 +234,16 @@ export interface CertificateView {
 }
 
 export function certificateViewFor(
-  cert: Pick<Certificate, "serial" | "issueDate" | "honors" | "grade" | "status" | "certificateType" | "completionDate">,
+  cert: Pick<Certificate, "serial" | "issueDate" | "honors" | "grade" | "status" | "certificateType" | "completionDate" | "overrides">,
   holder: Pick<User, "name" | "accountNumber"> | undefined,
   program: Pick<Program, "title" | "certification" | "durationWeeks" | "courseNumber"> | undefined,
   settings: WebsiteSettings | undefined | null,
 ): CertificateView {
   const branding = certificateBrandingFrom(settings);
+  const overrides = cert.overrides ?? {};
+  const edited = (value: string | undefined) => (value ?? "").trim();
   const certificateType = text(cert.certificateType, "Certificate of Completion") || "Certificate of Completion";
+  const certificateTitle = edited(overrides.title) || certificateType;
   const certification = (program?.certification ?? "").trim();
   const programmeType =
     certification && certification.toLowerCase() !== certificateType.toLowerCase()
@@ -240,9 +253,10 @@ export function certificateViewFor(
   const courseTitle = (program?.title ?? "").trim() || "Programme not recorded";
   const duration = programmeDuration(program);
   const weeks = Number(program?.durationWeeks ?? 0);
-  const durationDisplay = Number.isFinite(weeks) && weeks > 0 ? `${weeks} ${weeks === 1 ? "Week" : "Weeks"}` : "";
-  const awardTitle = certificateAwardTitle(program, certificateType);
-  const completionWording = fillCertificateTokens(branding.completionLine, {
+  const autoDuration = Number.isFinite(weeks) && weeks > 0 ? `${weeks} ${weeks === 1 ? "Week" : "Weeks"}` : "";
+  const durationDisplay = edited(overrides.duration) || autoDuration;
+  const awardTitle = edited(overrides.awardTitle) || certificateAwardTitle(program, certificateType);
+  const tokens = {
     course: courseTitle,
     award: awardTitle,
     duration: Number.isFinite(weeks) && weeks > 0 ? `${weeks}-week` : "",
@@ -251,7 +265,11 @@ export function certificateViewFor(
     parent: branding.parentName,
     type: certificateType,
     honors: cert.honors || "",
-  }) || branding.awardingLine;
+  };
+  const completionWording =
+    (edited(overrides.completionWording) ? fillCertificateTokens(edited(overrides.completionWording), tokens) : "") ||
+    fillCertificateTokens(branding.completionLine, tokens) ||
+    branding.awardingLine;
   const verificationUrl = certificateVerificationUrl(cert.serial, branding);
   const reportNotice = fillCertificateTokens(branding.reportNotice, {
     verifyUrl: certificateVerificationBase(branding),
@@ -262,11 +280,12 @@ export function certificateViewFor(
   });
   return {
     serial: cert.serial,
-    holderName: (holder?.name ?? "").trim() || "Certificate holder",
+    holderName: edited(overrides.holderName) || (holder?.name ?? "").trim() || "Certificate holder",
     holderAccountNumber: holder?.accountNumber ?? "",
     courseTitle,
     courseNumber: program?.courseNumber ?? "",
     certificateType,
+    certificateTitle,
     programmeType,
     completionDate: formatCertificateDate(cert.completionDate ?? cert.issueDate),
     issueDate: formatCertificateDate(cert.issueDate),

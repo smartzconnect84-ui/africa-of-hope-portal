@@ -37,7 +37,7 @@ export default function CertificateTemplate({
       ref={ref}
       className={`aoh-cert ${revoked ? "is-revoked" : ""} ${className}`}
       role="img"
-      aria-label={`${view.certificateType} awarded to ${view.holderName} for ${view.awardTitle}, certificate ${view.serial}`}
+      aria-label={`${view.certificateTitle} awarded to ${view.holderName} for ${view.awardTitle}, certificate ${view.serial}`}
     >
       <style>{CERTIFICATE_PRINT_CSS}</style>
 
@@ -83,7 +83,7 @@ export default function CertificateTemplate({
           </div>
         </header>
 
-        <h1 className="aoh-cert-title">{view.certificateType.toUpperCase()}</h1>
+        <h1 className="aoh-cert-title">{view.certificateTitle.toUpperCase()}</h1>
 
         <p className="aoh-cert-presented">
           <span className="aoh-cert-hairline" aria-hidden="true" />
@@ -99,23 +99,23 @@ export default function CertificateTemplate({
         <ul className="aoh-cert-meta">
           {view.completionDate ? (
             <li>
-              <span className="lbl">Date of completion</span>
+              <span className="lbl">{branding.dateLabel || "Date of completion"}</span>
               <span className="val">{view.completionDate}</span>
             </li>
           ) : null}
           <li>
-            <span className="lbl">Certificate ID</span>
+            <span className="lbl">{branding.serialLabel || "Certificate ID"}</span>
             <span className="val mono">{view.serial}</span>
           </li>
           {view.durationDisplay ? (
             <li>
-              <span className="lbl">Course duration</span>
+              <span className="lbl">{branding.durationLabel || "Course duration"}</span>
               <span className="val">{view.durationDisplay}</span>
             </li>
           ) : null}
           {view.award ? (
             <li>
-              <span className="lbl">Award classification</span>
+              <span className="lbl">{branding.awardLabel || "Award classification"}</span>
               <span className="val">{view.award}</span>
             </li>
           ) : null}

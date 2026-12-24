@@ -20,6 +20,7 @@ import type {
   AttendanceStatus,
   Certificate,
   CertificateBranding,
+  CertificateOverrides,
   Cohort,
   FeeTransaction,
   PortalThemeSettings,
@@ -138,6 +139,7 @@ interface AppContextValue {
     honors: string,
     certificateType?: string,
     completionDate?: string,
+    overrides?: CertificateOverrides,
   ) => Promise<Certificate>;
   /** CEO-side or Director of Education approval; the certificate becomes valid after both approve. */
   approveCertificate: (certificateId: string) => Promise<Certificate>;
@@ -1057,10 +1059,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await refresh();
         return null;
       },
-      issueCertificate: async (studentId, programId, honors, certificateType, completionDate) => {
+      issueCertificate: async (studentId, programId, honors, certificateType, completionDate, overrides) => {
         // The database assigns the serial and enforces completion/authorization, so the
         // browser never invents an identifier. A failure is surfaced, never faked locally.
-        const certificate = await certificatesApi.issue(studentId, programId, honors, certificateType, completionDate);
+        const certificate = await certificatesApi.issue(studentId, programId, honors, certificateType, completionDate, overrides);
         // Pending certificates stay out of the student's portal cache until both approvals release them.
         if (!(currentUser?.role === "Student" && certificate.status === "Pending Approval")) {
           setState((s) => ({

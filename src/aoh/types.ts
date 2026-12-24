@@ -148,6 +148,15 @@ export interface FeeTransaction {
   reference: string;
 }
 
+/** Per-certificate text chosen in Certificate Studio when issuing; blank fields use the generated text. */
+export interface CertificateOverrides {
+  holderName?: string;
+  title?: string;
+  completionWording?: string;
+  awardTitle?: string;
+  duration?: string;
+}
+
 export interface Certificate {
   id: string;
   studentId: string;
@@ -161,6 +170,8 @@ export interface Certificate {
   certificateType?: CertificateType | string;
   /** Date the programme requirements were met, when recorded separately from the issue date. */
   completionDate?: string;
+  /** Edited text saved with this certificate when it was issued. */
+  overrides?: CertificateOverrides;
   revokedAt?: string;
   revokedBy?: string;
   revocationReason?: string;
@@ -349,6 +360,11 @@ export interface CertificateBranding {
   presentationLine: string;
   completionLine: string;
   awardingLine: string;
+  /** Labels above the four certificate fields. */
+  dateLabel: string;
+  serialLabel: string;
+  durationLabel: string;
+  awardLabel: string;
   /** Bottom notice: alteration/fraud warning with verify URL, email and phone. Supports {tokens}. */
   reportNotice: string;
   websiteUrl: string;

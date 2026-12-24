@@ -1,11 +1,26 @@
 import { supabase } from "../integrations/supabase/client.ts";
-import type { Certificate, CertificateStatus } from "@/aoh/types";
+import type { Certificate, CertificateOverrides, CertificateStatus } from "@/aoh/types";
 
 type Row = Record<string, unknown>;
 type Client = typeof supabase;
 
 const text = (value: unknown, fallback = "") =>
   value === null || value === undefined ? fallback : typeof value === "string" ? value : String(value);
+
+const OVERRIDE_KEYS: (keyof CertificateOverrides)[] = [
+  "holderName", "title", "completionWording", "awardTitle", "duration",
+];
+
+function mapOverrides(raw: unknown): CertificateOverrides | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const row = raw as Record<string, unknown>;
+  const result: CertificateOverrides = {};
+  for (const key of OVERRIDE_KEYS) {
+    const value = typeof row[key] === "string" ? (row[key] as string).trim() : "";
+    if (value) result[key] = value;
+  }
+  return Object.keys(result).length ? result : undefined;
+}
 
 /** Maps a `certificates` row (snake_case, from the RPC or a select) to the app's Certificate type. */
 export function mapCertificateRow(row: Row): Certificate {
@@ -21,6 +36,7 @@ export function mapCertificateRow(row: Row): Certificate {
     grade: text(row.grade),
     certificateType: text(row.certificate_type, "Certificate of Completion") || "Certificate of Completion",
     completionDate: row.completion_date ? text(row.completion_date).slice(0, 10) : undefined,
+    overrides: mapOverrides(row.overrides),
     status,
     revokedAt: row.revoked_at ? text(row.revoked_at) : undefined,
     revokedBy: row.revoked_by ? text(row.revoked_by) : undefined,
@@ -96,6 +112,7 @@ export interface CertificatesApi {
     honors: string,
     certificateType?: string,
     completionDate?: string,
+    overrides?: CertificateOverrides,
   ): Promise<Certificate>;
   /** Approves the certificate on the caller's side (CEO side or Director of Education). */
   approve(certificateId: string): Promise<Certificate>;
@@ -109,14 +126,15 @@ export interface CertificatesApi {
 
 export function createCertificatesApi(client: Client): CertificatesApi {
   return {
-    async issue(studentId, programId, honors, certificateType, completionDate) {
-      if (!studentId || !programId) throw new Error("Choose a student and a programme first.");
+    async issue(studentId, programId, honors, certificateType, completionDate, overrides) {
+      if (!studentId || !programId) throw new Error("Choose an account and a programme first.");
       const { data, error } = await client.rpc("issue_certificate", {
         p_student_id: studentId,
         p_program_id: programId,
         p_honors: honors || "Pass",
         p_certificate_type: certificateType || "Certificate of Completion",
         p_completion_date: completionDate || null,
+        p_overrides: mapOverrides(overrides) ?? null,
       });
       const message = explainCertificateError(error);
       if (message) throw new Error(message);

@@ -107,6 +107,11 @@ export default function CertificateSettingsEditor({ onSaved }: { onSaved?: () =>
           onChange={(completionLine) => patch({ completionLine })}
           rows={3}
         />
+        <Field
+          label="Awarding line (used when the completion wording is blank)"
+          value={draft.awardingLine}
+          onChange={(awardingLine) => patch({ awardingLine })}
+        />
         <p className="text-[11px] leading-4 text-slate-500">
           Tokens fill in from the course being issued: <b>{"{course}"}</b> course title, <b>{"{duration}"}</b> e.g. 13-week,{" "}
           <b>{"{award}"}</b> generated award name, <b>{"{institution}"}</b>, <b>{"{type}"}</b> certificate type, <b>{"{honors}"}</b>{" "}
@@ -159,6 +164,16 @@ export default function CertificateSettingsEditor({ onSaved }: { onSaved?: () =>
               />
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 border-t border-slate-100 pt-4">
+        <h3 className="text-sm font-semibold text-slate-900">Field labels</h3>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Completion date label" value={draft.dateLabel} onChange={(dateLabel) => patch({ dateLabel })} />
+          <Field label="Certificate ID label" value={draft.serialLabel} onChange={(serialLabel) => patch({ serialLabel })} />
+          <Field label="Course duration label" value={draft.durationLabel} onChange={(durationLabel) => patch({ durationLabel })} />
+          <Field label="Award classification label" value={draft.awardLabel} onChange={(awardLabel) => patch({ awardLabel })} />
         </div>
       </div>
 

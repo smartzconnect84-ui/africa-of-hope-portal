@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermission } from "../hooks/usePermission";
-import type { Certificate } from "../types";
+import type { Certificate, CertificateOverrides } from "../types";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Input } from "@/aoh/components/ui/input";
@@ -64,6 +64,12 @@ export function CertificateStudio() {
   const [honors, setHonors] = useState("Pass");
   const [certificateType, setCertificateType] = useState<string>(CERTIFICATE_TYPES[0]);
   const [completionDate, setCompletionDate] = useState("");
+  // Per-certificate text edits made when issuing. Blank fields use the auto text.
+  const [holderName, setHolderName] = useState("");
+  const [certTitle, setCertTitle] = useState("");
+  const [awardTitle, setAwardTitle] = useState("");
+  const [durationText, setDurationText] = useState("");
+  const [wording, setWording] = useState("");
   const [query, setQuery] = useState("");
   const [designOpen, setDesignOpen] = useState(false);
   const [draftPreview, setDraftPreview] = useState(false);
@@ -76,7 +82,10 @@ export function CertificateStudio() {
   const [revoking, setRevoking] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const students = state.users.filter((u) => u.role === "Student" && u.status === "Active");
+  // Every active account can hold a certificate: students first, then staff roles.
+  const students = state.users
+    .filter((u) => u.status === "Active")
+    .sort((a, b) => Number(b.role === "Student") - Number(a.role === "Student") || a.name.localeCompare(b.name));
   const certs = canManage
     ? state.certificates
     : state.certificates.filter((c) => c.studentId === currentUser?.id);
@@ -98,41 +107,63 @@ export function CertificateStudio() {
     );
 
   const selectedStudent = students.find((s) => s.id === studentId);
-  const eligiblePrograms = selectedStudent
+  const assignedPrograms = selectedStudent
     ? state.programs.filter((p) => selectedStudent.programIds.includes(p.id))
     : [];
+  // Accounts without an assigned programme (staff accounts) can be issued any programme.
+  const eligiblePrograms = selectedStudent
+    ? (assignedPrograms.length ? assignedPrograms : state.programs)
+    : [];
   const selectedProgram = eligiblePrograms.find((p) => p.id === programId);
+  const draftOverrides: CertificateOverrides = {
+    holderName: holderName.trim() || undefined,
+    title: certTitle.trim() || undefined,
+    awardTitle: awardTitle.trim() || undefined,
+    duration: durationText.trim() || undefined,
+    completionWording: wording.trim() || undefined,
+  };
+  const draftCert = {
+    serial: "AOH-CERT-PREVIEW",
+    issueDate: new Date().toISOString().slice(0, 10),
+    honors,
+    grade: "",
+    status: "Valid" as const,
+    certificateType,
+    completionDate: completionDate || undefined,
+  };
+  const draftAutoView = selectedStudent && selectedProgram
+    ? certificateViewFor(draftCert, selectedStudent, selectedProgram, state.websiteSettings)
+    : null;
   const draftView = selectedStudent && selectedProgram
-    ? certificateViewFor(
-        {
-          serial: "AOH-CERT-PREVIEW",
-          issueDate: new Date().toISOString().slice(0, 10),
-          honors,
-          grade: "",
-          status: "Valid",
-          certificateType,
-          completionDate: completionDate || undefined,
-        },
-        selectedStudent,
-        selectedProgram,
-        state.websiteSettings,
-      )
+    ? certificateViewFor({ ...draftCert, overrides: draftOverrides }, selectedStudent, selectedProgram, state.websiteSettings)
     : null;
 
   const issue = async () => {
     if (!studentId || !programId) {
-      toast.error("Select a student and a programme before issuing");
+      toast.error("Select an account and a programme before issuing");
       return;
     }
     setIssuing(true);
     try {
-      const cert = await issueCertificate(studentId, programId, honors, certificateType, completionDate || undefined);
+      const cert = await issueCertificate(
+        studentId,
+        programId,
+        honors,
+        certificateType,
+        completionDate || undefined,
+        draftOverrides,
+      );
       toast.success(cert.status === "Pending Approval"
         ? `Certificate ${cert.serial} submitted for CEO and Director of Education approval`
         : `Certificate ${cert.serial} issued and released to the student portal`);
       setStudentId("");
       setProgramId("");
       setCompletionDate("");
+      setHolderName("");
+      setCertTitle("");
+      setAwardTitle("");
+      setDurationText("");
+      setWording("");
       setPreview(cert.status === "Valid" ? cert.id : null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -303,18 +334,19 @@ export function CertificateStudio() {
           <SectionHeader title="Issue a certificate" subtitle="The register assigns the certificate ID; existing records keep theirs" />
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             <div className="space-y-1.5">
-              <Label>Student</Label>
-              <Select value={studentId} onValueChange={(v) => { setStudentId(v); setProgramId(""); }}>
-                <SelectTrigger><SelectValue placeholder="Select student" /></SelectTrigger>
+              <Label>Account / holder</Label>
+              <Select value={studentId} onValueChange={(v) => { setStudentId(v); setProgramId(""); setHolderName(""); setWording(""); setAwardTitle(""); setDurationText(""); }}>
+                <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
                 <SelectContent>
-                  {students.map((s) => (<SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>))}
+                  {students.map((s) => (<SelectItem key={s.id} value={s.id}>{s.name} · {s.role}</SelectItem>))}
                 </SelectContent>
               </Select>
+              <p className="text-[11px] text-slate-500">All active user accounts are listed.</p>
             </div>
             <div className="space-y-1.5">
               <Label>Programme</Label>
-              <Select value={programId} onValueChange={setProgramId} disabled={!selectedStudent}>
-                <SelectTrigger><SelectValue placeholder={selectedStudent ? "Select programme" : "Pick a student first"} /></SelectTrigger>
+              <Select value={programId} onValueChange={(v) => { setProgramId(v); setWording(""); setAwardTitle(""); setDurationText(""); }} disabled={!selectedStudent}>
+                <SelectTrigger><SelectValue placeholder={selectedStudent ? "Select programme" : "Pick an account first"} /></SelectTrigger>
                 <SelectContent>
                   {eligiblePrograms.map((p) => (<SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>))}
                 </SelectContent>
@@ -349,6 +381,61 @@ export function CertificateStudio() {
                 onChange={(e) => setCompletionDate(e.target.value)}
               />
               <p className="text-[11px] text-slate-500">Leave blank to use today.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cert-holder-name">Name on certificate</Label>
+              <Input
+                id="cert-holder-name"
+                value={holderName}
+                placeholder={selectedStudent?.name || "From the selected account"}
+                onChange={(e) => setHolderName(e.target.value)}
+              />
+              <p className="text-[11px] text-slate-500">Leave blank to print the account name.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cert-title">Title on certificate</Label>
+              <Input
+                id="cert-title"
+                value={certTitle}
+                placeholder={certificateType}
+                onChange={(e) => setCertTitle(e.target.value)}
+              />
+              <p className="text-[11px] text-slate-500">Leave blank to print the certificate type above.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cert-award">Award name on certificate</Label>
+              <Input
+                id="cert-award"
+                value={awardTitle}
+                placeholder={draftAutoView?.awardTitle || "Generated from the programme"}
+                onChange={(e) => setAwardTitle(e.target.value)}
+              />
+              <p className="text-[11px] text-slate-500">Leave blank to use the course-based award name.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cert-duration">Course duration on certificate</Label>
+              <Input
+                id="cert-duration"
+                value={durationText}
+                placeholder={draftAutoView?.durationDisplay || "From the programme"}
+                onChange={(e) => setDurationText(e.target.value)}
+              />
+              <p className="text-[11px] text-slate-500">For example: 13 Weeks. Leave blank to use the programme duration.</p>
+            </div>
+            <div className="space-y-1.5 md:col-span-3">
+              <Label htmlFor="cert-wording">Completion wording on certificate</Label>
+              <textarea
+                id="cert-wording"
+                value={wording}
+                rows={3}
+                placeholder={draftAutoView?.completionWording || "Generated completion sentence for this course"}
+                onChange={(e) => setWording(e.target.value)}
+                className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              />
+              <p className="text-[11px] text-slate-500">
+                Leave blank to use the studio wording. You can also use tokens: {"{course}"}, {"{award}"}, {"{duration}"}, {"{weeks}"},{" "}
+                {"{institution}"}, {"{parent}"}, {"{type}"}, {"{honors}"}.
+              </p>
             </div>
             <div className="flex items-end">
               <Button onClick={issue} disabled={issuing} className="w-full bg-emerald-700 hover:bg-emerald-800">
