@@ -1,6 +1,6 @@
 import { supabase } from '@/aoh/integrations/supabase/client';
 import { validateFile, MAX_DOCUMENT_BYTES } from './storage';
-import { newId, newUuid } from './ids';
+import { newUuid } from './ids';
 import { deleteBlob, isBlobPath, signedBlobUrl } from './blobStore';
 
 export const REPORT_CATEGORIES = ['Registration papers', 'Audited accounts', 'Annual reports'] as const;
@@ -29,9 +29,10 @@ export async function createReport(input: ReportInput, file: File): Promise<void
   if (invalid) throw new Error(invalid);
   const signature = await file.slice(0, 5).text();
   if (signature !== '%PDF-') throw new Error('Please choose a genuine PDF document.');
-  const id = newId("doc");
-  // The storage policy only accepts a bare UUID object name (^[0-9a-f-]{36}.pdf$).
-  const path = `${newUuid()}.pdf`;
+  const id = newUuid();
+  // The table requires file_path = id + '.pdf', and the storage policy
+  // only accepts a bare UUID.pdf object name.
+  const path = `${id}.pdf`;
   const filePath = path;
   // Supabase Storage direct upload; the B2 worker route failed and stalled uploads.
   const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: 'application/pdf', upsert: false });
