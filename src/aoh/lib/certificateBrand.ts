@@ -33,13 +33,18 @@ export const CERTIFICATE_TYPES: CertificateType[] = [
  */
 export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   institutionName: "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES",
-  parentName: "AFRICA OF HOPE",
-  descriptor: "ONLINE & ONSITE PROFESSIONAL TRAINING",
-  motto: "LEARN | GAIN SKILLS | BUILD A BETTER FUTURE",
-  tagline: "SKILLS | EDUCATION | OPPORTUNITY",
-  presentationLine: "This certificate is proudly presented to",
-  completionLine: "in recognition of successfully completing the required training and assessment for",
+  parentName: "AFRICA OF HOPE, INC.",
+  descriptor: "SCHOOL OF PROFESSIONAL STUDIES (ONLINE/ON-SITE)",
+  motto: "We are here to heal, educate and empower",
+  tagline: "",
+  presentationLine: "IS PROUDLY PRESENTED TO",
+  // Tokens: {duration} 13-week · {course} · {award} · {institution} · {type} · {honors}
+  completionLine:
+    "For successfully completing the required or prescribed manuals, curriculum and training modules, and assessment and evaluations for the {duration} {course} programme offered by {institution}.",
   awardingLine: "offered by AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES.",
+  // Tokens: {verifyUrl} · {email} · {phone} · {website} · {address}
+  reportNotice:
+    "Report any alteration/fraud to the registrar or verify online via website: {verifyUrl} • Email: {email} • Tel: {phone}",
   websiteUrl: "https://www.africaofhopelr.org",
   contactEmail: "",
   contactPhone: "",
@@ -48,7 +53,8 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   sealCaption: "AFRICA OF HOPE",
   signatories: [
     { id: "director", name: "", title: "Director of Education", signatureUrl: "" },
-    { id: "coordinator", name: "", title: "Program Coordinator", signatureUrl: "" },
+    { id: "registrar", name: "Mark G. Gray", title: "Registrar/Business Manager", signatureUrl: "" },
+    { id: "ceo", name: "Emmanuel Barzon", title: "CEO/Executive Director", signatureUrl: "" },
   ],
 };
 
@@ -79,6 +85,7 @@ export function resolveCertificateBranding(raw: unknown): CertificateBranding {
     presentationLine: text(saved.presentationLine, DEFAULT_CERTIFICATE_BRANDING.presentationLine),
     completionLine: text(saved.completionLine, DEFAULT_CERTIFICATE_BRANDING.completionLine),
     awardingLine: text(saved.awardingLine, DEFAULT_CERTIFICATE_BRANDING.awardingLine),
+    reportNotice: text(saved.reportNotice, DEFAULT_CERTIFICATE_BRANDING.reportNotice),
     websiteUrl: text(saved.websiteUrl, DEFAULT_CERTIFICATE_BRANDING.websiteUrl),
     contactEmail: text(saved.contactEmail),
     contactPhone: text(saved.contactPhone),
@@ -149,6 +156,46 @@ export function programmeDuration(program: Pick<Program, "durationWeeks"> | unde
   return `${weeks} ${weeks === 1 ? "week" : "weeks"}`;
 }
 
+/** Fills {token} placeholders from a value map and tidies the spacing. */
+export function fillCertificateTokens(template: string, tokens: Record<string, string>): string {
+  return String(template || "")
+    .replace(/\{(\w+)\}/g, (_, key: string) => tokens[key] ?? "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
+}
+
+/**
+ * The award name printed on the certificate. It follows the course being issued:
+ * the programme's own certification when it is specific (for example
+ * "Certificate in Professional Graphics" or "Diploma in Audio Ads Production"),
+ * otherwise it is built from the selected certificate type and course title.
+ */
+export function certificateAwardTitle(
+  program: Pick<Program, "title" | "certification"> | undefined | null,
+  certificateType: string,
+): string {
+  const title = (program?.title ?? "").trim() || "Professional Studies";
+  const cert = (program?.certification ?? "").trim();
+  const type = (certificateType || "Certificate of Completion").trim();
+  const isDiploma = /diploma/i.test(type) || /diploma/i.test(cert);
+  const genericCert = !cert || /^certificate of (completion|achievement|participation|excellence)$/i.test(cert);
+  if (isDiploma) {
+    if (/^diploma\b/i.test(cert)) return cert;
+    if (/^certificate in\b/i.test(cert)) return cert.replace(/^certificate in\b/i, "Diploma in");
+    return `Diploma in ${title}`;
+  }
+  if (/^certificate of completion$/i.test(type)) {
+    if (cert && !genericCert) return cert;
+    return `Certificate in ${title}`;
+  }
+  if (/^professional training certificate$/i.test(type)) {
+    if (/^(certificate|diploma)\b/i.test(cert)) return cert;
+    return `Professional Training Certificate in ${title}`;
+  }
+  return `${type} in ${title}`;
+}
+
 /** Everything the certificate template and PDF renderer need, derived from real records. */
 export interface CertificateView {
   serial: string;
@@ -161,7 +208,15 @@ export interface CertificateView {
   completionDate: string;
   issueDate: string;
   duration: string;
+  /** "13 Weeks" style value for the COURSE DURATION field. */
+  durationDisplay: string;
   award: string;
+  /** Award name generated from the course being issued. */
+  awardTitle: string;
+  /** Completion sentence generated from the course, duration and certificate type. */
+  completionWording: string;
+  /** Bottom alteration/fraud notice with the verify link, email and phone filled in. */
+  reportNotice: string;
   status: CertificateStatus;
   verificationUrl: string;
   logoUrl: string;
@@ -182,20 +237,47 @@ export function certificateViewFor(
       ? certification.toUpperCase()
       : "PROFESSIONAL TRAINING PROGRAMME";
   const award = [cert.honors, cert.grade ? `Grade ${cert.grade}` : ""].filter(Boolean).join(" · ");
+  const courseTitle = (program?.title ?? "").trim() || "Programme not recorded";
+  const duration = programmeDuration(program);
+  const weeks = Number(program?.durationWeeks ?? 0);
+  const durationDisplay = Number.isFinite(weeks) && weeks > 0 ? `${weeks} ${weeks === 1 ? "Week" : "Weeks"}` : "";
+  const awardTitle = certificateAwardTitle(program, certificateType);
+  const completionWording = fillCertificateTokens(branding.completionLine, {
+    course: courseTitle,
+    award: awardTitle,
+    duration: Number.isFinite(weeks) && weeks > 0 ? `${weeks}-week` : "",
+    weeks: duration,
+    institution: branding.institutionName,
+    parent: branding.parentName,
+    type: certificateType,
+    honors: cert.honors || "",
+  }) || branding.awardingLine;
+  const verificationUrl = certificateVerificationUrl(cert.serial, branding);
+  const reportNotice = fillCertificateTokens(branding.reportNotice, {
+    verifyUrl: certificateVerificationBase(branding),
+    email: branding.contactEmail.trim(),
+    phone: branding.contactPhone.trim(),
+    website: branding.websiteUrl.trim(),
+    address: branding.contactAddress.trim(),
+  });
   return {
     serial: cert.serial,
     holderName: (holder?.name ?? "").trim() || "Certificate holder",
     holderAccountNumber: holder?.accountNumber ?? "",
-    courseTitle: (program?.title ?? "").trim() || "Programme not recorded",
+    courseTitle,
     courseNumber: program?.courseNumber ?? "",
     certificateType,
     programmeType,
     completionDate: formatCertificateDate(cert.completionDate ?? cert.issueDate),
     issueDate: formatCertificateDate(cert.issueDate),
-    duration: programmeDuration(program),
+    duration,
+    durationDisplay,
     award,
+    awardTitle,
+    completionWording,
+    reportNotice,
     status: cert.status,
-    verificationUrl: certificateVerificationUrl(cert.serial, branding),
+    verificationUrl,
     logoUrl: settings?.logos?.certificate || settings?.logoUrl || "",
     branding,
   };

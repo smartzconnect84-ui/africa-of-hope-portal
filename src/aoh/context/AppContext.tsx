@@ -19,6 +19,7 @@ import type {
   Assignment,
   AttendanceStatus,
   Certificate,
+  CertificateBranding,
   Cohort,
   FeeTransaction,
   PortalThemeSettings,
@@ -148,6 +149,8 @@ interface AppContextValue {
   updateSystemSettings: (patch: Partial<SystemSettings>) => Promise<string | null>;
   /** Publishes a whole settings object live (the CMS editor's "Publish changes" button). */
   publishWebsiteSettings: (next: WebsiteSettings) => Promise<string | null>;
+  /** Saves certificate wording, signatories, logo and footer notice (certificate managers). */
+  saveCertificateBranding: (certificate: CertificateBranding, logoUrl?: string) => Promise<string | null>;
   publishThemeSettings: (next: PortalThemeSettings) => Promise<string | null>;
   clearTransactionalData: () => string;
   importSystemData: (data: Partial<AppState>) => void;
@@ -367,6 +370,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
         savePublicContent({ ...stateRef.current, websiteSettings }, { programs: false, announcements: false });
       }
       return error;
+    };
+
+    const saveCertificateBranding = async (certificate: CertificateBranding, logoUrl?: string) => {
+      // Targeted update of only the certificate block so a certificate manager
+      // (who may not have full CMS rights) can edit signatures before issuing.
+      const rpc = await supabase.rpc("update_certificate_branding", {
+        p_certificate: certificate,
+        p_logo: logoUrl ?? null,
+      });
+      if (rpc.error) {
+        const message = rpc.error.message || "";
+        const missing = /function .* does not exist|could not find the function|schema cache/i.test(message);
+        if (!missing) {
+          return /permission|row-level security|42501|not allowed|not authorized/i.test(message)
+            ? "Your account cannot edit certificate settings. Ask a certificate manager or an administrator."
+            : message;
+        }
+        // Older database without the helper function: fall back to the settings row.
+        const current = stateRef.current.websiteSettings;
+        const next: WebsiteSettings = {
+          ...current,
+          certificate,
+          ...(logoUrl !== undefined ? { logos: { ...current.logos, certificate: logoUrl } } : {}),
+        };
+        const error = await persistSettingsPatch({ website_settings: next });
+        if (error) return error;
+        setState((s) => ({ ...s, websiteSettings: next }));
+        savePublicContent({ ...stateRef.current, websiteSettings: next }, { programs: false, announcements: false });
+        return null;
+      }
+      if (rpc.data === false) return "No settings row was found to update.";
+      setState((s) => ({
+        ...s,
+        websiteSettings: {
+          ...s.websiteSettings,
+          certificate,
+          ...(logoUrl !== undefined ? { logos: { ...s.websiteSettings.logos, certificate: logoUrl } } : {}),
+        },
+      }));
+      const updated: WebsiteSettings = {
+        ...stateRef.current.websiteSettings,
+        certificate,
+        ...(logoUrl !== undefined ? { logos: { ...stateRef.current.websiteSettings.logos, certificate: logoUrl } } : {}),
+      };
+      savePublicContent({ ...stateRef.current, websiteSettings: updated }, { programs: false, announcements: false });
+      return null;
     };
 
     const publishThemeSettings = async (themeSettings: PortalThemeSettings) => {
@@ -1084,6 +1133,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return error;
       },
       publishWebsiteSettings,
+      saveCertificateBranding,
       publishThemeSettings,
       clearTransactionalData: () => "Bulk deletion is disabled to protect real records. No data was deleted.",
       importSystemData: () => {

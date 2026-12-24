@@ -3,10 +3,12 @@ import type { CertificateView } from "@/aoh/lib/certificateBrand";
 import { CERTIFICATE_PRINT_CSS } from "./certificateStyles";
 
 /**
- * A4 landscape certificate rebuilt from real records: vector frames, the official
- * logo, a faint Africa watermark, the institutional seal, signatories from
- * configuration and a QR code that opens this record's public verification page.
- * Nothing is painted from the reference image and no name is invented.
+ * A4 landscape certificate rebuilt from real records in the format of the
+ * official completion certificate: institution header with the logo, certificate
+ * title, holder name, course-based completion wording and award, completion date,
+ * certificate ID, course duration, award classification, three signatories with
+ * signature images, the alteration/fraud notice, address and verification QR code.
+ * Nothing is painted from a reference image and no name is invented.
  */
 export default function CertificateTemplate({
   view,
@@ -24,24 +26,18 @@ export default function CertificateTemplate({
 
   useEffect(() => setLogoOk(true), [view.logoUrl]);
 
-  // Long names and long course titles shrink instead of clipping the layout.
+  // Long names and long award titles shrink instead of clipping the layout.
   const nameSize = view.holderName.length > 44 ? 1.5 : view.holderName.length > 30 ? 1.85 : 2.2;
-  const titleSize = view.courseTitle.length > 62 ? 1.02 : view.courseTitle.length > 42 ? 1.2 : 1.4;
+  const awardSize = view.awardTitle.length > 56 ? 1.3 : view.awardTitle.length > 38 ? 1.6 : 1.9;
+  const schoolLine = branding.descriptor.trim() || branding.institutionName.replace(branding.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
   const signatories = branding.signatories.filter((s) => s.name.trim() || s.title.trim() || s.signatureUrl.trim());
-  const contacts = [
-    { key: "web", label: "Web", value: branding.websiteUrl },
-    { key: "email", label: "Email", value: branding.contactEmail },
-    { key: "phone", label: "Tel", value: branding.contactPhone },
-    { key: "address", label: "Address", value: branding.contactAddress },
-  ].filter((c) => c.value.trim());
-  const verifyLabel = view.verificationUrl.replace(/^https?:\/\//, "");
 
   return (
     <div
       ref={ref}
       className={`aoh-cert ${revoked ? "is-revoked" : ""} ${className}`}
       role="img"
-      aria-label={`${view.certificateType} awarded to ${view.holderName} for ${view.courseTitle}, certificate ${view.serial}`}
+      aria-label={`${view.certificateType} awarded to ${view.holderName} for ${view.awardTitle}, certificate ${view.serial}`}
     >
       <style>{CERTIFICATE_PRINT_CSS}</style>
 
@@ -81,7 +77,7 @@ export default function CertificateTemplate({
             )}
             <div className="aoh-cert-names">
               <p className="aoh-cert-parent">{branding.parentName}</p>
-              <p className="aoh-cert-school">{branding.institutionName.replace(branding.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES"}</p>
+              <p className="aoh-cert-school">{schoolLine}</p>
               {branding.motto ? <p className="aoh-cert-motto">{branding.motto}</p> : null}
             </div>
           </div>
@@ -97,8 +93,8 @@ export default function CertificateTemplate({
 
         <p className="aoh-cert-name" style={{ fontSize: `${nameSize}cqw` }}>{view.holderName}</p>
 
-        <p className="aoh-cert-line">{branding.completionLine}</p>
-        <p className="aoh-cert-course" style={{ fontSize: `${titleSize}cqw` }}>{view.courseTitle}</p>
+        <p className="aoh-cert-line">{view.completionWording}</p>
+        <p className="aoh-cert-award" style={{ fontSize: `${awardSize}cqw` }}>{view.awardTitle.toUpperCase()}</p>
 
         <ul className="aoh-cert-meta">
           {view.completionDate ? (
@@ -111,10 +107,18 @@ export default function CertificateTemplate({
             <span className="lbl">Certificate ID</span>
             <span className="val mono">{view.serial}</span>
           </li>
-          <li>
-            <span className="lbl">Date of issue</span>
-            <span className="val">{view.issueDate || "—"}</span>
-          </li>
+          {view.durationDisplay ? (
+            <li>
+              <span className="lbl">Course duration</span>
+              <span className="val">{view.durationDisplay}</span>
+            </li>
+          ) : null}
+          {view.award ? (
+            <li>
+              <span className="lbl">Award classification</span>
+              <span className="val">{view.award}</span>
+            </li>
+          ) : null}
         </ul>
 
         <div className="aoh-cert-signatures">
@@ -133,36 +137,20 @@ export default function CertificateTemplate({
           ))}
         </div>
 
-        <div className="aoh-cert-seal" aria-hidden="true">
-          <span className="aoh-cert-seal-ring">
-            <span className="aoh-cert-seal-core">
-              <span className="aoh-cert-seal-mark">{branding.sealCaption.slice(0, 14)}</span>
-              <span className="aoh-cert-seal-status">{revoked ? "REVOKED" : "OFFICIALLY VERIFIED"}</span>
-            </span>
-          </span>
-          <span className="aoh-cert-seal-ribbon" />
-        </div>
-
         <footer className="aoh-cert-foot">
-          <div className="aoh-cert-verify">
-            {qrDataUrl ? <img src={qrDataUrl} alt={`QR code verifying certificate ${view.serial}`} className="aoh-cert-qr" /> : <span className="aoh-cert-qr empty" aria-hidden="true" />}
-            <div>
-              <p className="aoh-cert-verify-label">Verify this certificate at:</p>
-              <p className="aoh-cert-verify-url">{verifyLabel}</p>
-            </div>
+          <span className="aoh-cert-qr-spacer" aria-hidden="true" />
+          <div className="aoh-cert-foot-text">
+            {view.reportNotice ? <p className="aoh-cert-notice">{view.reportNotice}</p> : null}
+            {branding.contactAddress.trim() ? <p className="aoh-cert-address">{branding.contactAddress}</p> : null}
           </div>
-          <p className="aoh-cert-tagline">{branding.tagline}</p>
+          <div className="aoh-cert-qr-wrap">
+            {qrDataUrl ? (
+              <img src={qrDataUrl} alt={`QR code verifying certificate ${view.serial}`} className="aoh-cert-qr" />
+            ) : (
+              <span className="aoh-cert-qr empty" aria-hidden="true" />
+            )}
+          </div>
         </footer>
-
-        {contacts.length > 0 && (
-          <div className="aoh-cert-contacts">
-            {contacts.map((c) => (
-              <span key={c.key}>
-                <b>{c.label}:</b> {c.value}
-              </span>
-            ))}
-          </div>
-        )}
 
         {revoked && (
           <div className="aoh-cert-revoked" aria-hidden="true">

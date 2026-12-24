@@ -349,6 +349,8 @@ export interface CertificateBranding {
   presentationLine: string;
   completionLine: string;
   awardingLine: string;
+  /** Bottom notice: alteration/fraud warning with verify URL, email and phone. Supports {tokens}. */
+  reportNotice: string;
   websiteUrl: string;
   contactEmail: string;
   contactPhone: string;

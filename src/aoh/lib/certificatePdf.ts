@@ -40,7 +40,7 @@ function fitLines(doc: jsPDF, text: string, maxWidth: number, maxLines = 1): str
   let size = doc.getFontSize();
   let lines = doc.splitTextToSize(text, maxWidth) as string[];
   while (lines.length > maxLines && size > 6) {
-    size -= 0.5;
+    size -= 0.4;
     doc.setFontSize(size);
     lines = doc.splitTextToSize(text, maxWidth) as string[];
   }
@@ -80,161 +80,131 @@ function cornerWedges(doc: jsPDF) {
 
 function header(doc: jsPDF, view: CertificateView, logo: string | null) {
   const b = view.branding;
-  drawImageBox(doc, logo, 20, 13, 26, 19);
-  const textX = logo ? 50 : 22;
+  drawImageBox(doc, logo, 20, 12, 26, 20);
+  const textX = logo ? 49 : 21;
   setFont(doc, "helvetica", "bold", 19, GREEN);
-  const parentLines = fitLines(doc, b.parentName.toUpperCase(), 165);
-  doc.text(parentLines, textX, 23);
-  const school = b.institutionName.replace(b.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
-  setFont(doc, "helvetica", "bold", 8.6, GREEN_DEEP);
-  doc.text(school.toUpperCase(), textX, 29.4, { charSpace: 1.1 });
-  if (b.motto) {
-    setFont(doc, "helvetica", "normal", 6.4, GREEN_DEEP);
-    doc.text(b.motto.toUpperCase(), textX, 34.4, { charSpace: 0.7 });
+  const parentLines = fitLines(doc, b.parentName.toUpperCase(), 228 - textX);
+  doc.text(parentLines, textX, 22);
+  const school = b.descriptor.trim() || b.institutionName.replace(b.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
+  setFont(doc, "helvetica", "bold", 8.4, GREEN_DEEP);
+  doc.text(fitLines(doc, school.toUpperCase(), 228 - textX, 2), textX, 28.6, { charSpace: 0.9 });
+  if (b.motto.trim()) {
+    setFont(doc, "times", "italic", 8.2, GREEN_DEEP);
+    doc.text(fitLines(doc, b.motto.trim(), 228 - textX, 1), textX, 35);
   }
 }
 
-function titleBlock(doc: jsPDF, view: CertificateView) {
+function titleBlock(doc: jsPDF, view: CertificateView): number {
   const centre = PAGE_W / 2;
   const title = view.certificateType.toUpperCase();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(28);
-  const titleLines = fitLines(doc, title, 230, 2);
+  const titleLines = fitLines(doc, title, 235, 1);
   doc.setTextColor(GREEN_DEEP[0], GREEN_DEEP[1], GREEN_DEEP[2]);
-  const titleY = titleLines.length > 1 ? 53 : 57;
-  titleLines.forEach((line, i) => doc.text(line, centre, titleY + i * 11, { align: "center", charSpace: 1.6 }));
+  doc.text(titleLines, centre, 55, { align: "center", charSpace: 1.5 });
 
-  const presentedY = titleY + (titleLines.length - 1) * 11 + 10;
+  const presentedY = 64.5;
+  const presented = view.branding.presentationLine.toUpperCase();
   setFont(doc, "helvetica", "normal", 7.4, MUTED);
-  doc.text(view.branding.presentationLine.toUpperCase(), centre, presentedY, { align: "center", charSpace: 2.2 });
-  const textWidth = doc.getTextWidth(view.branding.presentationLine.toUpperCase()) + view.branding.presentationLine.length * 2.2;
+  doc.text(presented, centre, presentedY, { align: "center", charSpace: 2 });
+  // getTextWidth ignores charSpace, so add it back (2pt tracking, mm units).
+  const textWidth = doc.getTextWidth(presented) + Math.max(0, presented.length - 1) * 2 * 0.3528;
   doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
   doc.setLineWidth(0.35);
   doc.line(centre - textWidth / 2 - 24, presentedY - 1.2, centre - textWidth / 2 - 6, presentedY - 1.2);
   doc.line(centre + textWidth / 2 + 6, presentedY - 1.2, centre + textWidth / 2 + 24, presentedY - 1.2);
 
   setFont(doc, "times", "italic", 34, INK);
-  const nameLines = fitLines(doc, view.holderName, 232, 2);
-  const nameY = presentedY + 16;
+  const nameLines = fitLines(doc, view.holderName, 235, 2);
+  const nameY = 78;
   nameLines.forEach((line, i) => doc.text(line, centre, nameY + i * 12, { align: "center" }));
 
   const cursor = nameY + (nameLines.length - 1) * 12;
-  setFont(doc, "times", "normal", 9.4, MUTED);
-  const completionLines = fitLines(doc, view.branding.completionLine, 210, 2);
-  completionLines.forEach((line, i) => doc.text(line, centre, cursor + 8.5 + i * 4.6, { align: "center" }));
+  setFont(doc, "times", "normal", 9.2, MUTED);
+  const completionLines = fitLines(doc, view.completionWording, 218, 2);
+  completionLines.forEach((line, i) => doc.text(line, centre, cursor + 8.6 + i * 4.6, { align: "center" }));
 
-  const courseY = cursor + 8.5 + (completionLines.length - 1) * 4.6 + 8.5;
-  setFont(doc, "times", "bold", 18, GREEN);
-  const courseLines = fitLines(doc, view.courseTitle, 226, 2);
-  courseLines.forEach((line, i) => doc.text(line, centre, courseY + i * 8, { align: "center" }));
+  const awardY = cursor + 8.6 + (completionLines.length - 1) * 4.6 + 10;
+  setFont(doc, "helvetica", "bold", 17, GREEN);
+  const awardLines = fitLines(doc, view.awardTitle.toUpperCase(), 225, 2);
+  awardLines.forEach((line, i) => doc.text(line, centre, awardY + i * 7.4, { align: "center", charSpace: 0.6 }));
 
-  return courseY + (courseLines.length - 1) * 8;
+  return awardY + (awardLines.length - 1) * 7.4;
 }
 
 function metaRow(doc: jsPDF, view: CertificateView, top: number) {
   const entries = [
     ...(view.completionDate ? [{ label: "DATE OF COMPLETION", value: view.completionDate }] : []),
     { label: "CERTIFICATE ID", value: view.serial },
-    { label: "DATE OF ISSUE", value: view.issueDate || "—" },
+    ...(view.durationDisplay ? [{ label: "COURSE DURATION", value: view.durationDisplay }] : []),
+    ...(view.award ? [{ label: "AWARD CLASSIFICATION", value: view.award }] : []),
   ];
-  const left = 34;
-  const right = 263;
+  const left = 26;
+  const right = 271;
   const step = (right - left) / Math.max(entries.length, 1);
   entries.forEach((entry, index) => {
     const x = left + step * index + step / 2;
     setFont(doc, "helvetica", "bold", 6.2, GOLD_DEEP);
-    doc.text(entry.label, x, top, { align: "center", charSpace: 0.6 });
-    setFont(doc, "helvetica", "normal", 8.2, INK);
+    doc.text(entry.label, x, top, { align: "center", charSpace: 0.5 });
+    const isSerial = entry.label === "CERTIFICATE ID";
+    setFont(doc, isSerial ? "courier" : "helvetica", isSerial ? "normal" : "bold", isSerial ? 7.4 : 8.2, INK);
     const lines = fitLines(doc, entry.value, step - 8, 2);
     lines.forEach((line, i) => doc.text(line, x, top + 4.4 + i * 3.6, { align: "center" }));
     doc.setDrawColor(231, 217, 173);
     doc.setLineWidth(0.3);
-    doc.line(x - step / 2 + 6, top + 5 + (lines.length - 1) * 3.6, x + step / 2 - 6, top + 5 + (lines.length - 1) * 3.6);
+    doc.line(x - step / 2 + 7, top + 5.2 + (lines.length - 1) * 3.6, x + step / 2 - 7, top + 5.2 + (lines.length - 1) * 3.6);
   });
-}
-
-function seal(doc: jsPDF, view: CertificateView) {
-  const cx = PAGE_W / 2;
-  const cy = 176;
-  const r = 10.5;
-  const revoked = view.status !== "Valid";
-  const outer = revoked ? ([169, 68, 66] as [number, number, number]) : GOLD;
-  doc.setFillColor(outer[0], outer[1], outer[2]);
-  doc.circle(cx, cy, r, "F");
-  doc.setFillColor(GREEN_DEEP[0], GREEN_DEEP[1], GREEN_DEEP[2]);
-  doc.circle(cx, cy, r - 1.6, "F");
-  doc.setDrawColor(243, 227, 166);
-  doc.setLineWidth(0.4);
-  doc.circle(cx, cy, r - 1.6, "S");
-  const mark = view.branding.sealCaption.slice(0, 14).toUpperCase();
-  setFont(doc, "helvetica", "bold", 6.2, [243, 227, 166]);
-  const markLines = doc.splitTextToSize(mark, r * 1.5) as string[];
-  markLines.slice(0, 2).forEach((line, i) => doc.text(line, cx, cy - 2 + i * 3, { align: "center" }));
-  setFont(doc, "helvetica", "normal", 4.4, [235, 217, 160]);
-  doc.text(revoked ? "REVOKED" : "OFFICIALLY VERIFIED", cx, cy + 3.4, { align: "center" });
-
-  // Ribbon tails.
-  doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
-  doc.triangle(cx - 4.6, cy + r - 1, cx - 1.2, cy + r - 1, cx - 2.9, cy + r + 6, "F");
-  doc.triangle(cx + 4.6, cy + r - 1, cx + 1.2, cy + r - 1, cx + 2.9, cy + r + 6, "F");
 }
 
 function signatures(doc: jsPDF, view: CertificateView) {
   const configured = view.branding.signatories.filter((s) => s.name.trim() || s.title.trim() || s.signatureUrl.trim());
   const list = configured.length > 0 ? configured : [{ id: "blank", name: "", title: "Authorised signatory", signatureUrl: "" }];
   const shown = list.slice(0, 3);
-  const centres = shown.length === 1 ? [PAGE_W / 2] : shown.length === 2 ? [58, 239] : [50, 148.5, 247];
-  const baseline = 150;
+  const centres = shown.length === 1 ? [PAGE_W / 2] : shown.length === 2 ? [84, 213] : [55, 148.5, 242];
+  const baseline = 164;
   shown.forEach((signatory, index) => {
     const x = centres[index];
-    if (signatory.signatureUrl && drawImageBox(doc, signatory.signatureUrl, x - 25, baseline - 15, 50, 10)) {
-      // signature image drawn above the rule
-    } else if (signatory.name) {
-      setFont(doc, "times", "italic", 11, INK);
-      doc.text(signatory.name, x, baseline - 2.2, { align: "center", maxWidth: 58 });
+    const hasImage = Boolean(signatory.signatureUrl) && drawImageBox(doc, signatory.signatureUrl, x - 26, baseline - 17, 52, 10.6);
+    if (signatory.name) {
+      setFont(doc, "times", "italic", hasImage ? 9.6 : 11, INK);
+      doc.text(fitLines(doc, signatory.name, 62, 1), x, baseline - 1.9, { align: "center" });
     }
     doc.setDrawColor(148, 163, 184);
     doc.setLineWidth(0.3);
-    doc.line(x - 27, baseline, x + 27, baseline);
-    setFont(doc, "helvetica", "normal", 7.2, INK);
-    doc.text(signatory.title || "Authorised signatory", x, baseline + 4.2, { align: "center", maxWidth: 60 });
+    doc.line(x - 28, baseline, x + 28, baseline);
+    setFont(doc, "helvetica", "normal", 7.4, INK);
+    doc.text(fitLines(doc, signatory.title || "Authorised signatory", 66, 2), x, baseline + 4.4, { align: "center" });
     setFont(doc, "helvetica", "bold", 6, GREEN);
-    doc.text(view.branding.parentName.toUpperCase(), x, baseline + 8, { align: "center", charSpace: 0.5 });
+    doc.text(view.branding.parentName.toUpperCase(), x, baseline + 9.6, { align: "center", charSpace: 0.4 });
   });
 }
 
 function footer(doc: jsPDF, view: CertificateView, qr: string | null) {
   const b = view.branding;
-  drawImageBox(doc, qr, 20, 172, 21, 21);
-  if (!qr) {
+  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setLineWidth(0.25);
+  doc.line(24, 180.6, 273, 180.6);
+
+  // Verification QR at the lower left.
+  if (qr && drawImageBox(doc, qr, 16, 183, 15, 15)) {
+    // drawn
+  } else {
     doc.setDrawColor(200, 207, 203);
     doc.setLineWidth(0.3);
-    doc.rect(20, 172, 21, 21);
-  }
-  setFont(doc, "helvetica", "normal", 6.4, MUTED);
-  doc.text("Verify this certificate at:", 45, 177.4);
-  setFont(doc, "helvetica", "bold", 7.4, GREEN);
-  const verifyLabel = view.verificationUrl.replace(/^https?:\/\//, "");
-  doc.text(fitLines(doc, verifyLabel, 150, 2), 45, 181.6);
-
-  if (b.tagline.trim()) {
-    setFont(doc, "helvetica", "bold", 6.8, GREEN);
-    doc.text(b.tagline.toUpperCase(), 288, 186, { align: "right", charSpace: 1.2 });
+    doc.rect(16, 183, 15, 15);
   }
 
-  const contacts = [
-    b.websiteUrl && `Website: ${b.websiteUrl}`,
-    b.contactEmail && `Email: ${b.contactEmail}`,
-    b.contactPhone && `Tel: ${b.contactPhone}`,
-    b.contactAddress && `Address: ${b.contactAddress}`,
-  ].filter(Boolean) as string[];
-  if (contacts.length) {
-    doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
-    doc.setLineWidth(0.25);
-    doc.line(20, 194.6, 288, 194.6);
-    setFont(doc, "helvetica", "normal", 5.8, MUTED);
-    const line = contacts.join("   •   ");
-    doc.text(fitLines(doc, line, 258, 2), PAGE_W / 2, 198.4, { align: "center" });
+  const centre = PAGE_W / 2;
+  if (view.reportNotice) {
+    setFont(doc, "helvetica", "normal", 6.2, MUTED);
+    const noticeLines = fitLines(doc, view.reportNotice, 205, 2);
+    const lineH = 3.3;
+    const start = 186.4 + ((2 - noticeLines.length) * lineH) / 2;
+    noticeLines.forEach((line, i) => doc.text(line, centre, start + i * lineH, { align: "center" }));
+  }
+  if (b.contactAddress.trim()) {
+    setFont(doc, "helvetica", "bold", 6.4, GREEN_DEEP);
+    doc.text(b.contactAddress.toUpperCase(), centre, 195.6, { align: "center", charSpace: 0.7 });
   }
 }
 
@@ -258,7 +228,7 @@ export interface CertificatePdfAssets {
 function drawCertificatePage(doc: jsPDF, view: CertificateView, assets: CertificatePdfAssets) {
   doc.setProperties({
     title: `${view.certificateType} — ${view.holderName}`,
-    subject: `${view.courseTitle} (${view.serial})`,
+    subject: `${view.awardTitle} (${view.serial})`,
     author: view.branding.institutionName,
     creator: view.branding.institutionName,
   });
@@ -274,10 +244,9 @@ function drawCertificatePage(doc: jsPDF, view: CertificateView, assets: Certific
   cornerWedges(doc);
 
   header(doc, view, assets.logo ?? null);
-  const metaTop = titleBlock(doc, view) + 10;
-  metaRow(doc, view, metaTop);
+  const awardBottom = titleBlock(doc, view);
+  metaRow(doc, view, awardBottom + 11);
   signatures(doc, view);
-  seal(doc, view);
   footer(doc, view, assets.qr ?? null);
   revokedMark(doc, view);
 }

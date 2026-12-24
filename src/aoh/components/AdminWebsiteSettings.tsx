@@ -353,7 +353,20 @@ export default function AdminWebsiteSettings() {
           <div className="grid gap-4 border-t border-slate-100 pt-5">
             <Field label="Presentation wording" value={cert.presentationLine} onChange={(v) => patchCert({ presentationLine: v })} />
             <Field label="Completion wording" value={cert.completionLine} onChange={(v) => patchCert({ completionLine: v })} />
-            <Field label="Awarding wording" value={cert.awardingLine} onChange={(v) => patchCert({ awardingLine: v })} />
+            <p className="text-xs leading-5 text-slate-500">
+              Tokens fill in from the course being issued: <b>{"{course}"}</b>, <b>{"{duration}"}</b> (for example 13-week),{" "}
+              <b>{"{award}"}</b>, <b>{"{institution}"}</b>, <b>{"{type}"}</b>, <b>{"{honors}"}</b>. The award name is generated from
+              the course certification and the certificate type.
+            </p>
+            <Field label="Awarding wording (fallback)" value={cert.awardingLine} onChange={(v) => patchCert({ awardingLine: v })} />
+            <Field
+              label="Footer alteration / fraud notice"
+              value={cert.reportNotice}
+              onChange={(v) => patchCert({ reportNotice: v })}
+            />
+            <p className="text-xs leading-5 text-slate-500">
+              Tokens: <b>{"{verifyUrl}"}</b>, <b>{"{email}"}</b>, <b>{"{phone}"}</b>, <b>{"{website}"}</b>, <b>{"{address}"}</b>.
+            </p>
           </div>
           <div className="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
             <Field label="Website" value={cert.websiteUrl} onChange={(v) => patchCert({ websiteUrl: v })} />

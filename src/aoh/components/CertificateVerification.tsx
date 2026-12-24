@@ -27,8 +27,9 @@ import {
   downloadCertificateRegisterPdf, downloadCertificatesCsv, type CertificateLookup,
 } from "@/aoh/lib/certificateDownloads";
 import { downloadCertificatePdf, downloadCertificatesPdfBatch, viewFor } from "@/aoh/lib/certificatePdf";
-import { formatCertificateDate } from "@/aoh/lib/certificateBrand";
+import { certificateViewFor, formatCertificateDate } from "@/aoh/lib/certificateBrand";
 import CertificateDocument, { printCertificateElement } from "@/aoh/components/certificate/CertificateDocument";
+import CertificateSettingsEditor from "@/aoh/components/certificate/CertificateSettingsEditor";
 import { CERTIFICATE_TYPES } from "@/aoh/lib/certificateBrand";
 import { normalizeCertificateSerial, serialFromLocation } from "@/aoh/lib/verifyCertificate";
 
@@ -64,6 +65,8 @@ export function CertificateStudio() {
   const [certificateType, setCertificateType] = useState<string>(CERTIFICATE_TYPES[0]);
   const [completionDate, setCompletionDate] = useState("");
   const [query, setQuery] = useState("");
+  const [designOpen, setDesignOpen] = useState(false);
+  const [draftPreview, setDraftPreview] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
@@ -98,6 +101,23 @@ export function CertificateStudio() {
   const eligiblePrograms = selectedStudent
     ? state.programs.filter((p) => selectedStudent.programIds.includes(p.id))
     : [];
+  const selectedProgram = eligiblePrograms.find((p) => p.id === programId);
+  const draftView = selectedStudent && selectedProgram
+    ? certificateViewFor(
+        {
+          serial: "AOH-CERT-PREVIEW",
+          issueDate: new Date().toISOString().slice(0, 10),
+          honors,
+          grade: "",
+          status: "Valid",
+          certificateType,
+          completionDate: completionDate || undefined,
+        },
+        selectedStudent,
+        selectedProgram,
+        state.websiteSettings,
+      )
+    : null;
 
   const issue = async () => {
     if (!studentId || !programId) {
@@ -343,6 +363,42 @@ export function CertificateStudio() {
               : "Certificates you issue go to the CEO and Director of Education for approval. Both must approve before the student can view or download the certificate."}{" "}
             Issuing again for the same holder and programme returns the existing record — that is the authorised reissue path and it never changes a serial. Issuing is confirmed by the database register. If the certificate service is not deployed yet, the error explains what is missing — nothing is saved locally as a stand-in.
           </p>
+          {draftView && (
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  Preview before issuing: {selectedStudent?.name} · {draftView.awardTitle}
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={() => setDraftPreview((v) => !v)}>
+                  <Printer className="mr-1.5 h-3.5 w-3.5" /> {draftPreview ? "Hide preview" : "Show certificate preview"}
+                </Button>
+              </div>
+              {draftPreview && (
+                <div className="mt-3 max-h-[76vh] overflow-auto rounded-xl border border-amber-200/70 bg-white p-2">
+                  <CertificateDocument view={draftView} />
+                </div>
+              )}
+            </div>
+          )}
+        </Reveal>
+      )}
+
+      {canManage && (
+        <Reveal className={cn(panelClass, "p-5")}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <SectionHeader
+              title="Certificate design, wording & signatures"
+              subtitle="Edit the logo, wording and signatories before issuing. Changes print on every certificate for the course being issued."
+            />
+            <Button type="button" variant="outline" size="sm" onClick={() => setDesignOpen((open) => !open)}>
+              {designOpen ? "Hide editor" : "Edit design & signatures"}
+            </Button>
+          </div>
+          {designOpen && (
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <CertificateSettingsEditor />
+            </div>
+          )}
         </Reveal>
       )}
 
