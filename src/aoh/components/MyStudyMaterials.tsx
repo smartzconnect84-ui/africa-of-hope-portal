@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Download, GraduationCap, PlayCircle, Plus } from "lucide-react";
+import { BookOpen, Download, Eye, GraduationCap, PlayCircle, Plus } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import {
   createSelfPacedPlan,
@@ -13,7 +13,7 @@ import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
 import { panelClass, SectionHeader, EmptyState } from "./Navigation";
 import { isVideoFile } from "@/aoh/lib/storage";
-import VideoPlayerDialog from "./VideoPlayerDialog";
+import ResourcePreviewDialog from "./ResourcePreviewDialog";
 
 export default function MyStudyMaterials() {
   const { currentUser, state } = useApp();
@@ -23,7 +23,7 @@ export default function MyStudyMaterials() {
   const [error, setError] = useState("");
   const [programId, setProgramId] = useState("");
   const [schedule, setSchedule] = useState("");
-  const [video, setVideo] = useState<StudyMaterial | null>(null);
+  const [preview, setPreview] = useState<StudyMaterial | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -80,16 +80,7 @@ export default function MyStudyMaterials() {
 
   async function openMaterial(m: StudyMaterial) {
     if (!m.file_path) return;
-    if (isVideoFile(m.file_path) || isVideoFile(m.file_url ?? "")) {
-      setVideo(m);
-      return;
-    }
-    try {
-      const url = await materialUrl(m.file_path);
-      window.open(url, "_blank");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not open material.");
-    }
+    setPreview(m);
   }
 
   return (
@@ -144,8 +135,8 @@ export default function MyStudyMaterials() {
                   <p className="text-xs text-slate-500">{m.material_type} · {m.audience}</p>
                 </div>
                 {m.file_path && (
-                  <Button size="icon" variant="ghost" aria-label={isVideoFile(m.file_path) || isVideoFile(m.file_url ?? "") ? `Play ${m.title}` : `Open ${m.title}`} onClick={() => void openMaterial(m)}>
-                    {isVideoFile(m.file_path) || isVideoFile(m.file_url ?? "") ? <PlayCircle /> : <Download />}
+                  <Button size="icon" variant="ghost" aria-label={`Preview ${m.title}`} onClick={() => void openMaterial(m)}>
+                    {isVideoFile(m.file_path) || isVideoFile(m.file_url ?? "") ? <PlayCircle /> : <Eye />}
                   </Button>
                 )}
               </div>
@@ -154,12 +145,13 @@ export default function MyStudyMaterials() {
         )}
       </section>
 
-      <VideoPlayerDialog
-        open={!!video}
-        onOpenChange={(open) => { if (!open) setVideo(null); }}
-        title={video?.title ?? "Video"}
-        description={video?.description ?? undefined}
-        loadUrl={video?.file_path ? () => materialUrl(video.file_path!) : null}
+      <ResourcePreviewDialog
+        open={!!preview}
+        onOpenChange={(open) => { if (!open) setPreview(null); }}
+        title={preview?.title ?? "Resource"}
+        description={preview?.description ?? undefined}
+        fileName={preview?.file_path ?? preview?.file_url ?? undefined}
+        loadUrl={preview?.file_path ? () => materialUrl(preview.file_path!) : null}
       />
     </div>
   );

@@ -20,7 +20,7 @@ import { INPUT_CLASS, newPasswordErrors } from "@/aoh/lib/forms";
 import UserAvatar from "./UserAvatar";
 import ReminderSettings from "./academic/ReminderSettings";
 import OneSignalPanel from "./notifications/OneSignalPanel";
-import VideoPlayerDialog from "./VideoPlayerDialog";
+import ResourcePreviewDialog from "./ResourcePreviewDialog";
 import { accountId } from "@/aoh/lib/identifiers";
 import { useServiceWorkerUpdate } from "@/aoh/lib/pwa";
 import { Button } from "@/aoh/components/ui/button";
@@ -398,7 +398,7 @@ function DocumentsPanel({ user }: { user: User }) {
   const [dragging, setDragging] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ProfileDocument | null>(null);
-  const [videoDoc, setVideoDoc] = useState<ProfileDocument | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<ProfileDocument | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -441,8 +441,8 @@ function DocumentsPanel({ user }: { user: User }) {
   };
 
   const open = async (doc: ProfileDocument, download: boolean) => {
-    if (!download && isVideoFile(doc.name)) {
-      setVideoDoc(doc);
+    if (!download) {
+      setPreviewDoc(doc);
       return;
     }
     // Open the tab synchronously so pop-up blockers allow it, then point it at the signed URL.
@@ -572,12 +572,13 @@ function DocumentsPanel({ user }: { user: User }) {
         )}
       </div>
 
-      <VideoPlayerDialog
-        open={!!videoDoc}
-        onOpenChange={(o) => { if (!o) setVideoDoc(null); }}
-        title={videoDoc?.name ?? "Video"}
-        description={videoDoc?.category}
-        loadUrl={videoDoc ? () => documentUrl(videoDoc.path) : null}
+      <ResourcePreviewDialog
+        open={!!previewDoc}
+        onOpenChange={(o) => { if (!o) setPreviewDoc(null); }}
+        title={previewDoc?.name ?? "Resource"}
+        description={previewDoc?.category}
+        fileName={previewDoc?.name}
+        loadUrl={previewDoc ? () => documentUrl(previewDoc.path) : null}
       />
 
       <AlertDialog open={Boolean(confirm)} onOpenChange={(o) => !o && setConfirm(null)}>
