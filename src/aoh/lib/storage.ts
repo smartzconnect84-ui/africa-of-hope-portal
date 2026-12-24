@@ -91,7 +91,7 @@ function explain(message: string): string {
     : message;
 }
 
-async function uploadPublicImage(bucket: string, folder: string, file: File): Promise<string> {
+async function uploadPublicImage(bucket: string, folder: string, file: File, namePrefix = ""): Promise<string> {
   const typeOk = validateFile(file, IMAGE_TYPES, MAX_IMAGE_INPUT_BYTES);
   // Type is always enforced; oversize phone photos get compressed before the final size check.
   if (typeOk && !typeOk.includes("larger than")) throw new Error(typeOk);
@@ -103,7 +103,7 @@ async function uploadPublicImage(bucket: string, folder: string, file: File): Pr
   const optimized = await compressImage(file, preserve ? { preserveTransparency: true } : undefined);
   const invalid = validateFile(optimized, IMAGE_TYPES, MAX_IMAGE_BYTES);
   if (invalid) throw new Error(invalid);
-  const path = `${folder}/${newStorageId()}.${extension(optimized)}`;
+  const path = `${folder}/${namePrefix}${newStorageId()}.${extension(optimized)}`;
   const { error } = await supabase.storage
     .from(bucket)
     .upload(path, optimized, { cacheControl: "31536000", upsert: false, contentType: optimized.type });
@@ -138,13 +138,22 @@ async function pruneFolder(
 export const uploadAvatar = (userId: string, file: File) =>
   uploadPublicImage(AVATAR_BUCKET, userId, file);
 
+/** Uploads a profile cover photo (wide header image) and returns its public URL. */
+export const uploadCover = (userId: string, file: File) =>
+  uploadPublicImage(AVATAR_BUCKET, userId, file, "cover-");
+
 /**
  * Call after the profile row is saved so the previous photos can go.
- * Group photos share the avatars bucket under `<uid>/group-…`; only profile
- * photos may be pruned or changing an avatar would break every group chat.
+ * Group photos share the avatars bucket under `<uid>/group-…` and covers under
+ * `<uid>/cover-…`; only profile photos may be pruned or changing an avatar
+ * would break group chats and delete the cover photo.
  */
 export const pruneAvatars = (userId: string, keepUrl?: string) =>
-  pruneFolder(AVATAR_BUCKET, userId, keepUrl, (name) => !/^(group|chat)-/i.test(name));
+  pruneFolder(AVATAR_BUCKET, userId, keepUrl, (name) => !/^(group|chat|cover-)/i.test(name));
+
+/** Removes old cover photos after a new one is saved or the cover is cleared. */
+export const pruneCovers = (userId: string, keepUrl?: string) =>
+  pruneFolder(AVATAR_BUCKET, userId, keepUrl, (name) => /^cover-/i.test(name));
 
 export const uploadProgramImage = (programId: string, file: File) =>
   uploadPublicImage(PROGRAM_IMAGE_BUCKET, programId, file);

@@ -92,6 +92,7 @@ export interface ProfilePatch {
   address?: string;
   dateOfBirth?: string;
   avatarUrl?: string | null;
+  coverUrl?: string | null;
 }
 
 interface AppContextValue {
@@ -541,6 +542,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (patch.address !== undefined) row.address = patch.address || null;
         if (patch.dateOfBirth !== undefined) row.date_of_birth = patch.dateOfBirth || null;
         if (patch.avatarUrl !== undefined) row.avatar_url = patch.avatarUrl;
+        if (patch.coverUrl !== undefined) row.cover_url = patch.coverUrl;
         const { data, error } = await supabase.from("profiles").update(row).eq("id", id).select("id");
         if (error) {
           return migrationHint(error.message, "Profile fields");
@@ -554,6 +556,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...(patch.address !== undefined && { address: patch.address || undefined }),
           ...(patch.dateOfBirth !== undefined && { dateOfBirth: patch.dateOfBirth || undefined }),
           ...(patch.avatarUrl !== undefined && { avatarUrl: patch.avatarUrl || undefined }),
+          ...(patch.coverUrl !== undefined && { coverUrl: patch.coverUrl || undefined }),
         };
         setState((s) => ({ ...s, users: s.users.map((u) => (u.id === id ? { ...u, ...local } : u)) }));
         return null;

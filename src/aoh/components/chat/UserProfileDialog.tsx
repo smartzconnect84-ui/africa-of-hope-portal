@@ -42,6 +42,7 @@ export default function UserProfileDialog({
               </DialogTitle>
               <DialogDescription>Account details, live availability and contact information.</DialogDescription>
             </DialogHeader>
+            {user.coverUrl && <img src={user.coverUrl} alt={`${user.name} cover photo`} className="h-24 w-full rounded-lg object-cover" />}
             <div className="flex items-start gap-4">
               {user.avatarUrl ? (
                 <button

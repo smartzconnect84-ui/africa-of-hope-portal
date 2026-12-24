@@ -59,6 +59,7 @@ function mapUser(p: Row, cohortIds: string[]): User {
     note: p.note ? txt(p.note) : undefined,
     documents: p.documents ? txt(p.documents) : undefined,
     avatarUrl: p.avatar_url ? txt(p.avatar_url) : undefined,
+    coverUrl: p.cover_url ? txt(p.cover_url) : undefined,
     bio: p.bio ? txt(p.bio) : undefined,
     address: p.address ? txt(p.address) : undefined,
     dateOfBirth: p.date_of_birth ? txt(p.date_of_birth).slice(0, 10) : undefined,

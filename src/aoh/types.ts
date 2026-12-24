@@ -50,6 +50,7 @@ export interface User {
   /** Highest completed schooling, captured at registration. */
   educationLevel?: string;
   avatarUrl?: string;
+  coverUrl?: string;
   bio?: string;
   address?: string;
   dateOfBirth?: string;

@@ -11,7 +11,7 @@ import type { User } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
 import {
   DOCUMENT_CATEGORIES, DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES,
-  deleteDocument, documentUrl, formatBytes, isVideoFile, listDocuments, pruneAvatars, uploadAvatar, uploadDocument,
+  deleteDocument, documentUrl, formatBytes, isVideoFile, listDocuments, pruneAvatars, pruneCovers, uploadAvatar, uploadCover, uploadDocument,
   validateDocumentFile, validateFile, type DocumentCategory, type ProfileDocument,
 } from "@/aoh/lib/storage";
 import { panelClass, Reveal, SectionHeader } from "./Navigation";
@@ -101,10 +101,16 @@ function DeviceSettings() {
 function ProfileHeader({ user }: { user: User }) {
   const { updateProfile } = useApp();
   const input = useRef<HTMLInputElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
 
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+    if (coverPreview) URL.revokeObjectURL(coverPreview);
+  }, [preview, coverPreview]);
 
   const pick = async (file: File | undefined) => {
     if (!file || busy) return;
@@ -143,12 +149,90 @@ function ProfileHeader({ user }: { user: User }) {
     toast.success("Profile photo removed");
   };
 
+  const pickCover = async (file: File | undefined) => {
+    if (!file || coverBusy) return;
+    const invalid = validateFile(file, IMAGE_TYPES, MAX_IMAGE_INPUT_BYTES);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+    setCoverPreview(URL.createObjectURL(file));
+    setCoverBusy(true);
+    try {
+      const url = await uploadCover(user.id, file);
+      const err = await updateProfile(user.id, { coverUrl: url });
+      if (err) throw new Error(err);
+      void pruneCovers(user.id, url);
+      toast.success("Cover photo updated");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Cover upload failed");
+    } finally {
+      setCoverBusy(false);
+      setCoverPreview(null);
+      if (coverInput.current) coverInput.current.value = "";
+    }
+  };
+
+  const removeCover = async () => {
+    setCoverBusy(true);
+    const err = await updateProfile(user.id, { coverUrl: null });
+    setCoverBusy(false);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    void pruneCovers(user.id);
+    toast.success("Cover photo removed");
+  };
+
   const shown = { name: user.name, avatarUrl: preview ?? user.avatarUrl };
+  const shownCover = coverPreview ?? user.coverUrl;
 
   return (
     <div className={cn(panelClass, "overflow-hidden")}>
-      <div className="h-28 bg-gradient-to-r from-emerald-900 via-emerald-700 to-emerald-900 sm:h-32">
-        <div className="h-full w-full bg-[radial-gradient(circle_at_80%_20%,rgba(251,191,36,0.35),transparent_45%)]" />
+      <div className="relative h-36 overflow-hidden bg-gradient-to-r from-emerald-900 via-emerald-700 to-emerald-900 sm:h-44">
+        {shownCover ? (
+          <img src={shownCover} alt="Profile cover photo" className="h-full w-full object-cover" />
+        ) : (
+          <div className="h-full w-full bg-[radial-gradient(circle_at_80%_20%,rgba(251,191,36,0.35),transparent_45%)]" />
+        )}
+        {coverBusy && (
+          <span className="absolute inset-0 grid place-items-center bg-black/35">
+            <Loader2 className="h-6 w-6 animate-spin text-white" />
+          </span>
+        )}
+        <div className="absolute right-3 top-3 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={coverBusy}
+            onClick={() => coverInput.current?.click()}
+            className="h-9 rounded-xl bg-white/90 text-slate-800 shadow-sm backdrop-blur hover:bg-white"
+          >
+            {coverBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+            {shownCover ? "Change cover" : "Upload cover"}
+          </Button>
+          {shownCover && !coverBusy && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void removeCover()}
+              className="h-9 rounded-xl bg-white/90 text-rose-700 shadow-sm backdrop-blur hover:bg-white hover:text-rose-800"
+            >
+              <X className="h-4 w-4" /> Remove cover
+            </Button>
+          )}
+        </div>
+        <input
+          ref={coverInput}
+          type="file"
+          accept={IMAGE_TYPES.join(",")}
+          aria-label="Upload cover photo"
+          className="hidden"
+          onChange={(e) => void pickCover(e.target.files?.[0])}
+        />
       </div>
       <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:px-6">
         <div className="relative -mt-14 w-fit">
@@ -200,7 +284,7 @@ function ProfileHeader({ user }: { user: User }) {
         </div>
       </div>
       <p className="border-t border-emerald-900/5 bg-slate-50/60 px-6 py-2.5 text-xs text-slate-500">
-        <ImageIcon className="mr-1 inline h-3.5 w-3.5" /> JPG, PNG, WebP or GIF, up to {formatBytes(MAX_IMAGE_INPUT_BYTES)} (compressed to {formatBytes(MAX_IMAGE_BYTES)}). A square photo looks best.
+        <ImageIcon className="mr-1 inline h-3.5 w-3.5" /> Profile photo: JPG, PNG, WebP or GIF, up to {formatBytes(MAX_IMAGE_INPUT_BYTES)} (compressed to {formatBytes(MAX_IMAGE_BYTES)}); a square photo looks best. Cover photo: up to {formatBytes(MAX_IMAGE_INPUT_BYTES)}; a wide image looks best.
       </p>
     </div>
   );
