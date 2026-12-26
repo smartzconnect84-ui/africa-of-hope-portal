@@ -16,6 +16,31 @@ const SIX_MONTH = { category: "Six-Month Courses", weeks: 26, fee: 45 } as const
 const THREE_MONTH = { category: "Three-Month Courses", weeks: 13, fee: 30 } as const;
 const ONE_MONTH = { category: "One-Month Courses", weeks: 4, fee: 10 } as const;
 const TWO_WEEK = { category: "Two-Week Courses", weeks: 2, fee: 5 } as const;
+const CRASH = { category: "Crashed Course", weeks: 1, fee: 0 } as const;
+
+function makeCrash(
+  id: string,
+  title: string,
+  description: string,
+  entryRequirements: string,
+  studyPlan: string,
+): Program {
+  return {
+    id,
+    title,
+    category: CRASH.category,
+    durationWeeks: CRASH.weeks,
+    durationDays: 3,
+    tuition: CRASH.fee,
+    certification: "Certificate of Completion",
+    description,
+    entryRequirements,
+    studyPlan,
+    imageUrl: undefined,
+    deliveryModes: ["online"],
+    modules: [],
+  };
+}
 
 function make(
   id: string,
@@ -52,9 +77,32 @@ function make(
  * is empty or unreadable, so the public site always shows real courses.
  */
 export const CATALOG_2026: Program[] = [
+  // ── Crashed courses · 3 days · free ──────────────────────────────
+  makeCrash(
+    "cat-crash-finance",
+    "Financial Literacy",
+    "A free 3-day online training on smart money management, budgeting, saving, investing and building multiple income streams.",
+    "Open to everyone. Join with a smartphone or laptop and an internet connection.",
+    "Fully online via WhatsApp/Google Meet · 6:00 PM – 8:00 PM daily for 3 days.",
+  ),
+  makeCrash(
+    "cat-crash-leadership",
+    "Leadership and Management",
+    "A free 3-day online training in effective leadership, strategic management, team building, decision-making and organisational growth.",
+    "Open to aspiring leaders, entrepreneurs, students, professionals, NGO and community workers, managers and supervisors. Join with a smartphone or laptop and an internet connection.",
+    "Fully online · 7:00 PM – 9:00 PM daily for 3 days.",
+  ),
+  makeCrash(
+    "cat-crash-branding",
+    "Social Media Branding for Business",
+    "A practical 3-day online training on building a strong online presence, creating engaging content, growing an audience and promoting a business on social media.",
+    "Open to entrepreneurs, business owners, students, professionals and anyone who wants to promote a business online. Join with a smartphone or laptop and an internet connection.",
+    "Fully online · 5:00 PM – 7:00 PM daily for 3 days.",
+  ),
+
   // ── Six-month courses · REG 45 US$ ───────────────────────────────
   make("cat-nine-media", "Media & Communication Studies", SIX_MONTH, "Diploma in Media & Communication Studies", "News writing, reporting, presentation and media ethics with studio and field practice.", ["blended", "onsite"]),
-  make("cat-nine-teacher", "Instructor Education", SIX_MONTH, "Diploma in Instructor Education", "Lesson planning, classroom management and child-centred teaching with teaching practice.", ["onsite", "blended"]),
+  make("cat-nine-teacher", "Teacher's Education", SIX_MONTH, "Diploma in Teacher Education", "Lesson planning, classroom management and child-centred teaching with teaching practice.", ["onsite", "blended"]),
   make("cat-nine-audio", "Audio Ads Production", SIX_MONTH, "Diploma in Audio Ads Production", "Voice-over, scripting, jingles and radio commercials produced in a real studio workflow.", ["blended", "onsite"]),
   make("cat-nine-secre", "Secretarial Science", SIX_MONTH, "Diploma in Secretarial Science", "Office administration, shorthand speed, records, front-desk etiquette and computer applications.", ["onsite", "blended"]),
   make("cat-nine-admin", "School Administration", SIX_MONTH, "Diploma in School Administration", "School records, admissions, staff supervision, discipline systems and parent relations.", ["online", "blended"]),
@@ -63,7 +111,7 @@ export const CATALOG_2026: Program[] = [
 
   // ── Three-month courses · REG 30 US$ ─────────────────────────────
   make("cat-six-graphics", "Professional Graphics", THREE_MONTH, "Certificate in Professional Graphics", "Logos, flyers, branding and print design with portfolio reviews every month.", ["online", "blended"]),
-  make("cat-six-hr", "HR Management", THREE_MONTH, "Certificate in HR Management", "Recruitment, staff records, payroll basics, appraisals and workplace relations.", ["online", "blended"]),
+  make("cat-six-hr", "HR Management", THREE_MONTH, "Certificate in Human Resource Management", "Recruitment, staff records, payroll basics, appraisals and workplace relations.", ["online", "blended"]),
   make("cat-six-podcast", "General Podcasting", THREE_MONTH, "Certificate in General Podcasting", "Show formats, recording, editing and publishing podcasts that keep listeners.", ["online"]),
   make("cat-six-me", "Monitoring & Evaluation", THREE_MONTH, "Certificate in Monitoring & Evaluation", "Indicators, data collection, field tools and donor-ready M&E reports.", ["online", "blended"]),
   make("cat-six-guidance", "Guidance & Counseling", THREE_MONTH, "Certificate in Guidance & Counseling", "Counselling skills, safeguarding, youth mentorship and referral practice.", ["online", "onsite"]),

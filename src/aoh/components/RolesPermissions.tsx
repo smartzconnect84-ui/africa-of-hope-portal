@@ -4,15 +4,13 @@ import { Fragment, useState } from "react";
 import { ShieldCheck, RotateCcw, Lock } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermissions } from "../hooks/usePermission";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, permissionLabelsFor, type PermissionKey } from "../lib/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, permissionLabelsFor, roleListFrom, type PermissionKey } from "../lib/permissions";
 import type { Role } from "../types";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Button } from "@/aoh/components/ui/button";
 import { Switch } from "@/aoh/components/ui/switch";
 import { EmptyState, Reveal, SectionHeader, panelClass } from "./Navigation";
 import { cn } from "@/aoh/lib/utils";
-
-const STAFF_AND_STUDENT_ROLES = ROLES.filter((r) => r !== "Super Admin") as Exclude<Role, "Super Admin">[];
 
 /**
  * Super Admin's matrix screen. Rows are permissions grouped by `grp`,
@@ -27,6 +25,7 @@ const STAFF_AND_STUDENT_ROLES = ROLES.filter((r) => r !== "Super Admin") as Excl
 export default function RolesPermissions() {
   const { state, setRolePermission, resetRolePermissions } = useApp();
   const { isSuperAdmin } = usePermissions();
+  const staffAndStudentRoles = roleListFrom(state.roles).filter((r) => r !== "Super Admin") as Exclude<Role, "Super Admin">[];
   const [mobileRole, setMobileRole] = useState<Exclude<Role, "Super Admin">>("School Admin");
 
   if (!isSuperAdmin) {
@@ -68,7 +67,7 @@ export default function RolesPermissions() {
           subtitle="Pick a role, then scroll the list and turn permissions on or off."
         />
         <div className="mt-3 flex flex-wrap gap-2">
-          {STAFF_AND_STUDENT_ROLES.map((role) => (
+          {staffAndStudentRoles.map((role) => (
             <button
               key={role}
               type="button"
@@ -140,7 +139,7 @@ export default function RolesPermissions() {
                     <Lock className="h-3 w-3" />
                   </span>
                 </th>
-                {STAFF_AND_STUDENT_ROLES.map((role) => (
+                {staffAndStudentRoles.map((role) => (
                   <th
                     key={role}
                     className="px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500"
@@ -155,7 +154,7 @@ export default function RolesPermissions() {
                 <Fragment key={g.group}>
                   <tr className="bg-slate-50/40">
                     <td
-                      colSpan={2 + STAFF_AND_STUDENT_ROLES.length}
+                      colSpan={2 + staffAndStudentRoles.length}
                       className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-800"
                     >
                       {g.group}
@@ -171,7 +170,7 @@ export default function RolesPermissions() {
                       <td className="px-3 py-2.5 text-center">
                         <Switch checked disabled aria-label={`Super Admin: ${perm.key} (always on)`} />
                       </td>
-                      {STAFF_AND_STUDENT_ROLES.map((role) => {
+                      {staffAndStudentRoles.map((role) => {
                         const checked = grants(role).includes(perm.key as PermissionKey);
                         return (
                           <td key={role} className="px-3 py-2.5 text-center">
@@ -242,7 +241,7 @@ export default function RolesPermissions() {
       <Reveal delay={0.08} className={cn(panelClass, "p-4")}>
         <SectionHeader title="Reset a role" subtitle="Discard every custom grant and restore the default matrix for one role." />
         <div className="mt-3 flex flex-wrap gap-2">
-          {STAFF_AND_STUDENT_ROLES.map((role) => (
+          {staffAndStudentRoles.map((role) => (
             <Button
               key={role}
               variant="outline"

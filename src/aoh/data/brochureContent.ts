@@ -35,6 +35,17 @@ export interface BrochureFact {
   value: string;
 }
 
+export interface BrochureVersion {
+  /** Public URL of this published PDF. */
+  pdfUrl: string;
+  /** Same file with a download response header. */
+  downloadUrl: string;
+  /** Content fingerprint the PDF was built from. */
+  fingerprint: string;
+  /** ISO date when this version was published. */
+  publishedAt: string;
+}
+
 export interface BrochureDownloads {
   /** Public URL of the last published PDF. Empty means the built-in file is used. */
   pdfUrl: string;
@@ -43,6 +54,8 @@ export interface BrochureDownloads {
   /** Content fingerprint the PDF was built from; detects edits that need a rebuild. */
   fingerprint: string;
   publishedAt: string;
+  /** True when source data changed after the last publish. */
+  outdated?: boolean;
 }
 
 export interface BrochureContent {
@@ -67,6 +80,8 @@ export interface BrochureContent {
   sections: BrochureSection[];
   closing: { title: string; text: string; linkText: string; linkUrl: string; contact: string; note: string };
   downloads: BrochureDownloads;
+  /** Previously published prospectus versions, newest last. */
+  versions?: BrochureVersion[];
 }
 
 export const FALLBACK_BROCHURE_URL = "/prospectus-2026-2027.pdf";
@@ -112,7 +127,8 @@ export const DEFAULT_BROCHURE: BrochureContent = {
     contact: "+231 776 679 963  ·  afrohope033@gmail.com",
     note: "Verify any certificate at www.africaofhopelr.org/verify",
   },
-  downloads: { pdfUrl: "", downloadUrl: "", fingerprint: "", publishedAt: "" },
+  downloads: { pdfUrl: "", downloadUrl: "", fingerprint: "", publishedAt: "", outdated: false },
+  versions: [],
   sections: [
     {
       id: "sec-who-we-are",
@@ -189,95 +205,6 @@ export const DEFAULT_BROCHURE: BrochureContent = {
           id: "b-hours",
           type: "text",
           text: "**Office hours:** 10:00 AM – 4:00 PM, Liberian time · Online support 24/7.",
-        },
-      ],
-    },
-    {
-      id: "sec-programmes",
-      title: "Programmes at a glance",
-      blocks: [
-        {
-          id: "b-programmes-table",
-          type: "table",
-          head: ["Track", "Length", "Award", "Registration", "Courses"],
-          rows: [
-            ["Six-month courses", "26 weeks", "Diploma", "US$45", "7"],
-            ["Three-month courses", "13 weeks", "Certificate", "US$30", "9"],
-            ["One-month courses", "4 weeks", "Certificate", "US$10", "9"],
-            ["Two-week courses", "2 weeks", "Certificate", "US$5", "6"],
-            ["Crash courses", "1 week", "Certificate of Completion", "Free", "3"],
-          ],
-        },
-        { id: "b-h-six", type: "subheading", text: "4.1 Six-month diploma courses — US$45 registration" },
-        {
-          id: "b-list-six",
-          type: "bullets",
-          items: [
-            "**Audio Ads Production** — voice-over, scripting, jingles and radio commercials produced in a real studio workflow. Diploma in Audio Ads Production.",
-            "**Media & Communication Studies** — news writing, reporting, presentation and media ethics with studio and field practice. Diploma in Media & Communication Studies.",
-            "**Online-TV Production** — live streaming, camera operation, lighting, switching and publishing for online channels. Diploma in Online-TV Production.",
-            "**Professional Multimedia** — graphics, video, audio and motion for work-ready multimedia producers. Diploma in Professional Multimedia.",
-            "**School Administration** — school records, admissions, staff supervision, discipline systems and parent relations. Diploma in School Administration.",
-            "**Secretarial Science** — office administration, shorthand speed, records, front-desk etiquette and computer applications. Diploma in Secretarial Science.",
-            "**Teacher's Education** — lesson planning, classroom management and child-centred teaching with teaching practice. Diploma in Teacher Education.",
-          ],
-        },
-        { id: "b-h-three", type: "subheading", text: "4.2 Three-month certificate courses — US$30 registration" },
-        {
-          id: "b-list-three",
-          type: "bullets",
-          items: [
-            "**Digital Marketing** — social campaigns, WhatsApp selling, ads, analytics and content calendars.",
-            "**General Podcasting** — show formats, recording, editing and publishing.",
-            "**General Public Relations** — press releases, media relations, events and reputation management.",
-            "**Guidance & Counseling** — counselling skills, safeguarding, youth mentorship and referral practice.",
-            "**HR Management** — recruitment, staff records, payroll basics, appraisals and workplace relations.",
-            "**Monitoring & Evaluation** — indicators, data collection, field tools and donor-ready reports.",
-            "**Professional Graphics** — logos, flyers, branding and print design with monthly portfolio reviews.",
-            "**Project Management** — proposals, work plans, budgets, supervision and project closing.",
-            "**Video Production** — shooting, directing, editing and delivery for events, adverts and online shows.",
-          ],
-        },
-        { id: "b-h-one", type: "subheading", text: "4.3 One-month certificate courses — US$10 registration" },
-        {
-          id: "b-list-one",
-          type: "bullets",
-          items: [
-            "**Customer's Care & Reception** — front-desk service, phone handling, complaints and repeat-customer care.",
-            "**Entrepreneurship & Business** — business ideas, costing, pricing, records and starting a small enterprise.",
-            "**Introduction to Computer** — typing, files, Word, Excel, internet, email and safe device use.",
-            "**Leadership & Management** — team leadership, meetings, supervision and community organisation.",
-            "**Mobile Graphics** — professional flyers and adverts designed entirely on a smartphone.",
-            "**Mobile Multimedia** — shoot, edit and publish video, audio and graphics from one phone.",
-            "**Public Speaking** — stage confidence, speech structure, microphone technique and audience engagement.",
-            "**Social Media Management** — managing business pages, content planning, growth and customer messages.",
-            "**Video Podcasting** — video talk shows: set, lighting, hosting, editing and YouTube publishing.",
-          ],
-        },
-        { id: "b-h-two", type: "subheading", text: "4.4 Two-week certificate courses — US$5 registration" },
-        {
-          id: "b-list-two",
-          type: "bullets",
-          items: [
-            "**Book Keeping** — daily sales records, ledgers, cash control and month-end balancing.",
-            "**Event Planning** — plan, decorate, budget and coordinate weddings, programmes and launches.",
-            "**Mobile Graphics (Fast Track)** — adverts and social designs on your phone in two weeks.",
-            "**Project Proposal Writing** — clear NGO and business proposals with budgets and logframes.",
-            "**QuickBooks** — company books, invoices, expenses and simple reports.",
-            "**Speech & Article Writing** — speeches, articles and press pieces people finish reading.",
-          ],
-        },
-        { id: "b-h-crash", type: "subheading", text: "4.5 One-week crash courses — free" },
-        {
-          id: "b-list-crash",
-          type: "bullets",
-          items: ["**Financial Literacy**", "**Leadership and Management**", "**Social Media Branding for Business**"],
-        },
-        {
-          id: "b-pathway",
-          type: "callout",
-          title: "Business and marketing pathway",
-          text: "Start with *Entrepreneurship & Business* (1 month, US$10) or *Social Media Branding for Business* (1 week, free), then grow into *Digital Marketing*, *Social Media Management*, *Project Management* or *Media & Communication Studies*.",
         },
       ],
     },
@@ -453,6 +380,7 @@ export function resolveBrochure(raw?: Partial<BrochureContent> | null): Brochure
     pageHeader: { ...DEFAULT_BROCHURE.pageHeader, ...(src.pageHeader ?? {}) },
     closing: { ...DEFAULT_BROCHURE.closing, ...(src.closing ?? {}) },
     downloads: { ...DEFAULT_BROCHURE.downloads, ...(src.downloads ?? {}) },
+    versions: Array.isArray(src.versions) ? src.versions : (DEFAULT_BROCHURE.versions ?? []),
     facts: Array.isArray(src.facts) ? src.facts : DEFAULT_BROCHURE.facts,
     sections: Array.isArray(src.sections) ? src.sections : DEFAULT_BROCHURE.sections,
   };

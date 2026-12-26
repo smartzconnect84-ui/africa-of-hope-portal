@@ -16,7 +16,7 @@ import type {
 import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings } from "./defaults";
 import { CATALOG_2026 } from "./programCatalog2026";
 import { programIsPublished, removeDemoPublicData } from "../lib/publicSiteData";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, type PermissionKey } from "../lib/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES, type PermissionKey } from "../lib/permissions";
 import { resolveCertificateBranding } from "../lib/certificateBrand";
 import { mapCertificateRow } from "../lib/certificates";
 import { normalizePublicPages } from "../lib/publicPages";
@@ -427,6 +427,7 @@ export async function fetchState(
     settings,
     permissionsRows,
     rolePermissionRows,
+    roleRows,
   ] = await Promise.all([
     publicOnly ? skip() : supabase.from("profiles").select("*").limit(2000),
     supabase.from("programs").select("*").order("created_at", { ascending: true }),
@@ -443,6 +444,7 @@ export async function fetchState(
     supabase.from("system_settings").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     publicOnly ? skip() : supabase.from("permissions").select("*"),
     publicOnly ? skip() : supabase.from("role_permissions").select("*"),
+    publicOnly ? skip() : supabase.from("roles").select("name,label,description,sort,is_system").order("sort", { ascending: true }),
   ]);
 
   const results = {
@@ -460,6 +462,7 @@ export async function fetchState(
     system_settings: settings,
     permissions: permissionsRows,
     role_permissions: rolePermissionRows,
+    roles: roleRows,
   };
   const failed = Object.entries(results)
     .filter(([, res]) => res.error)
@@ -554,8 +557,17 @@ export async function fetchState(
       }, {})
     : (DEFAULT_ROLE_PERMISSIONS as unknown as Record<string, PermissionKey[]>);
 
+  const liveRoles = ((roleRows.data ?? []) as Row[]).map((r) => ({
+    name: txt(r.name) as AppState["roles"][number]["name"],
+    label: txt(r.label) || txt(r.name),
+    description: txt(r.description),
+    sort: num(r, "sort"),
+    isSystem: flag(r, "is_system", true),
+  })).filter((r) => r.name);
+
   const state: AppState = {
     users,
+    roles: liveRoles.length ? liveRoles : (previous.roles?.length ? previous.roles : ROLES.map((name, index) => ({ name, label: name, description: "", sort: (index + 1) * 10, isSystem: true }))),
     programs: mappedPrograms.length > 0 ? mappedPrograms : CATALOG_2026,
     cohorts: mappedCohorts,
     attendance: ((attendance.data ?? []) as Row[]).map((a) => ({
@@ -648,6 +660,7 @@ export async function fetchState(
   };
   if (bad("permissions")) state.permissionCatalogue = previous.permissionCatalogue;
   if (bad("role_permissions")) state.rolePermissions = previous.rolePermissions;
+  if (bad("roles")) state.roles = previous.roles;
   // A public-only read never touches the private slices, so keep them as they are.
   if (publicOnly) {
     state.users = previous.users;
@@ -659,6 +672,7 @@ export async function fetchState(
     state.certificates = previous.certificates;
     state.permissionCatalogue = previous.permissionCatalogue;
     state.rolePermissions = previous.rolePermissions;
+    state.roles = previous.roles;
   }
 
   return { state, failed, settingsStatus };

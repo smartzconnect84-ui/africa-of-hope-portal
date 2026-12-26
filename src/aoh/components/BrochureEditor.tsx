@@ -13,6 +13,7 @@ import {
 } from "@/aoh/data/brochureContent";
 import { prepareBrochureImages } from "@/aoh/lib/brochureAssets";
 import { renderBrochurePdf } from "@/aoh/lib/brochurePdf";
+import { useApp } from "@/aoh/context/AppContext";
 import { panelClass } from "./Navigation";
 import { Area, Field, ImageBox, ListEditor, Toggle, genId } from "./CmsPrimitives";
 
@@ -92,6 +93,7 @@ function IconButton({
 }
 
 export default function BrochureEditor({ draft, patch }: Props) {
+  const { state } = useApp();
   const [previewing, setPreviewing] = useState(false);
   const content = resolveBrochure(draft.brochure);
   const set = (next: BrochureContent) => patch({ brochure: next });
@@ -109,7 +111,7 @@ export default function BrochureEditor({ draft, patch }: Props) {
     setPreviewing(true);
     try {
       const images = await prepareBrochureImages(content);
-      const { bytes, pages } = renderBrochurePdf(content, images);
+      const { bytes, pages } = renderBrochurePdf(content, images, state.programs.filter((p) => p.published !== false));
       const body = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       const url = URL.createObjectURL(new Blob([body], { type: "application/pdf" }));
       if (win) win.location.href = url;
@@ -236,7 +238,9 @@ export default function BrochureEditor({ draft, patch }: Props) {
           onChange={(enabled) => set({ ...content, enabled })}
         />
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
-          {pdfUpToDate ? (
+          {content.downloads.outdated ? (
+            <><span className="font-semibold text-rose-800">Published prospectus is outdated.</span> Programme, fee or admission data changed. Click Publish changes to generate and publish a new version.</>
+          ) : pdfUpToDate ? (
             <>
               <span className="font-semibold text-emerald-800">Published PDF is current.</span>{" "}
               Last built {content.downloads.publishedAt ? new Date(content.downloads.publishedAt).toLocaleString() : "—"}.{" "}
@@ -250,6 +254,20 @@ export default function BrochureEditor({ draft, patch }: Props) {
             <><span className="font-semibold text-slate-700">No admin-built PDF yet.</span> The site shows the built-in prospectus file. Click Publish changes to build and publish your own PDF.</>
           )}
         </div>
+        {Array.isArray(content.versions) && content.versions.length > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600">
+            <p className="font-semibold text-slate-800">Previous versions</p>
+            <ul className="mt-1 space-y-1">
+              {content.versions.map((v, i) => (
+                <li key={`${v.pdfUrl}-${i}`} className="flex flex-wrap items-center gap-2">
+                  <span>{v.publishedAt ? new Date(v.publishedAt).toLocaleString() : "—"}</span>
+                  <a href={v.pdfUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-800 underline">Open</a>
+                  <a href={v.downloadUrl} className="font-semibold text-emerald-800 underline">Download</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className={`${panelClass} grid gap-4 p-5`}>

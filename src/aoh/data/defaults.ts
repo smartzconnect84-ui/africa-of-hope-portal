@@ -1,5 +1,5 @@
 import type { AppState, PortalThemeSettings, SystemSettings, WebsiteSettings } from "../types";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "../lib/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLES } from "../lib/permissions";
 import { CATALOG_2026 } from "./programCatalog2026";
 import { DEFAULT_PUBLIC_COPY, DEFAULT_SUPPORT } from "./publicContent";
 import { ABOUT_META } from "./aboutContent";
@@ -409,6 +409,7 @@ eyebrow: "Our work",
 
 export const initialState: AppState = {
   users: [],
+  roles: ROLES.map((name, index) => ({ name, label: name, description: "", sort: (index + 1) * 10, isSystem: true })),
   programs: CATALOG_2026,
   cohorts: [],
   attendance: [],

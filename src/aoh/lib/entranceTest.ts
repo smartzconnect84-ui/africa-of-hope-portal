@@ -160,10 +160,20 @@ export function clearEntrancePass() {
   }
 }
 
+export interface EntranceQuiz {
+  id: string;
+  title: string;
+  description: string;
+  passMark: number;
+  timeLimitMinutes: number | null;
+  maxAttempts: number;
+  questionCount: number;
+}
+
 /** Backend: published entrance quizzes (works after migration; fails silently before). */
-export async function fetchEntranceQuizzes(): Promise<{ id: string; title: string; description: string; passMark: number; timeLimitMinutes: number | null; questionCount: number }[]> {
+export async function fetchEntranceQuizzes(): Promise<EntranceQuiz[]> {
   try {
-    const { data, error } = await supabase.from("quizzes").select("id,title,description,pass_mark,time_limit_minutes,question_count,status,is_entrance").eq("status", "published").eq("is_entrance", true).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("quizzes").select("id,title,description,pass_mark,time_limit_minutes,max_attempts,question_count,status,is_entrance").eq("status", "published").eq("is_entrance", true).order("created_at", { ascending: false });
     if (error) return [];
     return (data ?? []).map((r) => ({
       id: String((r as Record<string, unknown>).id),
@@ -171,11 +181,65 @@ export async function fetchEntranceQuizzes(): Promise<{ id: string; title: strin
       description: String((r as Record<string, unknown>).description ?? ""),
       passMark: Number((r as Record<string, unknown>).pass_mark ?? 50),
       timeLimitMinutes: (r as Record<string, unknown>).time_limit_minutes == null ? null : Number((r as Record<string, unknown>).time_limit_minutes),
+      maxAttempts: Number((r as Record<string, unknown>).max_attempts ?? 3),
       questionCount: Number((r as Record<string, unknown>).question_count ?? 0),
     }));
   } catch {
     return [];
   }
+}
+
+/** Backend: questions for one entrance quiz, mapped to the public test shape. */
+export async function fetchEntranceQuestions(quizId: string): Promise<EntranceQuestion[]> {
+  try {
+    const { data, error } = await supabase
+      .from("quiz_questions")
+      .select("id,position,type,prompt,options,correct,points")
+      .eq("quiz_id", quizId)
+      .order("position", { ascending: true });
+    if (error) return [];
+    return ((data ?? []) as Record<string, unknown>[])
+      .map((row) => {
+        const type = String(row.type ?? "single");
+        const rawOptions = Array.isArray(row.options) ? (row.options as Record<string, unknown>[]) : [];
+        const rawCorrect = Array.isArray(row.correct) ? row.correct : row.correct == null ? [] : [row.correct];
+        let options = rawOptions.map((o, i) => ({
+          id: String(o.id ?? String.fromCharCode(97 + i)),
+          text: String(o.text ?? ""),
+        }));
+        let correct = String(rawCorrect[0] ?? "");
+        if (type === "true_false") {
+          options = [{ id: "true", text: "True" }, { id: "false", text: "False" }];
+          correct = rawCorrect[0] === true || String(rawCorrect[0]).toLowerCase() === "true" ? "true" : "false";
+        }
+        return {
+          id: String(row.id),
+          prompt: String(row.prompt ?? ""),
+          options,
+          correct,
+          points: Number(row.points ?? 1),
+          type,
+        };
+      })
+      .filter((q) => q.prompt.trim().length > 0 && q.options.length > 0 && (q.type === "single" || q.type === "true_false"))
+      .map(({ type: _type, ...q }) => q);
+  } catch {
+    return [];
+  }
+}
+
+export interface ActiveEntranceQuiz extends EntranceQuiz {
+  questions: EntranceQuestion[];
+}
+
+/** Backend: first published entrance quiz with usable questions. */
+export async function fetchActiveEntranceQuiz(): Promise<ActiveEntranceQuiz | null> {
+  const quizzes = await fetchEntranceQuizzes();
+  for (const quiz of quizzes) {
+    const questions = await fetchEntranceQuestions(quiz.id);
+    if (questions.length > 0) return { ...quiz, questions };
+  }
+  return null;
 }
 
 /** Backend: recent entrance results for staff (works after migration). */

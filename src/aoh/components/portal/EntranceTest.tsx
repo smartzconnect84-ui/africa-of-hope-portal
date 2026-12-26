@@ -6,13 +6,15 @@ import { Label } from "@/aoh/components/ui/label";
 import {
   DEFAULT_ENTRANCE_SETTINGS,
   SEEDED_ENTRANCE_QUESTIONS,
-  fetchEntranceQuizzes,
+  fetchActiveEntranceQuiz,
   gradeEntrance,
   loadEntranceHistory,
   loadEntrancePass,
   loadEntranceSettings,
   saveEntranceResult,
   saveEntranceResultBackend,
+  type ActiveEntranceQuiz,
+  type EntranceQuestion,
   type EntranceResult,
 } from "@/aoh/lib/entranceTest";
 
@@ -25,7 +27,8 @@ function fmtClock(ms: number) {
 
 export default function EntranceTest({ compact = false }: { compact?: boolean }) {
   const settings = useMemo(loadEntranceSettings, []);
-  const [backendQuizzes, setBackendQuizzes] = useState<{ id: string; title: string; description: string; passMark: number; timeLimitMinutes: number | null; questionCount: number }[]>([]);
+  const [activeQuiz, setActiveQuiz] = useState<ActiveEntranceQuiz | null>(null);
+  const [questions, setQuestions] = useState<EntranceQuestion[]>(SEEDED_ENTRANCE_QUESTIONS);
   const [stage, setStage] = useState<"intro" | "form" | "test" | "done">("intro");
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
@@ -41,7 +44,13 @@ export default function EntranceTest({ compact = false }: { compact?: boolean })
 
   useEffect(() => {
     setHistory(loadEntranceHistory());
-    fetchEntranceQuizzes().then(setBackendQuizzes).catch(() => undefined);
+    fetchActiveEntranceQuiz()
+      .then((quiz) => {
+        if (!quiz) return;
+        setActiveQuiz(quiz);
+        setQuestions(quiz.questions);
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -51,9 +60,9 @@ export default function EntranceTest({ compact = false }: { compact?: boolean })
   }, [stage]);
 
   const timeMs = deadline - now;
-  const questions = SEEDED_ENTRANCE_QUESTIONS;
-  const passMark = settings.passMark ?? DEFAULT_ENTRANCE_SETTINGS.passMark;
-  const timeMinutes = settings.timeMinutes ?? DEFAULT_ENTRANCE_SETTINGS.timeMinutes;
+  const passMark = activeQuiz?.passMark ?? settings.passMark ?? DEFAULT_ENTRANCE_SETTINGS.passMark;
+  const timeMinutes = activeQuiz?.timeLimitMinutes ?? settings.timeMinutes ?? DEFAULT_ENTRANCE_SETTINGS.timeMinutes;
+  const maxAttempts = activeQuiz?.maxAttempts ?? settings.maxAttempts ?? 3;
 
   useEffect(() => {
     if (stage === "test" && deadline > 0 && now >= deadline) {
@@ -77,8 +86,8 @@ export default function EntranceTest({ compact = false }: { compact?: boolean })
     if (!name.trim()) { setFormError("Enter your full name — e.g. “Mary Kollie”."); return; }
     if (!contact.trim() || contact.trim().length < 5) { setFormError("Enter a phone number or email where we can reach you."); return; }
     if (!programme.trim()) { setFormError("Enter the programme you are applying for — e.g. “Nursing Assistant”."); return; }
-    if (attemptsUsed >= (settings.maxAttempts ?? 3) && loadEntranceHistory().length >= (settings.maxAttempts ?? 3)) {
-      setFormError(`You have used all ${settings.maxAttempts ?? 3} attempts on this device. Visit the school office for help.`);
+    if (attemptsUsed >= maxAttempts && loadEntranceHistory().length >= maxAttempts) {
+      setFormError(`You have used all ${maxAttempts} attempts on this device. Visit the school office for help.`);
       return;
     }
     setFormError("");
@@ -94,8 +103,8 @@ export default function EntranceTest({ compact = false }: { compact?: boolean })
       name: name.trim() || result?.name || "Applicant",
       contact: contact.trim(),
       programme: programme.trim(),
-      quizId: "seeded-aptitude",
-      quizTitle: backendQuizzes[0]?.title ?? "Africa of Hope Entrance Aptitude Test",
+      quizId: activeQuiz?.id ?? "seeded-aptitude",
+      quizTitle: activeQuiz?.title ?? "Africa of Hope Entrance Aptitude Test",
     });
     const hist = saveEntranceResult(r);
     setHistory(hist);
@@ -123,14 +132,14 @@ export default function EntranceTest({ compact = false }: { compact?: boolean })
         <p className="mt-3 text-sm text-slate-600">
           {result.passed
             ? `Well done, ${result.name}. Show reference ${result.ref} when you apply — staff verify it before approving your admission.`
-            : `You need ${result.passMark}% to pass. Revise the prep pack and retake the test (${Math.max(0, (settings.maxAttempts ?? 3) - history.length)} attempts left on this device).`}
+            : `You need ${result.passMark}% to pass. Revise the prep pack and retake the test (${Math.max(0, (maxAttempts) - history.length)} attempts left on this device).`}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {result.passed ? null : <Button type="button" onClick={() => { setStage("form"); setResult(null); }} className="bg-emerald-800 hover:bg-emerald-700">Retake test</Button>}
           <Button type="button" variant="outline" onClick={() => { setStage("intro"); setResult(null); }}>Back to admissions</Button>
         </div>
         {history.length > 1 ? (
-          <p className="mt-3 text-xs text-slate-500">Attempts on this device: {history.length} of {settings.maxAttempts ?? 3}.</p>
+          <p className="mt-3 text-xs text-slate-500">Attempts on this device: {history.length} of {maxAttempts}.</p>
         ) : null}
       </div>
     );
@@ -209,10 +218,10 @@ export default function EntranceTest({ compact = false }: { compact?: boolean })
       <ul className="mt-3 grid gap-2 text-sm text-slate-600 sm:grid-cols-3">
         <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><AlarmClock className="h-4 w-4 text-emerald-700" /> {timeMinutes} minutes, {questions.length} questions, auto-submits at 00:00.</li>
         <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><BadgeCheck className="h-4 w-4 text-emerald-700" /> Instant marking with a pass reference for your application.</li>
-        <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><ShieldCheck className="h-4 w-4 text-emerald-700" /> {settings.maxAttempts ?? 3} attempts per device; cheating or impersonation voids admission.</li>
+        <li className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><ShieldCheck className="h-4 w-4 text-emerald-700" /> {maxAttempts} attempts per device; cheating or impersonation voids admission.</li>
       </ul>
-      {backendQuizzes.length > 0 ? (
-        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">Backend entrance papers open now: {backendQuizzes.map((b) => b.title).join(" · ")}. Signed-in applicants take them under Quizzes; guests take the standard paper below — both count.</p>
+      {activeQuiz ? (
+        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">Live question bank: {activeQuiz.title} · {questions.length} questions · pass mark {passMark}%.</p>
       ) : null}
       <div className={`mt-4 flex flex-wrap gap-2 ${compact ? "" : ""}`}>
         <Button type="button" onClick={startForm} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">Take the entrance test now</Button>

@@ -18,17 +18,24 @@ export interface BrochurePublishResult {
   pages?: number;
 }
 
-export async function prepareBrochureForPublish(draft: WebsiteSettings): Promise<BrochurePublishResult> {
+export async function prepareBrochureForPublish(draft: WebsiteSettings, programs: import("@/aoh/types").Program[] = []): Promise<BrochurePublishResult> {
   const brochure = resolveBrochure(draft.brochure);
   const fingerprint = brochureFingerprint(brochure);
   if (brochure.downloads.pdfUrl && brochure.downloads.fingerprint === fingerprint) {
     return { settings: { ...draft, brochure }, regenerated: false };
   }
   const images = await prepareBrochureImages(brochure);
-  const { bytes, pages } = renderBrochurePdf(brochure, images);
+  const { bytes, pages } = renderBrochurePdf(brochure, images, programs.filter((p) => p.published !== false));
   const { url, downloadUrl } = await uploadBrochurePdf(bytes, BROCHURE_DOWNLOAD_NAME);
-  // Best effort: remove older generated PDFs now that the new one is saved.
-  pruneSiteAssets("brochure", url);
+  const previousVersions = Array.isArray(brochure.versions) ? [...brochure.versions] : [];
+  if (brochure.downloads.pdfUrl && brochure.downloads.fingerprint && brochure.downloads.fingerprint !== fingerprint) {
+    previousVersions.push({
+      pdfUrl: brochure.downloads.pdfUrl,
+      downloadUrl: brochure.downloads.downloadUrl,
+      fingerprint: brochure.downloads.fingerprint,
+      publishedAt: brochure.downloads.publishedAt || new Date().toISOString(),
+    });
+  }
   const nextBrochure = {
     ...brochure,
     downloads: {
@@ -36,7 +43,9 @@ export async function prepareBrochureForPublish(draft: WebsiteSettings): Promise
       downloadUrl,
       fingerprint,
       publishedAt: new Date().toISOString(),
+      outdated: false,
     },
+    versions: previousVersions,
   };
   return { settings: { ...draft, brochure: nextBrochure }, regenerated: true, pages };
 }

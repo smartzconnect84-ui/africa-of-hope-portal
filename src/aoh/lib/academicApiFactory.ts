@@ -33,6 +33,29 @@ export interface CourseEnrollment {
   cohort?: { id: string; name: string; start_date: string; end_date: string; room: string; program_id: string };
 }
 
+export interface ModuleResponsibility {
+  id: string;
+  program_module_id: string;
+  staff_id: string;
+  responsibility: string;
+  assigned_by?: string | null;
+  assigned_at?: string | null;
+  active: boolean;
+}
+
+export interface CourseCompletion {
+  id: string;
+  student_id: string;
+  cohort_id: string;
+  program_id: string;
+  status: string;
+  course_grade?: number | null;
+  attendance_percent?: number | null;
+  completed_at?: string | null;
+  issued_by?: string | null;
+  notes?: string | null;
+}
+
 export interface CoursePlan {
   id: string;
   cohort_id: string;
@@ -521,6 +544,33 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
   },
   async uploadClassworkAttachment(assignmentId: string, studentId: string, file: File): Promise<{ path: string; mime: string }> {
     return uploadValidated("classwork-submissions", assignmentId, studentId, file, "Classwork attachments must be 25 MB or smaller.");
+  },
+  moduleResponsibilities(moduleIds?: string[]) {
+    return rows<ModuleResponsibility>("module_responsibilities", (q) =>
+      moduleIds?.length ? q.in("program_module_id", moduleIds).order("assigned_at", { ascending: false }) : q.order("assigned_at", { ascending: false }),
+    );
+  },
+  async addModuleResponsibility(payload: { program_module_id: string; staff_id: string; responsibility: string; assigned_by: string }) {
+    const { data, error } = await client.from("module_responsibilities").insert({ ...payload, active: true }).select("*").single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as ModuleResponsibility;
+  },
+  async removeModuleResponsibility(id: string) {
+    const { error } = await client.from("module_responsibilities").delete().eq("id", id);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  courseCompletions(cohortIds?: string[]) {
+    return rows<CourseCompletion>("course_completions", (q) =>
+      cohortIds?.length ? q.in("cohort_id", cohortIds).order("completed_at", { ascending: false }) : q.order("completed_at", { ascending: false }),
+    );
+  },
+  async recordCourseCompletion(payload: { student_id: string; cohort_id: string; program_id: string; status: string; course_grade?: number | null; attendance_percent?: number | null; notes?: string; issued_by: string }) {
+    const { data, error } = await client.from("course_completions").insert({ ...payload, completed_at: new Date(now()).toISOString() }).select("*").single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as CourseCompletion;
   },
   };
 }

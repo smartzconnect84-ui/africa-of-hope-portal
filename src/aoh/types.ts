@@ -473,8 +473,18 @@ export interface PermissionDef {
   sort: number;
 }
 
+export interface RoleOption {
+  name: Role;
+  label: string;
+  description: string;
+  sort: number;
+  isSystem: boolean;
+}
+
 export interface AppState {
   users: User[];
+  /** Live role directory from the `roles` table. */
+  roles: RoleOption[];
   programs: Program[];
   cohorts: Cohort[];
   attendance: AttendanceRecord[];
@@ -581,6 +591,8 @@ export interface Quiz {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   showAnswers: QuizShowAnswers;
+  /** True for the institution-wide entrance aptitude quiz. */
+  isEntrance: boolean;
   opensAt: string | null;
   closesAt: string | null;
   questionCount: number;

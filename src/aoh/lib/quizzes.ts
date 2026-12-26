@@ -69,6 +69,7 @@ function mapQuiz(r: Row): Quiz {
     shuffleQuestions: bool(r.shuffle_questions),
     shuffleOptions: bool(r.shuffle_options),
     showAnswers: txt(r.show_answers, "after_submit") as QuizShowAnswers,
+    isEntrance: bool(r.is_entrance),
     opensAt: orNull(r.opens_at),
     closesAt: orNull(r.closes_at),
     questionCount: num(r.question_count, 0),
@@ -115,6 +116,7 @@ export interface QuizDraft {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   showAnswers: QuizShowAnswers;
+  isEntrance: boolean;
   opensAt: string | null;
   closesAt: string | null;
 }
@@ -133,6 +135,7 @@ function quizRow(d: QuizDraft) {
     shuffle_questions: d.shuffleQuestions,
     shuffle_options: d.shuffleOptions,
     show_answers: d.showAnswers,
+    is_entrance: d.isEntrance,
     opens_at: d.opensAt,
     closes_at: d.closesAt,
   };

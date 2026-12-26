@@ -19,6 +19,7 @@ import { copySuppliedBrandAssets, builtInBrandAssets } from "../lib/brandSetup";
 import CampusLifeEditor from './CampusLifeEditor';
 import BrochureEditor from './BrochureEditor';
 import { prepareBrochureForPublish } from '@/aoh/lib/brochurePublish';
+import { resolveBrochure } from '@/aoh/data/brochureContent';
 import SiteModulesManager from './SiteModulesManager';
 import { FOUNDER_PROFILE } from "../data/teamContent";
 
@@ -76,6 +77,21 @@ export default function AdminWebsiteSettings() {
     if (!dirty) setDraft(live);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    if (JSON.stringify(draft.admissionRequirements) === JSON.stringify(state.websiteSettings.admissionRequirements)) return;
+    setDraft((d) => {
+      const brochure = resolveBrochure(d.brochure);
+      return {
+        ...d,
+        brochure: {
+          ...brochure,
+          downloads: { ...brochure.downloads, outdated: true, fingerprint: "" },
+        },
+      };
+    });
+  }, [draft.admissionRequirements, dirty, state.websiteSettings.admissionRequirements]);
 
   const patch = (fields: Partial<WebsiteSettings>) => {
     revision.current += 1;
@@ -172,7 +188,7 @@ export default function AdminWebsiteSettings() {
       if (draft.brochure?.enabled !== false) {
         let prepared;
         try {
-          prepared = await prepareBrochureForPublish(draft);
+          prepared = await prepareBrochureForPublish(draft, state.programs);
         } catch (error) {
           const detail = error instanceof Error ? error.message : 'unknown error';
           const message = `The brochure PDF could not be built: ${detail}. Nothing was published. Your draft is retained.`;

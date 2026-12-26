@@ -31,6 +31,7 @@ import type {
   WebsiteSettings,
 } from "../types";
 import { CATALOG_2026 } from "../data/programCatalog2026";
+import { resolveBrochure } from "../data/brochureContent";
 import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings, initialState } from "../data/defaults";
 import { DEFAULT_ROLE_PERMISSIONS, type PermissionKey } from "../lib/permissions";
 import { certificatesApi } from "../lib/certificates";
@@ -756,7 +757,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
               return migrationHint(modError.message, "Programme modules");
             }
           }
-          setState((s) => ({ ...s, programs: [...s.programs, program] }));
+          const nextWebsiteSettings = {
+            ...stateRef.current.websiteSettings,
+            brochure: {
+              ...resolveBrochure(stateRef.current.websiteSettings.brochure),
+              downloads: {
+                ...resolveBrochure(stateRef.current.websiteSettings.brochure).downloads,
+                outdated: true,
+              },
+            },
+          };
+          setState((s) => ({
+            ...s,
+            programs: [...s.programs, program],
+            websiteSettings: nextWebsiteSettings,
+          }));
+          await publishWebsiteSettings(nextWebsiteSettings);
           await refresh();
           return null;
         } catch (err) {
@@ -829,10 +845,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const { error: insError } = await supabase.from("program_modules").insert(nextModules.map((m, index) => ({ id: m.id, program_id: id, name: m.title, weeks: m.weeks, summary: m.summary, position: index })));
             if (insError) return migrationHint(insError.message, "Programme modules");
           }
+          const nextWebsiteSettings2 = {
+            ...stateRef.current.websiteSettings,
+            brochure: {
+              ...resolveBrochure(stateRef.current.websiteSettings.brochure),
+              downloads: {
+                ...resolveBrochure(stateRef.current.websiteSettings.brochure).downloads,
+                outdated: true,
+              },
+            },
+          };
           setState((s) => ({
             ...s,
             programs: s.programs.map((p) => (p.id === id ? { ...p, ...rest, ...(nextModules ? { modules: nextModules } : null) } : p)),
+            websiteSettings: nextWebsiteSettings2,
           }));
+          await publishWebsiteSettings(nextWebsiteSettings2);
           await refresh();
           return null;
         } catch (err) {
@@ -844,7 +872,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const { data, error } = await supabase.from("programs").delete().eq("id", id).select("id");
           if (error) return migrationHint(error.message, "Programme catalogue");
           if (!data?.length) return "Nothing was deleted. Your account may not have permission, or the programme is already gone.";
-          setState((s) => ({ ...s, programs: s.programs.filter((p) => p.id !== id) }));
+          const nextWebsiteSettings3 = {
+            ...stateRef.current.websiteSettings,
+            brochure: {
+              ...resolveBrochure(stateRef.current.websiteSettings.brochure),
+              downloads: {
+                ...resolveBrochure(stateRef.current.websiteSettings.brochure).downloads,
+                outdated: true,
+              },
+            },
+          };
+          setState((s) => ({
+            ...s,
+            programs: s.programs.filter((p) => p.id !== id),
+            websiteSettings: nextWebsiteSettings3,
+          }));
+          await publishWebsiteSettings(nextWebsiteSettings3);
           await refresh();
           return null;
         } catch (err) {

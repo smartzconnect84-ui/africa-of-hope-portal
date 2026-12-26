@@ -4,6 +4,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { BrochureBlock, BrochureContent } from "../data/brochureContent";
+import type { Program } from "../types";
 
 export interface BrochureImages {
   /** Logo as a PNG or JPEG data URL. */
@@ -54,7 +55,7 @@ function fitBox(boxW: number, boxH: number, imgW: number, imgH: number) {
   return { w: boxH * aspect, h: boxH };
 }
 
-export function renderBrochurePdf(content: BrochureContent, images: BrochureImages = {}): BrochureRenderResult {
+export function renderBrochurePdf(content: BrochureContent, images: BrochureImages = {}, programs: Program[] = []): BrochureRenderResult {
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   doc.setProperties({
     title: `${content.cover.institution} ${content.cover.school} — ${content.cover.eyebrow}`,
@@ -484,6 +485,35 @@ export function renderBrochurePdf(content: BrochureContent, images: BrochureImag
     (section.blocks ?? []).forEach((entry) => block(entry));
     if (index < content.sections.length - 1) y += 2;
   });
+
+  // ── Database-driven programme catalogue ────────────────────────────────────
+  const publishedPrograms = (programs ?? []).filter((p) => p.published !== false);
+  if (publishedPrograms.length) {
+    const sectionNumber = content.sections.length + 1;
+    h2(sectionNumber, "Complete current programme catalogue");
+    rich("Every programme below is taken directly from the school's live database. Names, durations, registration packages, study modes and entry requirements reflect the latest approved information.", { size: 9, color: SLATE, gap: 4 });
+    const groups = new Map<string, Program[]>();
+    publishedPrograms.forEach((p) => {
+      const key = (p.category || "General").trim() || "General";
+      groups.set(key, [...(groups.get(key) ?? []), p]);
+    });
+    Array.from(groups.entries()).forEach(([groupName, items]) => {
+      h3(groupName);
+      items.forEach((p) => {
+        ensureSpace(24);
+        setFont(10.2, "bold", GREEN_DARK);
+        doc.text(p.title, M, y + 3.6);
+        y += 5.2;
+        const duration = p.durationDays ? `${p.durationDays} days` : `${p.durationWeeks} weeks`;
+        const modes = (p.deliveryModes ?? []).map((m) =>
+          m === "online" ? "Fully online" : m === "onsite" ? "Fully on-site" : "Partially online",
+        ).join(", ");
+        rich(`**Duration:** ${duration}  ·  **Registration:** US$${p.tuition}  ·  **Award:** ${p.certification || "Certificate on completion"}${modes ? `  ·  **Study modes:** ${modes}` : ""}`, { size: 8.8, color: SLATE, gap: 1.6 });
+        if (p.description?.trim()) rich(p.description, { size: 8.8, color: SLATE, gap: 1.6 });
+        if (p.entryRequirements?.trim()) rich(`**Entry requirements:** ${p.entryRequirements}`, { size: 8.4, color: MUTED, gap: 2.4 });
+      });
+    });
+  }
 
   // Final call to action panel.
   const closing = content.closing;

@@ -75,7 +75,7 @@ function toDraftQuiz(q?: Quiz): QuizDraft {
     return {
       title: "", description: "", programId: null, cohortId: null, learningUnitId: null, status: "draft",
       timeLimitMinutes: 20, maxAttempts: 3, passMark: 50, shuffleQuestions: false,
-      shuffleOptions: false, showAnswers: "after_submit", opensAt: null, closesAt: null,
+      shuffleOptions: false, showAnswers: "after_submit", isEntrance: false, opensAt: null, closesAt: null,
     };
   }
   return {
@@ -83,7 +83,7 @@ function toDraftQuiz(q?: Quiz): QuizDraft {
     learningUnitId: q.learningUnitId ?? null,
     status: q.status, timeLimitMinutes: q.timeLimitMinutes, maxAttempts: q.maxAttempts, passMark: q.passMark,
     shuffleQuestions: q.shuffleQuestions, shuffleOptions: q.shuffleOptions, showAnswers: q.showAnswers,
-    opensAt: q.opensAt, closesAt: q.closesAt,
+    isEntrance: q.isEntrance, opensAt: q.opensAt, closesAt: q.closesAt,
   };
 }
 
@@ -329,7 +329,7 @@ function QuizEditor({ quiz, onClose, onSaved }: { quiz: Quiz | null; onClose: ()
 
   function validate(): string | null {
     if (!settings.title.trim()) return "Give the quiz a title.";
-    if (!settings.programId && !settings.cohortId) return "Pick a programme or a cohort.";
+    if (!settings.isEntrance && !settings.programId && !settings.cohortId) return "Pick a programme or a cohort.";
     if (questions.length === 0) return "Add at least one question.";
     if (examMode && !settings.timeLimitMinutes) return "Set a duration for the exam.";
     if (settings.timeLimitMinutes !== null && (!Number.isInteger(settings.timeLimitMinutes) || settings.timeLimitMinutes < 1 || settings.timeLimitMinutes > 1440)) return "Use 1 to 1,440 whole minutes, or leave empty for untimed practice.";
@@ -525,6 +525,13 @@ function QuizEditor({ quiz, onClose, onSaved }: { quiz: Quiz | null; onClose: ()
                 </SelectContent>
               </Select>
             </div>
+            <label className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+              <span>
+                <strong className="block">Entrance aptitude test</strong>
+                <span className="text-xs text-emerald-800">Show this published quiz to new applicants as the institution-wide entrance test.</span>
+              </span>
+              <input type="checkbox" checked={settings.isEntrance} onChange={(e) => setSettings((s) => ({ ...s, isEntrance: e.target.checked }))} />
+            </label>
             <div className="space-y-1">
               <Label className="text-xs text-slate-500">Status</Label>
               <Select value={settings.status} onValueChange={(v) => setSettings((s) => ({ ...s, status: v as QuizStatus }))}>
@@ -633,7 +640,7 @@ export default function QuizBuilder() {
                 <div>
                   <p className="font-semibold text-slate-900">{q.title}</p>
                   <p className="text-xs text-slate-500">
-                    {q.timeLimitMinutes && q.maxAttempts === 1 ? "Timed exam · " : q.learningUnitId ? "Lesson practice · " : ""}{programName(q.programId) ?? cohortName(q.cohortId) ?? "No scope set"}
+                    {q.isEntrance ? "Entrance test · " : q.timeLimitMinutes && q.maxAttempts === 1 ? "Timed exam · " : q.learningUnitId ? "Lesson practice · " : ""}{q.isEntrance ? "Institution-wide" : programName(q.programId) ?? cohortName(q.cohortId) ?? "No scope set"}
                   </p>
                 </div>
                 <Badge className={cn("shrink-0", statusTone(q.status))}>{q.status}</Badge>

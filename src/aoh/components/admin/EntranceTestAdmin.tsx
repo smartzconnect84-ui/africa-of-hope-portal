@@ -228,6 +228,11 @@ export default function EntranceTestAdmin() {
         { id: 1, require_pass: requirePass, pass_mark: passMark, time_minutes: timeLimit, max_attempts: maxAttempts },
         { onConflict: "id" },
       );
+      // Keep the live entrance quiz paper in sync with these control rules.
+      await supabase
+        .from("quizzes")
+        .update({ pass_mark: passMark, time_limit_minutes: timeLimit, max_attempts: maxAttempts })
+        .eq("is_entrance", true);
       if (aptError && legError) {
         toast.success("Aptitude rules saved on this device. Backend save needs the new migration applied.");
         return;

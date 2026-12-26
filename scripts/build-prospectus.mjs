@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { DEFAULT_BROCHURE } from "../src/aoh/data/brochureContent.ts";
 import { renderBrochurePdf } from "../src/aoh/lib/brochurePdf.ts";
+import { CATALOG_2026 } from "../src/aoh/data/programCatalog2026.ts";
 
 const root = process.cwd();
 const outFile = path.join(root, "public", "prospectus-2026-2027.pdf");
@@ -45,7 +46,7 @@ photo.save(${JSON.stringify(path.join(tmpDir, "cover.jpg"))}, quality=88)
   console.warn("[prospectus] Image conversion skipped:", error.message);
 }
 
-const { bytes, pages } = renderBrochurePdf(DEFAULT_BROCHURE, images);
+const { bytes, pages } = renderBrochurePdf(DEFAULT_BROCHURE, images, CATALOG_2026);
 await writeFile(outFile, Buffer.from(bytes));
 await rm(tmpDir, { recursive: true, force: true });
 console.log(`[prospectus] ${path.relative(root, outFile)} (${(bytes.byteLength / 1024).toFixed(0)} kB, ${pages} pages)`);

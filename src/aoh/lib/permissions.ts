@@ -32,6 +32,12 @@ export const ROLES: Role[] = [
   "Student",
 ];
 
+/** Live role names from the database directory, or the built-in fallback. */
+export function roleListFrom(options?: readonly { name: Role }[]): Role[] {
+  const names = (options ?? []).map((option) => option.name).filter(Boolean);
+  return names.length ? names : ROLES;
+}
+
 /** Roles that can be created as staff accounts (every role except Student). */
 export const STAFF_ROLES: Role[] = [
   "Super Admin",

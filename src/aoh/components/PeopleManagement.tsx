@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermissions } from "../hooks/usePermission";
-import { ROLES, STAFF_ROLES, permissionLabelsFor } from "../lib/permissions";
+import { permissionLabelsFor, roleListFrom } from "../lib/permissions";
 import type { Role, User } from "../types";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
@@ -151,16 +151,17 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
   const [busyId, setBusyId] = useState<string | null>(null);
   const [viewUser, setViewUser] = useState<User | null>(null);
   const isOnline = useIsOnline();
+  const staffRoles: Role[] = roleListFrom(state.roles).filter((r) => r !== "Student");
 
   const canManage = can("staff.manage");
-  const staff = state.users.filter((u) => STAFF_ROLES.includes(u.role));
+  const staff = state.users.filter((u) => staffRoles.includes(u.role));
   const filtered = staff.filter(
     (u) =>
       (role === "All" || u.role === role) &&
       (u.name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase())),
   );
 
-  const roleOptions: Role[] = STAFF_ROLES.filter((r) => isSuperAdmin || r !== "Super Admin");
+  const roleOptions: Role[] = staffRoles.filter((r) => isSuperAdmin || r !== "Super Admin");
 
   async function run(id: string, action: string, body: Record<string, unknown>) {
     setBusyId(id);
@@ -182,7 +183,7 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="All">All roles</SelectItem>
-              {STAFF_ROLES.map((r) => (
+              {staffRoles.map((r) => (
                 <SelectItem key={r} value={r}>
                   {displayRole(r)}
                 </SelectItem>
@@ -364,7 +365,7 @@ function AddStaffDialog({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const roleOptions = ROLES.filter((r) => r !== "Student" && (isSuperAdmin || r !== "Super Admin"));
+  const roleOptions = roleListFrom(state.roles).filter((r) => r !== "Student" && (isSuperAdmin || r !== "Super Admin"));
   const roleGuide = staffRoleGuideFor(role);
 
   function reset() {

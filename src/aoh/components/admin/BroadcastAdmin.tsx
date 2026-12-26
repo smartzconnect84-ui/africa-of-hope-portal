@@ -7,7 +7,8 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { Switch } from "@/aoh/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/aoh/components/ui/dialog";
 import { BroadcastPopup } from "@/aoh/components/BroadcastHost";
-import { ROLES } from "@/aoh/lib/permissions";
+import { roleListFrom } from "@/aoh/lib/permissions";
+import { useApp } from "@/aoh/context/AppContext";
 import { displayRole } from "@/aoh/lib/roleDisplay";
 import { cn } from "@/aoh/lib/utils";
 import {
@@ -30,6 +31,8 @@ function toLocalInput(iso: string) {
 }
 
 export default function BroadcastAdmin() {
+  const { state } = useApp();
+  const roleList = roleListFrom(state.roles);
   const { items, loading, reload } = useBroadcasts(60000);
   const [list, setList] = useState<Broadcast[]>([]);
   const [editing, setEditing] = useState<Broadcast | null>(null);
@@ -159,7 +162,7 @@ export default function BroadcastAdmin() {
                   <button type="button" onClick={() => set("audience", [])} className={cn("rounded-full border px-3 py-1 text-xs font-semibold", editing.audience.length === 0 ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 text-slate-600")}>
                     Everyone
                   </button>
-                  {ROLES.map((r) => {
+                  {roleList.map((r) => {
                     const on = editing.audience.includes(r);
                     return (
                       <button

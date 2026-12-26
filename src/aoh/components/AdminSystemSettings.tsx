@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermission } from "../hooks/usePermission";
-import type { AppState, PortalNavModule, PortalThemeSettings, SystemSettings } from "../types";
+import type { AppState, PortalNavModule, PortalThemeSettings, Role, SystemSettings } from "../types";
 import { PORTAL_VIEWS } from "../portalViews";
 import { THEME_PREVIEW } from "@/aoh/lib/portalTheme";
 import { Button } from "@/aoh/components/ui/button";
@@ -26,7 +26,7 @@ import WelcomeEmailTemplates from "./admin/WelcomeEmailTemplates";
 
 const CURRENCIES = ["$", "₦", "KSh", "€", "GHS", "R"];
 const INTAKES = ["Open", "Closing soon", "Waitlist", "Closed"];
-import { STAFF_ROLES } from "@/aoh/lib/permissions";
+import { roleListFrom } from "@/aoh/lib/permissions";
 
 const TAB = "h-auto min-h-9 flex-1 justify-start whitespace-normal px-2 py-1.5 text-left text-xs leading-tight data-[state=active]:bg-emerald-800 data-[state=active]:text-white sm:flex-none sm:justify-center sm:whitespace-nowrap sm:text-sm";
 const SELECT =
@@ -248,7 +248,8 @@ export default function AdminSystemSettings() {
   const transactionCount =
     state.attendance.length + state.submissions.length + state.fees.length + state.certificates.length;
 
-  const staff = state.users.filter((u) => STAFF_ROLES.includes(u.role) && u.status === "Active");
+  const staffRoles: Role[] = roleListFrom(state.roles).filter((r) => r !== "Student");
+  const staff = state.users.filter((u) => staffRoles.includes(u.role) && u.status === "Active");
 
   return (
     <div className="min-w-0 max-w-full space-y-5">
