@@ -1,7 +1,7 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { compressImage } from "./imagePerf";
 import { newId, newUuid } from "./ids";
-import { blobEnabled, blobPathFor, deleteBlob, isBlobPath, listBlobObjects, moveBlob, parseBlobPath, signedBlobUrl } from "./blobStore";
+import { blobEnabled, blobPathFor, deleteBlob, isBlobPath, listBlobObjects, moveBlob, parseBlobPath, putBlob, signedBlobUrl } from "./blobStore";
 
 const MB = 1024 * 1024;
 
@@ -259,8 +259,15 @@ export async function uploadDocument(
   const invalid = validateDocumentFile(file);
   if (invalid) throw new Error(invalid);
   const path = `${docFolder(userId)}/${Date.now()}${SEP}${safeName(category)}${SEP}${newStorageId()}-${safeName(file.name)}`;
-  // Upload straight to Supabase Storage. The B2 worker route returned 502 and
-  // left uploads spinning, so private files live in the storage buckets again.
+  // Private documents and large files go to Backblaze B2 when the Worker is
+  // configured. Supabase Storage remains the fallback so uploads never stop.
+  try {
+    if (await blobEnabled()) {
+      return await putBlob(DOCUMENT_BUCKET, path, file, file.type || "application/octet-stream");
+    }
+  } catch (error) {
+    console.warn("B2 document upload failed; using Supabase Storage.", error);
+  }
   const { error } = await supabase.storage
     .from(DOCUMENT_BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });

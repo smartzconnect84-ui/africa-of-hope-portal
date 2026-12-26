@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/aoh/integrations/supabase/client";
-import { isBlobPath, signedBlobUrl } from "./blobStore";
+import { blobEnabled, isBlobPath, putBlob, signedBlobUrl } from "./blobStore";
 
 /**
  * Chat data layer: 1:1 messages (direct_messages) and group chat
@@ -751,8 +751,15 @@ export async function uploadChatFile(input: {
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const folder = input.groupId ? `group/${input.groupId}` : `dm/${input.meId}/${input.peerId}`;
   const path = `${folder}/${unique}-${safeName}`;
-  const contentType = input.file instanceof File ? input.file.type || undefined : undefined;
-  // Supabase Storage direct upload; the B2 worker route failed and stalled uploads.
+  const contentType = input.file.type || undefined;
+  // Private chat attachments go to Backblaze B2 when available.
+  try {
+    if (await blobEnabled()) {
+      return { path: await putBlob("chat-attachments", path, input.file, contentType), name: safeName };
+    }
+  } catch (error) {
+    console.warn("B2 chat upload failed; using Supabase Storage.", error);
+  }
   const { error } = await supabase.storage.from(BUCKET).upload(path, input.file, {
     cacheControl: "3600",
     upsert: false,

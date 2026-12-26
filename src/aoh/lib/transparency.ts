@@ -1,7 +1,7 @@
 import { supabase } from '@/aoh/integrations/supabase/client';
 import { validateFile, MAX_DOCUMENT_BYTES } from './storage';
 import { newUuid } from './ids';
-import { deleteBlob, isBlobPath, signedBlobUrl } from './blobStore';
+import { blobEnabled, deleteBlob, isBlobPath, putBlob, signedBlobUrl } from './blobStore';
 
 export const REPORT_CATEGORIES = ['Registration papers', 'Audited accounts', 'Annual reports'] as const;
 export type ReportCategory = typeof REPORT_CATEGORIES[number];
@@ -33,10 +33,20 @@ export async function createReport(input: ReportInput, file: File): Promise<void
   // The table requires file_path = id + '.pdf', and the storage policy
   // only accepts a bare UUID.pdf object name.
   const path = `${id}.pdf`;
-  const filePath = path;
-  // Supabase Storage direct upload; the B2 worker route failed and stalled uploads.
-  const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: 'application/pdf', upsert: false });
-  if (uploadError) throw new Error(uploadError.message);
+  let filePath = path;
+  let storedInB2 = false;
+  try {
+    if (await blobEnabled()) {
+      filePath = await putBlob(bucket, path, file, 'application/pdf');
+      storedInB2 = true;
+    }
+  } catch (error) {
+    console.warn('B2 report upload failed; using Supabase Storage.', error);
+  }
+  if (!storedInB2) {
+    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: 'application/pdf', upsert: false });
+    if (uploadError) throw new Error(uploadError.message);
+  }
   const { error } = await supabase.from('transparency_reports').insert({ ...input, id, file_path: filePath, published: false });
   if (error) {
     if (isBlobPath(filePath)) await deleteBlob(filePath);

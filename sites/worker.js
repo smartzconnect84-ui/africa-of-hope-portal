@@ -105,6 +105,7 @@ const ALLOWED_TYPES = {
   ],
   documents: [
     "application/pdf", "image/jpeg", "image/png", "image/webp",
+    "video/mp4", "video/webm", "video/quicktime",
     "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ],
   "chat-attachments": [
@@ -122,7 +123,7 @@ const ALLOWED_TYPES = {
 const BUCKET_LIMITS = {
   "training-materials": 25 * MB,
   "classwork-submissions": 25 * MB,
-  documents: 10 * MB,
+  documents: 50 * MB,
   "chat-attachments": 25 * MB,
   "transparency-reports": 10 * MB,
 };
@@ -364,10 +365,12 @@ async function handleBlob(request, env, url) {
     if (!bucket || !BUCKET_LIMITS[bucket] || !safeKey(from) || !safeKey(to)) return json({ error: "Unknown file." }, 400);
     if (!(await authorized(env, user, "move", bucket, from))) return json({ error: "You do not have access to this file." }, 403);
     if (!(await authorized(env, user, "move", bucket, to))) return json({ error: "You cannot move the file there." }, 403);
-    const copySigned = await signB2(env, "PUT", to, { copySource: `/${config.bucket}/${encodeKey(from)}` });
+    const fromObject = `aoh/${bucket}/${from}`;
+    const toObject = `aoh/${bucket}/${to}`;
+    const copySigned = await signB2(env, "PUT", toObject, { copySource: `/${config.bucket}/${encodeKey(fromObject)}` });
     const copy = await fetch(copySigned.url, { method: "PUT", headers: copySigned.headers });
     if (!copy.ok) return json({ error: "The file could not be moved." }, 502);
-    const removeSigned = await signB2(env, "DELETE", from);
+    const removeSigned = await signB2(env, "DELETE", fromObject);
     const removed = await fetch(removeSigned.url, { method: "DELETE", headers: removeSigned.headers });
     if (!removed.ok && removed.status !== 404) return json({ error: "The file was copied but the old copy could not be removed." }, 502);
     return json({ ok: true });
@@ -411,7 +414,7 @@ async function handleBlob(request, env, url) {
     if (announced > limit) return json({ error: "This file is too large." }, 413);
     const body = await request.arrayBuffer();
     if (body.byteLength > limit) return json({ error: "This file is too large." }, 413);
-    const signed = await signB2(env, "PUT", key, {
+    const signed = await signB2(env, "PUT", `aoh/${bucket}/${key}`, {
       payloadHash: await sha256Hex(body),
       contentType,
     });
@@ -429,7 +432,7 @@ async function handleBlob(request, env, url) {
     if (!expires || expires < Math.floor(Date.now() / 1000)) return json({ error: "This link has expired." }, 401);
     const expected = await downloadToken(env, bucket, key, expires);
     if (!signature || !sameSignature(signature, expected)) return json({ error: "This link is not valid." }, 401);
-    const getSigned = await signB2(env, "GET", key);
+    const getSigned = await signB2(env, "GET", `aoh/${bucket}/${key}`);
     const response = await fetch(getSigned.url, { method: "GET", headers: getSigned.headers });
     if (!response.ok) return json({ error: "The file is unavailable." }, response.status === 404 ? 404 : 502);
     const headers = new Headers();
@@ -455,7 +458,7 @@ async function handleBlob(request, env, url) {
     const user = await verifyUser(request, env);
     if (!user) return json({ error: "Sign in again to delete this file." }, 401);
     if (!(await authorized(env, user, "delete", bucket, key))) return json({ error: "You cannot delete this file." }, 403);
-    const deleteSigned = await signB2(env, "DELETE", key);
+    const deleteSigned = await signB2(env, "DELETE", `aoh/${bucket}/${key}`);
     const response = await fetch(deleteSigned.url, { method: "DELETE", headers: deleteSigned.headers });
     if (!response.ok && response.status !== 404) return json({ error: "The file could not be deleted." }, 502);
     return json({ ok: true });
