@@ -18,8 +18,8 @@
  * never touched by this worker, so private student and admin data can never be
  * served from a cache.
  */
-const VERSION = "v12-fast-load";
-const BRAND_CACHE = 'aoh-public-brand-v1';
+const VERSION = "v13-install-gate";
+const BRAND_CACHE = 'aoh-public-brand-v2';
 const SHELL_CACHE = `aoh-shell-${VERSION}`;
 const ASSET_CACHE = `aoh-assets-${VERSION}`;
 const IMAGE_CACHE = `aoh-images-${VERSION}`;
@@ -101,6 +101,8 @@ self.addEventListener("message", (event) => {
       display: displays.includes(manifest.display) ? manifest.display : 'standalone',
       orientation: orientations.includes(manifest.orientation) ? manifest.orientation : 'any',
       lang: 'en',
+      prefer_related_applications: false,
+      related_applications: [{ platform: 'webapp', url: '/manifest.webmanifest', id: new URL('/', self.location.origin).href }],
       background_color: color(manifest.background_color, '#FFFFFF'),
       theme_color: color(manifest.theme_color, '#16803C'),
       icons: manifest.icons.map((icon, i) => ({ src: icon.src, sizes: i === 0 ? '192x192' : '512x512', type: 'image/png', purpose: i === 2 ? 'maskable' : 'any' })),

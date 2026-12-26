@@ -48,6 +48,8 @@ export function applyPublicBranding(w: WebsiteSettings) {
     id: '/', name: pwa.name, short_name: pwa.shortName, description: pwa.description,
     start_url: '/', scope: '/', display: pwa.display, orientation: pwa.orientation,
     background_color: pwa.backgroundColor, theme_color: pwa.themeColor, lang: 'en',
+    prefer_related_applications: false,
+    related_applications: [{ platform: 'webapp', url: '/manifest.webmanifest', id: `${location.origin}/` }],
     icons: [
       { src: safeImage(pwa.icon192), sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: safeImage(pwa.icon512), sizes: '512x512', type: 'image/png', purpose: 'any' },

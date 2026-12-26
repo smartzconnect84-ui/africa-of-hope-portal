@@ -71,6 +71,7 @@ export const DEFAULT_PWA = {
   themeColor: '#16803C', backgroundColor: '#FFFFFF',
   display: 'standalone' as 'standalone' | 'minimal-ui' | 'browser' | 'fullscreen',
   orientation: 'any' as 'any' | 'portrait' | 'landscape',
+  requireInstall: true,
 };
 export interface CampusGalleryItem { id: string; caption: string; tag: string; image: string }
 export interface CampusEventItem { id: string; title: string; date: string; venue: string; note: string }

@@ -5,8 +5,7 @@ type BIPEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-const INSTALLED_KEY = "aoh-pwa-installed";
-const DISMISSED_KEY = "aoh-pwa-dismissed-at";
+type NavigatorWithRelatedApps = Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
 
 /* ------------------------------------------------- install event capture
  *
@@ -29,11 +28,6 @@ if (typeof window !== "undefined") {
     publishBip(e as BIPEvent);
   });
   window.addEventListener("appinstalled", () => {
-    try {
-      localStorage.setItem(INSTALLED_KEY, "1");
-    } catch {
-      /* private mode */
-    }
     publishBip(null);
   });
 }
@@ -44,70 +38,138 @@ export function isIos(): boolean {
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+export function isAndroid(): boolean {
+  return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+}
+
 export function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia?.("(display-mode: standalone)").matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true
-  );
+  if ((window.navigator as unknown as { standalone?: boolean }).standalone === true) return true;
+  const media = window.matchMedia;
+  if (media && (
+    media("(display-mode: standalone)").matches ||
+    media("(display-mode: fullscreen)").matches ||
+    media("(display-mode: minimal-ui)").matches ||
+    media("(display-mode: window-controls-overlay)").matches
+  )) return true;
+  try {
+    if (document.referrer.startsWith("android-app://")) return true;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+export type InstallPlatform = "ios" | "android" | "desktop";
+
+export function installPlatform(): InstallPlatform {
+  if (isIos()) return "ios";
+  if (isAndroid()) return "android";
+  return "desktop";
+}
+
+/** Facebook, Instagram, WhatsApp and other in-app browsers cannot install a PWA. */
+export function isInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|Twitter|WhatsApp|MicroMessenger|Snapchat|TikTok|BytedanceWebview/i.test(navigator.userAgent);
+}
+
+export function isDesktopFirefox(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /firefox/i.test(navigator.userAgent) && !isIos() && !isAndroid();
+}
+
+export function isDesktopSafari(): boolean {
+  if (typeof navigator === "undefined") return false;
+  if (isIos() || isAndroid()) return false;
+  return /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|edg|opr|firefox/i.test(navigator.userAgent);
+}
+
+/**
+ * The install gate is for the published site only. It stays off in the editor
+ * preview, dev server and iframes, where install prompts are not available.
+ */
+export function installGateApplies(): boolean {
+  if (typeof window === "undefined") return false;
+  // ?install_gate=1 or #install_gate=1 lets an admin preview the gate.
+  try {
+    if (new URLSearchParams(location.search).get("install_gate") === "1" || location.hash === "#install_gate=1") return true;
+  } catch { /* ignore */ }
+  if (import.meta.env.DEV) return false;
+  if (window.top !== window.self) return false;
+  const host = location.hostname;
+  if (/(^localhost$|^127\.|preview|\.swarmz\.cloud$)/i.test(host) && !/^aoh2\./i.test(host)) return false;
+  return true;
 }
 
 /* ------------------------------------------------------------------ install */
 
 export function usePwaInstall() {
   const [deferred, setDeferred] = useState<BIPEvent | null>(() => bip.event);
-  const [installed, setInstalled] = useState(() => {
-    try {
-      return localStorage.getItem(INSTALLED_KEY) === "1" || isStandalone();
-    } catch {
-      return isStandalone();
+  const [installed, setInstalled] = useState(() => isStandalone());
+  const [checking, setChecking] = useState(true);
+
+  // Real installed checks: standalone display, the native/WebView referrer,
+  // and (on Chromium) the installed related web app declared in the manifest.
+  const checkInstalled = useCallback(async (): Promise<boolean> => {
+    if (isStandalone()) {
+      setInstalled(true);
+      setChecking(false);
+      return true;
     }
-  });
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(DISMISSED_KEY) === "1";
-    } catch {
-      return false;
+    const api = (navigator as NavigatorWithRelatedApps).getInstalledRelatedApps;
+    if (typeof api === "function" && window.top === window.self) {
+      try {
+        const apps = await api.call(navigator);
+        if (Array.isArray(apps) && apps.length > 0) {
+          setInstalled(true);
+          setChecking(false);
+          return true;
+        }
+      } catch {
+        /* Not supported in this browser or context. */
+      }
     }
-  });
+    setChecking(false);
+    return false;
+  }, []);
 
   useEffect(() => {
     const onBip = (event: BIPEvent | null) => setDeferred(event);
     const onInstalled = () => {
       setInstalled(true);
+      setChecking(false);
       setDeferred(null);
-      try {
-        localStorage.setItem(INSTALLED_KEY, "1");
-      } catch {
-        /* private mode */
-      }
     };
     bipListeners.add(onBip);
     setDeferred(bip.event);
     window.addEventListener("appinstalled", onInstalled);
-    if (isStandalone()) onInstalled();
+    let media: MediaQueryList | undefined;
+    const onDisplayMode = () => { if (isStandalone()) onInstalled(); };
+    if (window.matchMedia) {
+      media = window.matchMedia("(display-mode: standalone)");
+      media.addEventListener?.("change", onDisplayMode);
+    }
+    const onVisible = () => { if (document.visibilityState === "visible") void checkInstalled(); };
+    document.addEventListener("visibilitychange", onVisible);
+    void checkInstalled();
     return () => {
       bipListeners.delete(onBip);
       window.removeEventListener("appinstalled", onInstalled);
+      media?.removeEventListener?.("change", onDisplayMode);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [checkInstalled]);
 
   const install = useCallback(async (): Promise<"accepted" | "dismissed" | "unavailable"> => {
     const event = deferred ?? bip.event;
     if (!event) return "unavailable";
     try {
-      // Chrome rejects prompt() when the saved event is stale (already used or
-      // already answered). That used to leave the button on "Installing…"
-      // forever, because the caller never got an answer back.
       await event.prompt();
       const choice = await event.userChoice;
       if (choice.outcome === "accepted") {
         setInstalled(true);
-        try {
-          localStorage.setItem(INSTALLED_KEY, "1");
-        } catch {
-          /* ignore */
-        }
+        setChecking(false);
       }
       return choice.outcome;
     } catch {
@@ -118,32 +180,16 @@ export function usePwaInstall() {
     }
   }, [deferred]);
 
-  const dismiss = useCallback(() => {
-    setDismissed(true);
-    try {
-      localStorage.setItem(DISMISSED_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const resetDismiss = useCallback(() => {
-    setDismissed(false);
-    try {
-      localStorage.removeItem(DISMISSED_KEY);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   return {
     canInstall: !!deferred && !installed,
-    isIos: isIos(),
     installed,
-    dismissed,
+    checking,
+    platform: installPlatform(),
+    inAppBrowser: isInAppBrowser(),
+    desktopFirefox: isDesktopFirefox(),
+    desktopSafari: isDesktopSafari(),
     install,
-    dismiss,
-    resetDismiss,
+    refresh: checkInstalled,
   };
 }
 

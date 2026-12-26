@@ -73,7 +73,7 @@ export function resolvedPwa(settings: WebsiteSettings) {
   // only when no separate PWA launch image has been published yet.
   const legacySplash = publicImage(settings.logos?.splash, '');
   if (assets.splashImage === DEFAULT_PWA.splashImage && legacySplash) assets.splashImage = legacySplash;
-  return { ...pwa, name: pwa.name.trim() || DEFAULT_PWA.name, shortName: pwa.shortName.trim() || DEFAULT_PWA.shortName,
+  return { ...pwa, requireInstall: pwa.requireInstall !== false, name: pwa.name.trim() || DEFAULT_PWA.name, shortName: pwa.shortName.trim() || DEFAULT_PWA.shortName,
     themeColor: color((pwa as { themeColor?: unknown }).themeColor, DEFAULT_PWA.themeColor),
     backgroundColor: color((pwa as { backgroundColor?: unknown }).backgroundColor, DEFAULT_PWA.backgroundColor),
     display: pick((pwa as { display?: unknown }).display, ['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const, DEFAULT_PWA.display),
