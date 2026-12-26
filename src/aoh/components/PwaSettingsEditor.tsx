@@ -21,7 +21,7 @@ async function iconFile(image: HTMLImageElement, size: number, maskable = false)
 const DISPLAYS = ['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const;
 const ORIENTATIONS = ['any', 'portrait', 'landscape'] as const;
 export default function PwaSettingsEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings>) => void; errors?: PublicSettingsErrors }) {
-  const pwa = draft.pwa || DEFAULT_PWA;
+  const pwa = { ...DEFAULT_PWA, ...(draft.pwa || {}) };
   const splashImage = resolvedPwa(draft).splashImage;
   const latest = useRef(pwa); latest.current = pwa;
   const change = (value: Partial<Pwa>) => patch({ pwa: { ...latest.current, ...value } });
@@ -75,6 +75,11 @@ export default function PwaSettingsEditor({ draft, patch, errors = {} }: { draft
       <input type="checkbox" checked={pwa.requireInstall !== false} onChange={e => change({ requireInstall: e.target.checked })} className="mt-0.5 h-5 w-5 accent-emerald-700" />
       <span><span className="block text-sm font-semibold text-slate-900">Require app installation before use</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">When this is on, visitors on phones and computers must install the app before they can use the site. The published site checks for an installed app first. Browsers that cannot install it show step-by-step instructions instead of the install button. The gate stays off in the editor preview; add <code>#install_gate=1</code> to the preview address to see it.</span></span>
     </label>
+    <div className="grid gap-4">
+      <Field label="Install gate heading (use {app} for the app name)" maxLength={120} value={pwa.installTitle} onChange={installTitle => change({ installTitle })} />
+      <Area label="Install gate message (up to 400 characters)" maxLength={400} value={pwa.installIntro} onChange={installIntro => change({ installIntro })} />
+      <Area label="Custom install steps — one step per line (optional; leave empty for the built-in steps for each device)" maxLength={800} rows={4} value={pwa.installSteps} onChange={installSteps => change({ installSteps })} />
+    </div>
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-900">Live manifest preview</p><button type="button" onClick={downloadManifest} className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">Download preview JSON</button></div>
       <pre className="mt-2 max-h-56 overflow-auto rounded-xl bg-slate-900 p-3 text-xs text-emerald-100">{manifestPreview}</pre>

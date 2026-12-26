@@ -11,6 +11,20 @@ function Step({ children }: { children: ReactNode }) {
   return <li className="flex gap-2.5 text-sm leading-6 text-white/85">{children}</li>;
 }
 
+function customInstructionList(text: string): ReactNode {
+  const lines = text.split(/\r?\n/).map((line) => line.trim().replace(/^\d+[.)]\s*/, "")).filter(Boolean).slice(0, 12);
+  return (
+    <ol className="space-y-2">
+      {lines.map((line, index) => (
+        <Step key={`${index}-${line}`}>
+          <span className="font-semibold text-[#D4AF37]">{index + 1}.</span>
+          <span>{line}</span>
+        </Step>
+      ))}
+    </ol>
+  );
+}
+
 function instructionList(
   platform: "ios" | "android" | "desktop",
   inAppBrowser: boolean,
@@ -89,6 +103,8 @@ export default function InstallPrompt() {
   const pwa = state?.websiteSettings ? resolvedPwa(state.websiteSettings) : DEFAULT_PWA;
   const icon = pwa.icon192 || FALLBACK_ICON;
   const appName = pwa.shortName || pwa.name || DEFAULT_PWA.shortName;
+  const heading = pwa.installTitle.replace(/\{app\}/gi, appName);
+  const customSteps = pwa.installSteps.trim();
   const [gateActive, setGateActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [checkingAgain, setCheckingAgain] = useState(false);
@@ -158,13 +174,11 @@ export default function InstallPrompt() {
             </span>
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">Africa of Hope</p>
-              <h1 className="mt-1 text-xl font-bold leading-tight" style={{ color: "#ffffff" }}>Install the {appName} app to continue</h1>
+              <h1 className="mt-1 text-xl font-bold leading-tight" style={{ color: "#ffffff" }}>{heading}</h1>
             </div>
           </div>
 
-          <p className="mt-4 text-sm leading-6 text-white/80">
-            The app gives you one-tap access from your Home Screen or desktop, full-screen pages and offline access to pages you visited.
-          </p>
+          <p className="mt-4 text-sm leading-6 text-white/80">{pwa.installIntro}</p>
 
           {error && (
             <p role="alert" className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm leading-5 text-amber-100">{error}</p>
@@ -186,7 +200,7 @@ export default function InstallPrompt() {
                 <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
                   <Smartphone className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" /> How to install
                 </p>
-                {instructionList(platform, inAppBrowser, desktopFirefox, desktopSafari, appName)}
+                {customSteps ? customInstructionList(customSteps) : instructionList(platform, inAppBrowser, desktopFirefox, desktopSafari, appName)}
               </div>
               <button
                 type="button"

@@ -72,6 +72,9 @@ export const DEFAULT_PWA = {
   display: 'standalone' as 'standalone' | 'minimal-ui' | 'browser' | 'fullscreen',
   orientation: 'any' as 'any' | 'portrait' | 'landscape',
   requireInstall: true,
+  installTitle: 'Install the {app} app to continue',
+  installIntro: 'The app gives you one-tap access from your Home Screen or desktop, full-screen pages and offline access to pages you visited.',
+  installSteps: '',
 };
 export interface CampusGalleryItem { id: string; caption: string; tag: string; image: string }
 export interface CampusEventItem { id: string; title: string; date: string; venue: string; note: string }
