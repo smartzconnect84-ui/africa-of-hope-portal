@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { courseId } from "@/aoh/lib/identifiers";
+import { programCode } from "@/aoh/lib/identifiers";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { programImage } from "@/aoh/lib/programImages";
@@ -150,7 +150,7 @@ export default function ProgrammesCarousel({ programs, onApply }: { programs: Pr
                       {program.category || "Certificate programme"}
                     </p>
                     <h3 className="mt-1.5 line-clamp-2 text-base font-semibold text-emerald-950">{program.title}</h3>
-                    <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Course ID: {courseId(program)}</p>
+                    <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(program)}</p>
                     <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <Clock3 className="h-3.5 w-3.5 text-emerald-700" />

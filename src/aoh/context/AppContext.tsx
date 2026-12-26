@@ -796,8 +796,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (rest.title !== undefined) {
             row.title = rest.title;
             row.name = rest.title;
-            // Keep the required programs.code in sync when a title is renamed.
-            row.code = programCodeFor(String(rest.title), id);
           }
           if (rest.category !== undefined) row.category = rest.category;
           if (rest.durationWeeks !== undefined) row.duration_weeks = rest.durationWeeks;

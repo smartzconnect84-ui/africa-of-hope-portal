@@ -8,3 +8,7 @@ export function accountId(user: Pick<User, "id" | "accountNumber">): string {
 export function courseId(program: Pick<Program, "id" | "courseNumber">): string {
   return program.courseNumber ? `AOH-CRS-${program.courseNumber.padStart(6, "0")}` : program.id;
 }
+/** Official programme code. New and existing programmes get this code from the database. */
+export function programCode(program: Pick<Program, "id" | "courseNumber" | "code">): string {
+  return program.code?.trim() || courseId(program);
+}

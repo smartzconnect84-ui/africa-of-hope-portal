@@ -72,6 +72,8 @@ export interface Program {
   id: string;
   /** Database-assigned, immutable course number. */
   courseNumber?: string;
+  /** Official programme code assigned by the database, e.g. AOH-CRS-000054. */
+  code?: string;
   title: string;
   category: string;
   /** Broad skill area: Professional Skills, Technical Skills or Vocational Skills. */

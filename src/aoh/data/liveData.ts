@@ -485,6 +485,7 @@ export async function fetchState(
   const moduleRows = (modules.data ?? []) as Row[];  const mappedPrograms: Program[] = ((programs.data ?? []) as Row[]).map((p) => ({
     id: txt(p.id),
     courseNumber: p.course_number == null ? undefined : txt(p.course_number),
+    code: txt(p.code) || undefined,
     title: txt(p.title) || txt(p.name),
     published: programIsPublished(p),
     selfPacedEnabled: flag(p, "self_paced_enabled", false),
