@@ -116,10 +116,6 @@ export default function VirtualClassroom() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
-  const submitBtnRef = useRef<HTMLButtonElement>(null);
-  const submitBtnHandlerRef = useRef<((e: Event) => void) | null>(null);
-  const saveClassRef = useRef<() => void>(() => {});
 
   const [playing, setPlaying] = useState<{ recording: VirtualRecordingRow; url: string } | null>(null);
   const [loadingRecording, setLoadingRecording] = useState("");
@@ -333,10 +329,6 @@ export default function VirtualClassroom() {
       setSaving(false);
     }
   }
-
-  // Keep the native-event bridge in sync with the latest saveClass closure.
-  saveClassRef.current = saveClass;
-  (window as unknown as { __saveClass?: () => void }).__saveClass = saveClass;
 
   async function cancelClass(cls: VirtualClassRow) {
     const ok = window.confirm(`Cancel "${cls.title}"? Enrolled students will be notified.`);
@@ -663,79 +655,64 @@ export default function VirtualClassroom() {
 
       {/* Schedule / edit class */}
       <Dialog open={formOpen} onOpenChange={(open) => { if (!open && !saving) { setFormOpen(false); setEditing(null); } }}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto p-4 sm:max-w-xl sm:p-6">
-          <DialogHeader>
+        <DialogContent className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-[calc(100%-1.5rem)] grid-cols-1 overflow-x-hidden overflow-y-auto p-4 sm:max-w-[min(36rem,calc(100%-1.5rem))] sm:p-6">
+          <DialogHeader className="min-w-0">
             <DialogTitle>{editing ? "Edit live class" : "Schedule a live class"}</DialogTitle>
             <DialogDescription>
               The class is saved in Supabase for your course and cohort. Enrolled students get a notification and a reminder before it starts.
             </DialogDescription>
           </DialogHeader>
-          <form ref={formRef} className="space-y-4">
+          <form className="min-w-0 space-y-4" onSubmit={(e) => { e.preventDefault(); void saveClass(); }}>
             {formError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{formError}</p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="vc-course">Course</Label>
                 <Select value={form.courseId} onValueChange={chooseCourse} disabled={!!editing}>
-                  <SelectTrigger id="vc-course"><SelectValue placeholder="Select course" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectTrigger id="vc-course" className="w-full min-w-0"><SelectValue placeholder="Select course" /></SelectTrigger>
+                  <SelectContent className="max-w-[calc(100vw-1.5rem)]">
                     {formCourses.map((p) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="vc-cohort">Cohort</Label>
-                <Select value={form.cohortId} onValueChange={(v) => setForm((f) => ({ ...f, cohortId: v }))} disabled={!!editing}>
-                  <SelectTrigger id="vc-cohort"><SelectValue placeholder="Select cohort" /></SelectTrigger>
-                  <SelectContent>
+                <Select value={form.cohortId} onValueChange={(v) => { setForm((f) => ({ ...f, cohortId: v })); }} disabled={!!editing}>
+                  <SelectTrigger id="vc-cohort" className="w-full min-w-0"><SelectValue placeholder="Select cohort" /></SelectTrigger>
+                  <SelectContent className="max-w-[calc(100vw-1.5rem)]">
                     {formCohorts.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="vc-title">Class title</Label>
-              <Input id="vc-title" value={form.title} maxLength={200} placeholder="e.g. Patient assessment live workshop" onChange={(e) => setForm((f) => ({ ...f, title: e.currentTarget.value }))} />
+              <Input id="vc-title" value={form.title} maxLength={200} placeholder="e.g. Patient assessment live workshop" onChange={(e) => { const value = e.currentTarget.value; setForm((f) => ({ ...f, title: value })); }} />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="vc-desc">Description (optional)</Label>
-              <Textarea id="vc-desc" value={form.description} maxLength={2000} rows={2} placeholder="What students should prepare or bring to the live class." onChange={(e) => setForm((f) => ({ ...f, description: e.currentTarget.value }))} />
+              <Textarea id="vc-desc" value={form.description} maxLength={2000} rows={2} placeholder="What students should prepare or bring to the live class." onChange={(e) => { const value = e.currentTarget.value; setForm((f) => ({ ...f, description: value })); }} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="vc-start">Date and start time</Label>
-                <Input id="vc-start" type="datetime-local" value={form.startLocal} onChange={(e) => setForm((f) => ({ ...f, startLocal: e.currentTarget.value }))} />
+                <Input id="vc-start" type="datetime-local" className="min-w-0" value={form.startLocal} onChange={(e) => { const value = e.currentTarget.value; setForm((f) => ({ ...f, startLocal: value })); }} />
                 <p className="text-[11px] text-slate-500">Saved in your device time zone: {Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Monrovia"}.</p>
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="vc-duration">Duration (minutes)</Label>
-                <Input id="vc-duration" type="number" min={5} max={480} value={form.duration} onChange={(e) => setForm((f) => ({ ...f, duration: e.currentTarget.value }))} />
+                <Input id="vc-duration" type="number" min={5} max={480} value={form.duration} onChange={(e) => { const value = e.currentTarget.value; setForm((f) => ({ ...f, duration: value })); }} />
               </div>
             </div>
-            <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-700">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-700" checked={form.allowChat} onChange={(e) => setForm((f) => ({ ...f, allowChat: e.currentTarget.checked }))} />
-              <span>
+            <label className="flex min-w-0 items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-700">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-700" checked={form.allowChat} onChange={(e) => { const checked = e.currentTarget.checked; setForm((f) => ({ ...f, allowChat: checked })); }} />
+              <span className="min-w-0">
                 <span className="block font-medium text-slate-800">Allow classroom chat</span>
                 <span className="block text-xs text-slate-500">Students and the instructor can send text messages during the live class. Chat uses Supabase Realtime.</span>
               </span>
             </label>
-            <DialogFooter>
+            <DialogFooter className="min-w-0">
               <Button type="button" variant="outline" disabled={saving} onClick={() => { setFormOpen(false); setEditing(null); }}>Cancel</Button>
-              <Button ref={(node) => {
-                // Clean up any previously attached native listener.
-                if (submitBtnRef.current && submitBtnHandlerRef.current) {
-                  submitBtnRef.current.removeEventListener("click", submitBtnHandlerRef.current);
-                }
-                submitBtnRef.current = node;
-                if (!node) return;
-                const handler = (e: Event) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const fn = (window as unknown as { __saveClass?: () => void }).__saveClass;
-                  if (fn) void fn(); else void saveClassRef.current();
-                };
-                submitBtnHandlerRef.current = handler;
-                node.addEventListener("click", handler);
-              }} type="submit" disabled={saving} className="bg-emerald-800 hover:bg-emerald-700">
+              <Button type="submit" disabled={saving} className="bg-emerald-800 hover:bg-emerald-700">
                 {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : editing ? "Save changes" : "Schedule class"}
               </Button>
             </DialogFooter>
@@ -745,8 +722,8 @@ export default function VirtualClassroom() {
 
       {/* Recording playback inside the portal */}
       <Dialog open={!!playing} onOpenChange={(open) => { if (!open) setPlaying(null); }}>
-        <DialogContent className="max-h-[94dvh] overflow-y-auto p-4 sm:max-w-4xl sm:p-6">
-          <DialogHeader>
+        <DialogContent className="max-h-[94dvh] w-[calc(100%-1.5rem)] max-w-[calc(100%-1.5rem)] grid-cols-1 overflow-x-hidden overflow-y-auto p-4 sm:max-w-[min(56rem,calc(100%-1.5rem))] sm:p-6">
+          <DialogHeader className="min-w-0">
             <DialogTitle>{playing ? (classById.get(playing.recording.class_id)?.title ?? playing.recording.topic ?? "Class recording") : "Class recording"}</DialogTitle>
             <DialogDescription>Zoho Meeting recording · {playing ? formatDuration(playing.recording.duration_seconds) : ""}</DialogDescription>
           </DialogHeader>
