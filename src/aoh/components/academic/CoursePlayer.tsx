@@ -484,7 +484,7 @@ export default function CoursePlayer() {
       <section className={cn(panelClass, "p-3 xl:hidden")}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">{courseSelect}</div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" className="flex-1 sm:flex-none" aria-expanded={outlineOpen} onClick={() => setOutlineOpen((v) => !v)}>
               <ListVideo className="mr-1.5 h-4 w-4" /> {outlineOpen ? "Hide contents" : "Course contents"}
             </Button>
@@ -501,9 +501,9 @@ export default function CoursePlayer() {
         )}
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[290px_minmax(0,1fr)_320px]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[290px_minmax(0,1fr)_320px]">
         {/* LEFT: course outline */}
-        <aside className={cn(panelClass, "h-fit p-4 xl:sticky xl:top-4 xl:block", !outlineOpen && "hidden")} aria-label="Course navigation">
+        <aside className={cn(panelClass, "h-fit min-w-0 p-4 xl:sticky xl:top-4 xl:block", !outlineOpen && "hidden")} aria-label="Course navigation">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-900">Course contents</h2>
             <button type="button" onClick={() => setOutlineOpen(false)} className="text-xs font-semibold text-slate-500 xl:hidden">Close</button>
@@ -626,7 +626,7 @@ export default function CoursePlayer() {
         </main>
 
         {/* RIGHT: lesson details, resources, notes, progress */}
-        <aside className={cn(panelClass, "h-fit space-y-5 p-4 xl:sticky xl:top-4")} aria-label="Lesson details">
+        <aside className={cn(panelClass, "h-fit min-w-0 space-y-5 p-4 xl:sticky xl:top-4")} aria-label="Lesson details">
           {!active ? (
             <p className="text-sm text-slate-500">Lesson details, resources, notes and progress will appear here.</p>
           ) : (

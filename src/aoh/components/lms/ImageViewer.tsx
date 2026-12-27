@@ -162,7 +162,7 @@ export default function ImageViewer({ images, initialIndex = 0, onIndexChange, o
               draggable={false}
               onLoad={() => setLoaded(true)}
               onError={() => setBroken(true)}
-              className={cn("max-h-[70vh] origin-center select-none rounded-lg object-contain shadow-2xl transition-[transform,opacity] duration-300", loaded ? "opacity-100" : "opacity-0")}
+              className={cn("max-h-[70vh] max-w-full origin-center select-none rounded-lg object-contain shadow-2xl transition-[transform,opacity] duration-300", loaded ? "opacity-100" : "opacity-0")}
               style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
             />
           )}

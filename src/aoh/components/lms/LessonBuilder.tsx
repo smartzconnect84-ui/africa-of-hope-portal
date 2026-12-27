@@ -1252,9 +1252,9 @@ export default function LessonBuilder() {
             {!canEditUnits && (
               <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Your role can review or manage resources, but not create lessons.</p>
             )}
-            <div className="grid gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
               {/* LEFT: structure outline */}
-              <aside className={cn(panelClass, "h-fit p-4 xl:sticky xl:top-4")}>
+              <aside className={cn(panelClass, "h-fit min-w-0 p-4 xl:sticky xl:top-4")}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-900">Course structure</h2>
                   <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setReloadKey((k) => k + 1)} title="Refresh data"><RefreshCw className="h-3.5 w-3.5" /></Button>
@@ -1737,7 +1737,7 @@ export default function LessonBuilder() {
 
       {/* Create unit dialog */}
       <Dialog open={unitDialogOpen} onOpenChange={setUnitDialogOpen}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-[min(42rem,calc(100%-1.5rem))] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>New {UNIT_TYPE_LABEL[createForm.unit_type].toLowerCase()}</DialogTitle>
             <DialogDescription>Saved as a draft in {selectedProgram?.title ?? "the selected course"}. You can add multimedia resources after saving.</DialogDescription>
@@ -1810,7 +1810,7 @@ export default function LessonBuilder() {
 
       {/* Preview dialog */}
       <Dialog open={preview.open} onOpenChange={(open) => setPreview((prev) => ({ ...prev, open }))}>
-        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
+        <DialogContent className="max-h-[92vh] max-w-[min(56rem,calc(100%-1.5rem))] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Preview: {selectedUnit?.title ?? "Lesson"}</DialogTitle>
             <DialogDescription>This preview shows exactly how students will see the lesson. Draft resources open through your staff access.</DialogDescription>
@@ -1833,7 +1833,7 @@ export default function LessonBuilder() {
 
       {/* New programme dialog */}
       <Dialog open={programDialogOpen} onOpenChange={setProgramDialogOpen}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-[min(42rem,calc(100%-1.5rem))] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>New programme / course</DialogTitle>
             <DialogDescription>Creates a programme in the shared programmes catalogue. The programme code is assigned automatically (AOH-CRS-…).</DialogDescription>
@@ -1913,7 +1913,7 @@ export default function LessonBuilder() {
 
       {/* New cohort dialog */}
       <Dialog open={cohortDialogOpen} onOpenChange={setCohortDialogOpen}>
-        <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-[min(36rem,calc(100%-1.5rem))] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>New cohort / course offering</DialogTitle>
             <DialogDescription>Lessons are attached to a cohort. Create a cohort for the programme, assign an instructor, and set the course schedule.</DialogDescription>
