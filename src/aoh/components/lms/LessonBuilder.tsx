@@ -86,6 +86,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/aoh/components/ui/textarea";
 import { EmptyState, panelClass } from "../Navigation";
 import MultimediaViewer from "./MultimediaViewer";
+import LessonEditor from "./LessonEditor";
 
 type BuilderTab = "builder" | "approvals" | "progress";
 type UnitType = LearningUnit["unit_type"];
@@ -1353,7 +1354,7 @@ export default function LessonBuilder() {
                     )}
 
                     {/* Unit editor form */}
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <Label htmlFor="unit-title">Title</Label>
                         <Input id="unit-title" className="mt-1" value={unitForm.title} onChange={(e) => setUnitForm({ ...unitForm, title: e.target.value })} placeholder="Lesson or module title" maxLength={250} />
@@ -1411,7 +1412,13 @@ export default function LessonBuilder() {
                       {isSelectedLeaf && (
                         <div className="sm:col-span-2">
                           <Label htmlFor="unit-content">Lesson notes / reading content</Label>
-                          <Textarea id="unit-content" className="mt-1" rows={5} value={unitForm.content_body} onChange={(e) => setUnitForm({ ...unitForm, content_body: e.target.value })} placeholder="Written lesson notes. Shown in the main reader for reading lessons or when no media is attached." />
+                          <LessonEditor
+                            id="unit-content"
+                            value={unitForm.content_body}
+                            onChange={(value) => setUnitForm({ ...unitForm, content_body: value })}
+                            rows={10}
+                            placeholder="Write the lesson notes. Use the toolbar to add headings, lists, links and images. Shown in the main reader for reading lessons or below media."
+                          />
                         </div>
                       )}
                     </div>
@@ -1742,7 +1749,7 @@ export default function LessonBuilder() {
             <DialogTitle>New {UNIT_TYPE_LABEL[createForm.unit_type].toLowerCase()}</DialogTitle>
             <DialogDescription>Saved as a draft in {selectedProgram?.title ?? "the selected course"}. You can add multimedia resources after saving.</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Label htmlFor="create-title">Title</Label>
               <Input id="create-title" className="mt-1" autoFocus value={createForm.title} onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })} placeholder={`${UNIT_TYPE_LABEL[createForm.unit_type]} title`} maxLength={250} />
@@ -1786,7 +1793,13 @@ export default function LessonBuilder() {
                 </div>
                 <div className="sm:col-span-2">
                   <Label htmlFor="create-content">Lesson notes / reading content</Label>
-                  <Textarea id="create-content" className="mt-1" rows={3} value={createForm.content_body} onChange={(e) => setCreateForm({ ...createForm, content_body: e.target.value })} />
+                  <LessonEditor
+                    id="create-content"
+                    value={createForm.content_body}
+                    onChange={(value) => setCreateForm({ ...createForm, content_body: value })}
+                    rows={6}
+                    placeholder="Write the lesson notes for students."
+                  />
                 </div>
               </>
             )}

@@ -44,10 +44,20 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { panelClass, SectionHeader, EmptyState } from "./Navigation";
 import { toast } from "sonner";
 import VideoPlayerDialog from "./VideoPlayerDialog";
+import LessonContent from "./lms/LessonContent";
 
 const isInstructor = (role: string | null | undefined) =>
   role === "Teacher-Instructor" || role === "Instructor" || role === "School Admin" || role === "Super Admin" || role === "Director of Education"
   || role === "Founder" || role === "CEO" || role === "Program Director" || role === "Coordinator";
+
+function selfPacedError(error: unknown, fallback: string): string {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("self_paced_requirements_not_met")) return "Complete the required graded activities before marking this week complete.";
+  if (message.includes("self_paced_participation_required")) return "Activate self-paced learning for this course first.";
+  if (message.includes("program_enrollment_required")) return "You can only activate self-paced learning for a course you are enrolled in.";
+  if (message.includes("self_paced_not_enabled")) return "Self-paced learning is not enabled for this course.";
+  return message || fallback;
+}
 
 export default function SelfPacedLearning() {
   const { currentUser, state, updateProgram, issueCertificate } = useApp();
@@ -115,8 +125,16 @@ export default function SelfPacedLearning() {
   }, [currentUser?.id]);
 
   const eligiblePrograms = useMemo(() => {
-    return state.programs.filter((p) => (p as { selfPacedEnabled?: boolean }).selfPacedEnabled === true);
-  }, [state.programs]);
+    const selfPaced = state.programs.filter((p) => p.selfPacedEnabled === true);
+    if (currentUser?.role !== "Student") return selfPaced;
+    const enrolledPrograms = new Set(currentUser.programIds ?? []);
+    const cohortPrograms = new Set(
+      state.cohorts
+        .filter((cohort) => cohort.studentIds.includes(currentUser.id))
+        .map((cohort) => cohort.programId),
+    );
+    return selfPaced.filter((p) => enrolledPrograms.has(p.id) || cohortPrograms.has(p.id));
+  }, [state.programs, state.cohorts, currentUser]);
 
   // Admin: toggle self-paced on a program
   async function toggleProgramSelfPaced(programId: string, enabled: boolean) {
@@ -184,13 +202,23 @@ export default function SelfPacedLearning() {
     if (!currentUser) return;
     const prog = state.programs.find((p) => p.id === programId);
     const requires = prog?.selfPacedRequiresApproval === true;
+    if (currentUser.role === "Student") {
+      const enrolledPrograms = new Set(currentUser.programIds ?? []);
+      const inActiveCohort = state.cohorts.some(
+        (cohort) => cohort.programId === programId && cohort.studentIds.includes(currentUser.id),
+      );
+      if (!enrolledPrograms.has(programId) && !inActiveCohort) {
+        toast.error("You can only activate self-paced learning for a course you are enrolled in.");
+        return;
+      }
+    }
     setBusy(true);
     try {
       const p = await selectParticipation({ userId: currentUser.id, programId, requiresApproval: requires });
       setParticipations((prev) => [p, ...prev.filter((x) => x.programId !== programId)]);
       toast.success(requires ? "Selection submitted for approval." : "Self-paced learning activated.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not activate.");
+      toast.error(selfPacedError(e, "Could not activate."));
     } finally {
       setBusy(false);
     }
@@ -413,7 +441,7 @@ export default function SelfPacedLearning() {
       setSubmissionFiles((prev) => ({ ...prev, [activity.id]: null }));
       toast.success("Submitted.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not submit.");
+      toast.error(selfPacedError(e, "Could not submit."));
     } finally {
       setBusy(false);
       setUploadingFile((prev) => ({ ...prev, [activity.id]: false }));
@@ -432,7 +460,7 @@ export default function SelfPacedLearning() {
       } catch { /* best effort */ }
       toast.success(completed ? "Week completed. Next week unlocked." : `Progress ${percent}% — complete more activities.`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update progress.");
+      toast.error(selfPacedError(e, "Could not update progress."));
     } finally {
       setBusy(false);
     }
@@ -575,7 +603,7 @@ export default function SelfPacedLearning() {
                                 <span className={`text-[10px] font-semibold ${l.published ? "text-emerald-700" : "text-amber-600"}`}>{l.published ? "LIVE" : "DRAFT"}</span>
                               )}
                             </div>
-                            {l.content && <p className="mt-1 text-xs text-slate-600 whitespace-pre-wrap">{l.content}</p>}
+                            {l.content && <LessonContent content={l.content} compact className="mt-2" />}
                             {l.resourceUrls.length > 0 && (
                               <div className="mt-2 flex flex-wrap gap-2">
                                 {l.resourceUrls.map((u, i) => (

@@ -22,6 +22,7 @@ import AudioPlayer from "./AudioPlayer";
 import ImageViewer, { type ImageItem } from "./ImageViewer";
 import DocumentViewer from "./DocumentViewer";
 import FlipbookViewer from "./FlipbookViewer";
+import LessonContent from "./LessonContent";
 
 export interface MultimediaViewerProps {
   title?: string;
@@ -140,9 +141,10 @@ export default function MultimediaViewer({
   if (!activeMaterial) {
     if ((contentBody ?? "").trim()) {
       return (
-        <div className={cn("rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm sm:p-7", className)}>
-          <div className="whitespace-pre-wrap break-words font-sans text-[15px] leading-8 text-slate-800">{contentBody}</div>
-        </div>
+        <LessonContent
+          content={contentBody}
+          className={cn("rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm sm:p-7", className)}
+        />
       );
     }
     return (
@@ -334,6 +336,12 @@ export default function MultimediaViewer({
       )}
 
       {renderBody()}
+      {activeMaterial && contentBody.trim() && (
+        <section aria-label="Lesson reading notes" className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Lesson reading</p>
+          <LessonContent content={contentBody} compact />
+        </section>
+      )}
     </div>
   );
 }
