@@ -497,7 +497,7 @@ export default function Navigation({
         aria-current={active ? "page" : undefined}
         title={t(label)}
         className={cn(
-          "group flex min-h-[38px] w-full items-center gap-2 rounded-xl px-2 py-1 text-left text-[13px] font-medium leading-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60",
+          "group flex min-h-[44px] w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] font-medium leading-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 lg:min-h-[38px] lg:py-1",
           palette.item,
           palette.itemHover,
           active && palette.active,
@@ -539,7 +539,7 @@ export default function Navigation({
               onClick={() => toggleGroup(group.id)}
               aria-expanded={isOpen}
               aria-controls={`portal-nav-group-${group.id}`}
-              className={cn("flex min-h-[36px] items-center gap-1.5 rounded-none px-2 py-1 text-left text-[12px] font-bold uppercase tracking-wider text-white ring-1 ring-white/10 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50", GROUP_BG[group.id] ?? "bg-black")}
+              className={cn("flex min-h-[44px] items-center gap-1.5 rounded-none px-2 py-1 text-left text-[12px] font-bold uppercase tracking-wider text-white ring-1 ring-white/10 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50 lg:min-h-[36px]", GROUP_BG[group.id] ?? "bg-black")}
             >
               <span className="flex-1 truncate">{group.label}</span>
               <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-white">
@@ -560,7 +560,7 @@ export default function Navigation({
           <button
             type="button"
             onClick={onExitToPublic}
-            className="flex min-h-[40px] w-full items-center gap-1.5 rounded-full bg-[#575757] px-3 py-1.5 text-sm font-medium leading-snug text-white shadow-sm shadow-emerald-900/20 transition hover:brightness-110"
+            className="flex min-h-[44px] w-full items-center gap-1.5 rounded-full bg-[#575757] px-3 py-1.5 text-sm font-medium leading-snug text-white shadow-sm shadow-emerald-900/20 transition hover:brightness-110 lg:min-h-[40px]"
           >
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/15 ring-1 ring-white/25">
               <Globe className="h-[20px] w-[20px] shrink-0" />
@@ -578,7 +578,7 @@ export default function Navigation({
           }}
           disabled={reloading}
           aria-busy={reloading}
-          className="flex min-h-[40px] w-full items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[13px] font-medium leading-snug text-slate-500 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-slate-700 disabled:opacity-70"
+          className="flex min-h-[44px] w-full items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[13px] font-medium leading-snug text-slate-500 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-slate-700 disabled:opacity-70 lg:min-h-[40px]"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-slate-100 to-emerald-100/60 text-emerald-700 ring-1 ring-emerald-900/10">
             {reloading ? <Loader2 className="h-[20px] w-[20px] shrink-0 animate-spin" /> : <RefreshCw className="h-[20px] w-[20px] shrink-0" />}
@@ -592,11 +592,11 @@ export default function Navigation({
   return (
     <div className="min-h-[100dvh] bg-[#f6f8f7] text-slate-900">
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-800 bg-black/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md print:hidden">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-1.5 px-2 sm:gap-[1.15rem] sm:px-5">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-1.5 px-2 sm:gap-2.5 sm:px-4 lg:gap-4 lg:px-5">
           <button
             ref={menuButtonRef}
             type="button"
-            className="grid h-11 w-11 place-items-center rounded-xl text-white transition hover:bg-white/10 lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 lg:hidden"
             onClick={() => setDrawer(true)}
             aria-label="Open navigation"
             aria-haspopup="dialog"
@@ -606,7 +606,7 @@ export default function Navigation({
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
             <BrandLockup
               logoUrl={state.websiteSettings.logos?.portal || state.websiteSettings.logoUrl}
               academyName={state.websiteSettings.academyName || state.settings.academyName}
@@ -614,22 +614,23 @@ export default function Navigation({
               tagline={state.websiteSettings.tagline || "Institutional Training Academy"}
               tone="dark"
               size="md"
-              nameClassName="hidden md:block"
-              taglineClassName="hidden md:block"
+              logoClassName="h-9 w-auto max-w-[64px] sm:h-10 sm:max-w-[110px] md:h-11 md:max-w-[150px] lg:h-12 lg:max-w-[180px] xl:h-[52px] xl:max-w-[200px]"
+              nameClassName="hidden max-w-[150px] lg:block xl:max-w-[190px]"
+              taglineClassName="hidden xl:block"
             />
           </div>
 
-          {renderSearch("ml-auto hidden md:block", "right-0 w-[22rem]", "h-10 w-56 lg:w-80")}
+          {renderSearch("ml-auto hidden min-w-0 shrink-0 md:block", "right-0 w-[min(22rem,calc(100vw-2rem))]", "h-10 w-40 lg:w-56 xl:w-60")}
 
-          <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-3 md:ml-2">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5 lg:ml-2 lg:gap-2">
             <PortalInbox />
-            <div className="text-white"><KnockNotificationBell /></div>
+            <div className="shrink-0 text-white"><KnockNotificationBell /></div>
             <LanguageSwitcher tone="dark" className="hidden sm:flex" />
             {onExitToPublic && (
               <button
                 type="button"
                 onClick={onExitToPublic}
-                className="hidden items-center gap-2 rounded-xl border border-emerald-900/10 bg-white px-3 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-50 lg:flex"
+                className="hidden shrink-0 items-center gap-2 rounded-xl border border-emerald-900/10 bg-white px-3 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-50 xl:flex"
               >
                 <Globe className="h-4 w-4" /> Website
               </button>
@@ -641,27 +642,27 @@ export default function Navigation({
               title="My profile"
               aria-label="Open my profile"
               className={cn(
-                "hidden items-center gap-2 rounded-xl border-l border-white/15 py-1 pl-2 pr-2 text-left transition hover:bg-white/10 sm:flex",
+                "flex shrink-0 items-center gap-2 rounded-xl border-l border-white/15 p-0.5 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:py-1 sm:pl-2 sm:pr-2",
                 view === "profile" && "bg-white/10",
               )}
             >
               {currentUser ? (
-                <UserAvatar noProfile user={currentUser} className="h-9 w-9 text-xs ring-2 ring-emerald-700/10" />
+                <UserAvatar noProfile user={currentUser} className="h-8 w-8 text-xs ring-2 ring-emerald-700/10 sm:h-9 sm:w-9" />
               ) : (
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-800 text-xs font-semibold text-amber-400">AO</span>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-800 text-xs font-semibold text-amber-400 sm:h-9 sm:w-9">AO</span>
               )}
-              <span className="hidden leading-tight lg:block">
-                <span className="block max-w-[140px] truncate text-sm font-medium text-white">
+              <span className="hidden min-w-0 leading-tight xl:block">
+                <span className="block max-w-[110px] truncate text-sm font-medium text-white 2xl:max-w-[140px]">
                   {currentUser?.name}
                 </span>
-                <span className="block max-w-[140px] truncate text-[11px] text-white/70">{currentUser?.title ?? currentUser?.email}</span>
+                <span className="block max-w-[110px] truncate text-[11px] text-white/70 2xl:max-w-[140px]">{currentUser?.title ?? currentUser?.email}</span>
               </span>
             </button>
 
             <button
               type="button"
               onClick={logout}
-              className="grid h-10 w-10 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-10 sm:w-10"
               aria-label="Sign out"
             >
               <LogOut className="h-[18px] w-[18px]" />
@@ -705,9 +706,9 @@ export default function Navigation({
             role="dialog"
             aria-modal="true"
             aria-label="Portal navigation"
-            className="aoh-drawer absolute inset-y-0 left-0 flex max-h-[100dvh] w-[min(16.1rem,96vw)] flex-col overflow-hidden rounded-r-3xl border-r-[3px] border-[#D4AF37] bg-gradient-to-b from-white via-emerald-50/40 to-amber-50/50 shadow-2xl shadow-emerald-950/30 dark:from-slate-950 dark:via-emerald-950/40 dark:to-slate-950"
+            className="aoh-drawer absolute inset-y-0 left-0 flex max-h-[100dvh] w-[min(19rem,92vw)] flex-col overflow-hidden rounded-r-3xl border-r-[3px] border-[#D4AF37] bg-gradient-to-b from-white via-emerald-50/40 to-amber-50/50 shadow-2xl shadow-emerald-950/30 dark:from-slate-950 dark:via-emerald-950/40 dark:to-slate-950"
           >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 p-3 shadow-md shadow-emerald-950/20">
+            <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-white/10 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 px-2.5 py-2 shadow-md shadow-emerald-950/20 sm:gap-2 sm:p-3">
               <div className="flex min-w-0 flex-1 items-center overflow-hidden">
                 <BrandLockup
                   logoUrl={state.websiteSettings.logos?.portal || state.websiteSettings.logoUrl}
@@ -717,10 +718,11 @@ export default function Navigation({
                   size="sm"
                   showTagline={false}
                   className="w-full min-w-0 max-w-full items-center gap-2 overflow-hidden"
-                  logoClassName="h-8 w-auto max-w-full shrink-0 bg-transparent"
-                  nameClassName="min-w-0 flex-1 truncate whitespace-nowrap text-sm leading-none tracking-[0.12em] self-center"
+                  logoClassName="h-8 w-auto max-w-[96px] shrink-0 bg-transparent sm:max-w-[120px]"
+                  nameClassName="min-w-0 flex-1 truncate whitespace-nowrap text-[13px] leading-none tracking-[0.12em] self-center"
                 />
               </div>
+              <LanguageSwitcher tone="dark" className="shrink-0" />
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
@@ -730,6 +732,18 @@ export default function Navigation({
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {currentUser && (
+              <div className="flex shrink-0 items-center gap-2.5 border-b border-slate-200/80 bg-white/80 px-3 py-2.5">
+                <UserAvatar noProfile user={currentUser} className="h-9 w-9 text-xs" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-900">{currentUser.name}</p>
+                  <p className="truncate text-[11px] text-slate-600">{currentUser.title ?? displayRole(currentUser.role)}</p>
+                </div>
+                <Button variant="outline" size="sm" className="h-9 shrink-0 px-3" onClick={() => go("profile")}>
+                  My profile
+                </Button>
+              </div>
+            )}
             <div className="flex min-h-0 flex-1 flex-col">{sidebar}</div>
           </div>
         </div>

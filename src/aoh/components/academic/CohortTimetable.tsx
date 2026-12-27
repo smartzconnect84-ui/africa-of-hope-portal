@@ -307,7 +307,7 @@ export default function CohortTimetable() {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-[240px] max-w-sm flex-1 space-y-1.5">
+        <div className="min-w-0 w-full max-w-sm flex-1 space-y-1.5 sm:min-w-[240px]">
           <Label htmlFor="tt-cohort">Cohort</Label>
           <Select value={cohortId} onValueChange={setCohortId}>
             <SelectTrigger id="tt-cohort"><SelectValue placeholder="Select cohort" /></SelectTrigger>

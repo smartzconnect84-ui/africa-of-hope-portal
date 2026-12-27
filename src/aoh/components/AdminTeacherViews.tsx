@@ -109,7 +109,7 @@ export function AdminDashboard() {
         subtitle="Enrollment, finance and compliance signals across every active cohort."
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Users} label="Active students" value={active.length} hint={`${students.length} total on register`} />
         <StatCard icon={Boxes} label="Active cohorts" value={state.cohorts.length} tone="slate" hint={`${state.programs.length} programs in catalogue`} />
         {canSeeFinance && (
@@ -239,11 +239,11 @@ export function StudentDirectory() {
       <SectionHeader title="Student Directory" subtitle="Every learner on the institutional register" />
       <div className={cn(panelClass, "p-4")}>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
+          <div className="relative min-w-0 flex-1 basis-full sm:min-w-[220px] sm:basis-auto">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="pl-9" />
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {["All", "Active", "Pending Approval", "Suspended"].map((s) => (
               <button
                 key={s}
@@ -1060,7 +1060,7 @@ export function TeacherDashboard() {
   return (
     <div className="space-y-5">
       <SectionHeader title={`Welcome, ${currentUser?.name.split(" ")[0] ?? "Instructors"}`} subtitle="Your teaching load, rosters and grading queue at a glance." />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Boxes} label="My cohorts" value={cohorts.length} hint={currentUser?.title} />
         <StatCard icon={Users} label="Students taught" value={studentIds.size} tone="slate" />
         <StatCard icon={ClipboardCheck} label="Avg attendance" value={`${avgAttendance(state.attendance, cohorts.map((c) => c.id))}%`} tone="emerald" />
@@ -1278,7 +1278,7 @@ export function GradeEvaluation() {
       ) : (
         <div className={cn(panelClass, "p-4")}>
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[220px] flex-1 space-y-1.5">
+            <div className="min-w-0 flex-1 basis-full space-y-1.5 sm:min-w-[220px] sm:basis-auto">
               <Label>Cohort</Label>
               <Select value={cohortId} onValueChange={setCohortId}>
                 <SelectTrigger><SelectValue placeholder="Select cohort" /></SelectTrigger>

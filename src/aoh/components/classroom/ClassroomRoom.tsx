@@ -325,7 +325,7 @@ export default function ClassroomRoom({
             <Button
               variant="outline"
               size="sm"
-              className="flex-1 border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white sm:flex-none"
+              className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white min-[420px]:w-auto min-[420px]:flex-1 sm:flex-none"
               onClick={() => void leave()}
               disabled={leaving || ending}
             >
@@ -335,7 +335,7 @@ export default function ClassroomRoom({
             {isInstructor && (
               <Button
                 size="sm"
-                className="flex-1 bg-rose-600 text-white hover:bg-rose-700 sm:flex-none"
+                className="w-full bg-rose-600 text-white hover:bg-rose-700 min-[420px]:w-auto min-[420px]:flex-1 sm:flex-none"
                 onClick={() => void endClass()}
                 disabled={ending || leaving}
               >
@@ -358,7 +358,7 @@ export default function ClassroomRoom({
         </div>
       )}
 
-      <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid min-w-0 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
         <section className="min-w-0 overflow-hidden rounded-2xl border border-emerald-900/15 bg-[#031b12] shadow-sm sm:rounded-3xl">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5 text-white sm:px-4">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-100/80">
@@ -373,7 +373,7 @@ export default function ClassroomRoom({
               <RefreshCw className={cn("h-3.5 w-3.5", reconnecting && "animate-spin")} /> Reload room
             </button>
           </div>
-          <div className="relative h-[52dvh] min-h-[240px] w-full bg-black sm:h-[58vh] sm:min-h-[380px] md:min-h-[420px] xl:h-[calc(100vh-300px)] xl:max-h-[820px] xl:min-h-[560px]">
+          <div className="relative h-[55dvh] min-h-[260px] w-full bg-black sm:h-[58dvh] sm:min-h-[380px] md:min-h-[420px] lg:h-[62dvh] xl:h-[calc(100dvh-300px)] xl:max-h-[820px] xl:min-h-[560px] 2xl:max-h-[900px]">
             {!ended ? (
               <>
                 <iframe
@@ -423,7 +423,7 @@ export default function ClassroomRoom({
         </section>
 
         <aside className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-sm sm:rounded-3xl">
-          <div className="flex shrink-0 flex-wrap gap-1 border-b border-slate-100 p-1.5 sm:p-2" role="tablist" aria-label="Classroom panels">
+          <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-slate-100 p-1.5 min-[420px]:grid-cols-4 sm:flex sm:flex-wrap sm:p-2" role="tablist" aria-label="Classroom panels">
             {panelTabs.map((tab) => {
               const Icon = tab.icon;
               const active = activePanel === tab.key;
@@ -435,7 +435,7 @@ export default function ClassroomRoom({
                   aria-selected={active}
                   onClick={() => setPanel(tab.key)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold transition sm:px-2.5 sm:py-2",
+                    "inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold transition sm:px-2.5 sm:py-2",
                     active ? "bg-emerald-800 text-white" : "text-slate-600 hover:bg-slate-100",
                   )}
                 >

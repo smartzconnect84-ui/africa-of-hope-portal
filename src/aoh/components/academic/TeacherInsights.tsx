@@ -127,7 +127,7 @@ export default function TeacherInsights() {
         subtitle="Completion rates, overdue work and at-risk students across your cohorts."
         action={
           <Select value={active?.id ?? ""} onValueChange={setCohortId}>
-            <SelectTrigger className="w-52"><SelectValue placeholder="Select cohort" /></SelectTrigger>
+            <SelectTrigger className="w-52 max-w-full"><SelectValue placeholder="Select cohort" /></SelectTrigger>
             <SelectContent>
               {cohorts.map((c) => (<SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>))}
             </SelectContent>

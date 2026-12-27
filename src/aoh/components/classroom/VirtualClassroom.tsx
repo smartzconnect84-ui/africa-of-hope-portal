@@ -453,30 +453,30 @@ export default function VirtualClassroom() {
           <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
             {isScheduled && manager && (
               <>
-                <Button size="sm" className="bg-emerald-800 text-white hover:bg-emerald-700" disabled={busy} onClick={() => void startClass(cls)}>
+                <Button size="sm" className="flex-1 bg-emerald-800 text-white hover:bg-emerald-700 sm:flex-none" disabled={busy} onClick={() => void startClass(cls)}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-4 w-4" />} Start class
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => openEdit(cls)} disabled={busy}>
+                <Button size="sm" variant="outline" className="flex-1 sm:flex-none" onClick={() => openEdit(cls)} disabled={busy}>
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </Button>
-                <Button size="sm" variant="ghost" className="text-rose-700 hover:bg-rose-50 hover:text-rose-800" onClick={() => void cancelClass(cls)} disabled={busy}>
+                <Button size="sm" variant="ghost" className="flex-1 text-rose-700 hover:bg-rose-50 hover:text-rose-800 sm:flex-none" onClick={() => void cancelClass(cls)} disabled={busy}>
                   <Trash2 className="h-3.5 w-3.5" /> Cancel
                 </Button>
               </>
             )}
             {isScheduled && !manager && (
-              <Button size="sm" variant="outline" disabled className="border-slate-200">
+              <Button size="sm" variant="outline" disabled className="flex-1 border-slate-200 sm:flex-none">
                 <CircleDashed className="h-3.5 w-3.5" /> Not live yet
               </Button>
             )}
             {isLive && (
-              <Button size="sm" className="bg-rose-600 text-white hover:bg-rose-700" disabled={busy} onClick={() => void joinClass(cls)}>
+              <Button size="sm" className="flex-1 bg-rose-600 text-white hover:bg-rose-700 sm:flex-none" disabled={busy} onClick={() => void joinClass(cls)}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
                 {manager ? "Enter classroom" : "Join class now"}
               </Button>
             )}
             {cls.status === "ended" && manager && (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => void syncRecordings(cls)}>
+              <Button size="sm" variant="outline" className="flex-1 sm:flex-none" disabled={busy} onClick={() => void syncRecordings(cls)}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Sync recordings
               </Button>
             )}
@@ -563,7 +563,7 @@ export default function VirtualClassroom() {
         </div>
       )}
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Virtual classroom sections">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:overflow-x-auto sm:pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Virtual classroom sections">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -572,11 +572,11 @@ export default function VirtualClassroom() {
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
             className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition sm:px-3.5",
+              "inline-flex h-10 min-w-0 items-center justify-between gap-1.5 rounded-xl px-2 text-[13px] font-semibold transition sm:shrink-0 sm:justify-start sm:gap-2 sm:px-3.5 sm:text-sm",
               tab === t.key ? "bg-emerald-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50",
             )}
           >
-            {t.label}
+            <span className="whitespace-nowrap">{t.label}</span>
             <span className={cn("rounded-full px-1.5 py-0.5 text-[10px]", tab === t.key ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600")}>{t.count}</span>
           </button>
         ))}

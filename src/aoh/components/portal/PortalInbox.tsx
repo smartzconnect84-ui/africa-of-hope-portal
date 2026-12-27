@@ -41,7 +41,7 @@ export default function PortalInbox() {
   }
 
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
         type="button"
         onClick={() => {
@@ -52,7 +52,7 @@ export default function PortalInbox() {
         aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
         aria-expanded={open}
         title="Messages"
-        className="relative grid h-10 w-10 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+        className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-10 sm:w-10"
       >
         <MessageCircle className="h-5 w-5" />
         {unread > 0 && (
@@ -70,7 +70,7 @@ export default function PortalInbox() {
             aria-label="Close messages"
             onClick={() => setOpen(false)}
           />
-          <div data-assistant-cover className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
+          <div data-assistant-cover className="fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top,0px))] z-50 overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
             <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Messages</p>
               <span className="text-[11px] text-slate-400">{unread > 0 ? `${unread} unread` : "All read"}</span>

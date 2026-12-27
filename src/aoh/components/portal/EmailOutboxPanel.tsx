@@ -90,11 +90,11 @@ export default function EmailOutboxPanel() {
         title="Email delivery"
         subtitle="Outbound notification, receipt and rejection emails."
         action={
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={retrying} onClick={() => void retryFailed()}>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <Button variant="outline" className="flex-1 sm:flex-none" disabled={retrying} onClick={() => void retryFailed()}>
               <RefreshCw className="mr-1 h-4 w-4" /> {retrying ? "Retrying…" : "Retry failed"}
             </Button>
-            <Button disabled={sending} onClick={() => void sendNow()} className="bg-emerald-700 hover:bg-emerald-800">
+            <Button disabled={sending} onClick={() => void sendNow()} className="flex-1 bg-emerald-700 hover:bg-emerald-800 sm:flex-none">
               <Send className="mr-1 h-4 w-4" /> {sending ? "Sending…" : "Send queued now"}
             </Button>
           </div>

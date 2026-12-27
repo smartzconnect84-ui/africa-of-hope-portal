@@ -164,7 +164,7 @@ export default function TermReportCards() {
         <SectionHeader title="Term report cards" subtitle="Grade Evaluation scores turned into one-click printable cards" />
       </div>
       <div className="no-print flex flex-wrap items-end gap-3">
-        <div className="min-w-[200px] flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 basis-full space-y-1.5 sm:min-w-[200px] sm:basis-auto">
           <Label>Cohort</Label>
           <Select value={cohortId} onValueChange={setCohortId}>
             <SelectTrigger><SelectValue placeholder="Select cohort" /></SelectTrigger>
@@ -175,11 +175,11 @@ export default function TermReportCards() {
             </SelectContent>
           </Select>
         </div>
-        <div className="w-[160px] space-y-1.5">
+        <div className="w-full space-y-1.5 min-[420px]:w-[160px]">
           <Label>Term</Label>
           <Input value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Term" />
         </div>
-        <div className="min-w-[200px] flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 basis-full space-y-1.5 sm:min-w-[200px] sm:basis-auto">
           <Label>Search student</Label>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
