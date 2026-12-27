@@ -9,7 +9,7 @@ import { cn } from "@/aoh/lib/utils";
 import PortalInbox from "./portal/PortalInbox";
 import KnockNotificationBell from "./notifications/KnockNotificationBell";
 import { portalViewLabel, PORTAL_NAV_GROUPS, PORTAL_VIEWS, usePortalViewContext } from "../portalViews";
-import { NAV_RELEVANCE_RANK } from "../portalViews";
+import { NAV_PARENT_VIEW, NAV_RELEVANCE_RANK } from "../portalViews";
 import { LanguageSwitcher, useLocale } from "@/aoh/lib/locale";
 import UserAvatar from "./UserAvatar";
 import BrandLockup from "./brand/BrandLockup";
@@ -24,40 +24,21 @@ const SEARCH_HINTS: Record<string, string> = {
   messages: "chat inbox dm direct group typing live",
   people: "students staff teachers users directory accounts",
   "admissions-inbox": "applications applicants enquiries apply",
-  "academic-planning": "courses lessons materials plans classes",
-  "course-player": "learn study continue lessons",
-  "lesson-builder": "builder create edit upload lessons modules chapters multimedia flipbook manual video pdf",
-  helpdesk: "support tickets help issue",
-  "grade-appeals": "appeal marks grades dispute",
-  "entrance-control": "entrance test aptitude exam",
-  "study-calendar": "calendar schedule dates",
-  "study-plan": "planner reminders goals",
-  quizzes: "tests exams assessments",
-  programs: "programmes courses catalogue",
-  cohorts: "classes groups intake",
-  attendance: "present absent register",
+  "course-player": "my learning courses lessons course player lesson builder study materials training library self paced course plan academic approvals",
+  assignments: "assessments assignments grade evaluation quizzes exams report card grade appeals grade sheets results",
+  "cohort-learning": "classes schedule cohorts timetable study calendar study plan virtual classroom",
+  fees: "finance fees receipts pay payments invoices payment confirmations",
+  "certificates": "certificates awards diploma verification credentials",
+  helpdesk: "help support helpdesk tickets reference letters policies portal guide",
+  "notifications": "notifications alerts settings notification centre",
+  programs: "programmes programs cohorts attendance coordinator builder",
+  website: "website cms blog promotions pop-ups opportunities vacancies businesses",
+  "announcements": "notices bulletin news",
   insights: "analytics reports charts",
-  assignments: "homework classwork submissions",
-  timetable: "schedule sessions",
-  "report-cards": "results grades terms transcript",
-  fees: "tuition invoices balance money",
-  payments: "pay mobile money receipts",
-  "payment-review": "approve verify payments finance",
-  donate: "donation giving support",
-  certificates: "awards diploma download",
-  verification: "verify certificate check serial",
-  announcements: "notices bulletin news notifications",
-  promotions: "campaigns popup pop-up promotions advertisements seasonal greetings marketing",
-  blog: "news articles posts",
-  policies: "rules terms school policy",
-  "training-library": "materials resources library",
-  opportunities: "jobs vacancies careers",
-  website: "public site cms pages content",
-  settings: "system configuration branding roles permissions",
-  "my-files": "documents uploads files",
-  operations: "newsletter engagement enquiries hub",
+  "entrance-control": "aptitude entrance test exam",
+  operations: "operations resources enquiries audit hub",
   "email-outbox": "emails sent queue failed",
-  profile: "account password avatar push notifications",
+  settings: "system configuration branding roles permissions",
 };
 
 export const panelClass =
@@ -210,8 +191,9 @@ const GROUP_BG: Record<string, string> = {
 
 function sidebarGroupLabel(role: string | null): string {
   if (role === "Student") return "Student Desk";
-  if (role === "Teacher-Instructor" || role === "Teacher") return "Instructor";
-  return "Administration";
+  if (role === "Teacher-Instructor" || role === "Teacher") return "Instructor Desk";
+  if (role === "Super Admin" || role === "School Admin") return "Administration";
+  return "Staff Desk";
 }
 function Pop({
   trigger,
@@ -270,11 +252,12 @@ export default function Navigation({
   // current user context. This avoids calling useVisiblePortalViews() here
   // (which internally calls useApp() again) to keep the hook chain simple.
   const ctx = usePortalViewContext();
-  const views = PORTAL_VIEWS.filter((v) => v.visible(ctx)).sort((a, b) => {
+  const views = PORTAL_VIEWS.filter((v) => v.visible(ctx) && v.sidebar !== false).sort((a, b) => {
     const ra = NAV_RELEVANCE_RANK.get(a.key) ?? 999;
     const rb = NAV_RELEVANCE_RANK.get(b.key) ?? 999;
     return ra - rb;
   });
+  const activeNavKey = NAV_PARENT_VIEW[view] ?? view;
   const [drawer, setDrawer] = useState(false);
   const [query, setQuery] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -488,7 +471,7 @@ export default function Navigation({
     if (!v) return null;
     const Icon = v.icon;
     const label = portalViewLabel(v, ctx);
-    const active = view === v.key;
+    const active = activeNavKey === v.key;
     return (
       <button
         key={v.key}
@@ -593,7 +576,7 @@ export default function Navigation({
   return (
     <div className="min-h-[100dvh] bg-[#f6f8f7] text-slate-900">
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-800 bg-black/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md print:hidden">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-1.5 px-2 sm:gap-2.5 sm:px-4 lg:gap-4 lg:px-5">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:gap-2 sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] lg:gap-3 lg:pl-[max(1.25rem,env(safe-area-inset-left))] lg:pr-[max(1.25rem,env(safe-area-inset-right))]">
           <button
             ref={menuButtonRef}
             type="button"
@@ -607,7 +590,7 @@ export default function Navigation({
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+          <div className="flex min-w-0 flex-1 items-center lg:flex-none">
             <BrandLockup
               logoUrl={state.websiteSettings.logos?.portal || state.websiteSettings.logoUrl}
               academyName={state.websiteSettings.academyName || state.settings.academyName}
@@ -623,15 +606,15 @@ export default function Navigation({
 
           {renderSearch("ml-auto hidden min-w-0 shrink-0 md:block", "right-0 w-[min(22rem,calc(100vw-2rem))]", "h-10 w-40 lg:w-56 xl:w-60")}
 
-          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5 lg:ml-2 lg:gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 lg:ml-2 lg:gap-1.5">
             <PortalInbox />
             <div className="shrink-0 text-white"><KnockNotificationBell /></div>
-            <LanguageSwitcher tone="dark" className="hidden sm:flex" />
+            <LanguageSwitcher tone="dark" className="hidden h-10 shrink-0 items-center sm:flex sm:h-11" />
             {onExitToPublic && (
               <button
                 type="button"
                 onClick={onExitToPublic}
-                className="hidden shrink-0 items-center gap-2 rounded-xl border border-emerald-900/10 bg-white px-3 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-50 xl:flex"
+                className="hidden h-10 shrink-0 items-center gap-2 rounded-xl border border-emerald-900/10 bg-white px-3 text-sm font-medium text-emerald-800 transition hover:bg-emerald-50 xl:flex xl:h-11"
               >
                 <Globe className="h-4 w-4" /> Website
               </button>
@@ -643,12 +626,12 @@ export default function Navigation({
               title="My profile"
               aria-label="Open my profile"
               className={cn(
-                "flex shrink-0 items-center gap-2 rounded-xl border-l border-white/15 p-0.5 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:py-1 sm:pl-2 sm:pr-2",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-auto sm:justify-start sm:gap-2 sm:rounded-xl sm:px-2",
                 view === "profile" && "bg-white/10",
               )}
             >
               {currentUser ? (
-                <UserAvatar noProfile user={currentUser} className="h-8 w-8 text-xs ring-2 ring-emerald-700/10 sm:h-9 sm:w-9" />
+                <UserAvatar noProfile user={currentUser} className="h-8 w-8 text-xs ring-2 ring-white/20 sm:h-9 sm:w-9" />
               ) : (
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-800 text-xs font-semibold text-amber-400 sm:h-9 sm:w-9">AO</span>
               )}
@@ -663,10 +646,10 @@ export default function Navigation({
             <button
               type="button"
               onClick={logout}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-10 sm:w-10"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 max-[319px]:hidden"
               aria-label="Sign out"
             >
-              <LogOut className="h-[18px] w-[18px]" />
+              <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -719,8 +702,8 @@ export default function Navigation({
                   size="sm"
                   showTagline={false}
                   className="w-full min-w-0 max-w-full items-center gap-2 overflow-hidden"
-                  logoClassName="h-8 w-auto max-w-[96px] shrink-0 bg-transparent sm:max-w-[120px]"
-                  nameClassName="min-w-0 flex-1 truncate whitespace-nowrap text-[13px] leading-none tracking-[0.12em] self-center"
+                  logoClassName="h-7 w-auto max-w-[64px] shrink-0 bg-transparent sm:h-8 sm:max-w-[96px]"
+                  nameClassName="min-w-0 flex-1 truncate whitespace-nowrap text-[9px] leading-none tracking-normal self-center min-[350px]:text-[12px] min-[350px]:tracking-[0.08em] sm:text-[13px] sm:tracking-[0.12em]"
                 />
               </div>
               <LanguageSwitcher tone="dark" className="shrink-0" />
@@ -743,6 +726,15 @@ export default function Navigation({
                 <Button variant="outline" size="sm" className="h-9 shrink-0 px-3" onClick={() => go("profile")}>
                   My profile
                 </Button>
+                <button
+                  type="button"
+                  onClick={() => { setDrawer(false); logout(); }}
+                  className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 max-[319px]:grid"
+                  aria-label="Sign out"
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
               </div>
             )}
             <div className="flex min-h-0 flex-1 flex-col">{sidebar}</div>
