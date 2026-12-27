@@ -1,83 +1,241 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
-import { SavedLearningList } from "./ContinueLearning";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Bookmark, CheckCircle2, ChevronRight, FileText, Link2, ListVideo, Loader2, Lock, PlayCircle, WifiOff } from "lucide-react";
+import {
+  Bookmark,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FileText,
+  FolderOpen,
+  Headphones,
+  Image as ImageIcon,
+  Info,
+  Layers,
+  ListVideo,
+  Loader2,
+  Lock,
+  PlayCircle,
+  StickyNote,
+  Target,
+  WifiOff,
+} from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type LearningUnit, type StudentProgressRow, type TrainingMaterial } from "@/aoh/lib/academics";
-import { Button } from "@/aoh/components/ui/button";
-import { Badge } from "@/aoh/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
-import { EmptyState, SectionHeader, panelClass } from "../Navigation";
-import { cn } from "@/aoh/lib/utils";
-import { isVideoFile } from "@/aoh/lib/storage";
-import MaterialPreviewDialog from "./MaterialPreviewDialog";
-import { durationLabel } from "@/aoh/lib/programDelivery";
-
+import { useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
+import {
+  LESSON_TYPE_LABEL,
+  buildUnitTree,
+  flattenLeaves,
+  formatBytesLabel,
+  formatTime,
+  materialFileName,
+  materialIconLabel,
+  materialKind,
+  readViewerState,
+  resolveLessonType,
+  type MediaKind,
+  type UnitNode,
+  type ViewerState,
+} from "@/aoh/lib/multimedia";
 import { useLocale } from "@/aoh/lib/locale";
+import { cn } from "@/aoh/lib/utils";
+import { Badge } from "@/aoh/components/ui/badge";
+import { Button } from "@/aoh/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
+import { EmptyState, panelClass } from "../Navigation";
+import { SavedLearningList } from "./ContinueLearning";
+import MultimediaViewer from "../lms/MultimediaViewer";
+
 const LOW_DATA_KEY = "aoh-course-player-low-data";
 
-function isVideo(mat: TrainingMaterial): boolean {
-  const url = (mat.external_url ?? "").toLowerCase();
-  const mime = (mat.mime_type ?? "").toLowerCase();
-  return mime.startsWith("video/") || mat.material_type.toLowerCase().includes("video") || isVideoFile(mat.file_path ?? "") || url.includes("youtube") || url.includes("youtu.be") || url.includes("vimeo") || /\.(mp4|webm|mov|m4v|ogv)(\?|$)/.test(url);
+const KIND_ICON: Record<MediaKind, typeof PlayCircle> = {
+  video: PlayCircle,
+  image: ImageIcon,
+  audio: Headphones,
+  document: FileText,
+  flipbook: BookOpen,
+  link: FileText,
+  unsupported: FileText,
+};
+
+function branchStats(node: UnitNode, completedIds: Set<string>): { total: number; done: number } {
+  if (node.children.length === 0) return { total: 1, done: completedIds.has(node.unit.id) ? 1 : 0 };
+  let total = 0;
+  let done = 0;
+  for (const child of node.children) {
+    const stats = branchStats(child, completedIds);
+    total += stats.total;
+    done += stats.done;
+  }
+  return { total, done };
 }
 
-/** Plays an uploaded lesson video from private storage with a fresh signed URL. */
-function UploadedVideoPlayer({ path, title }: { path: string; title: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let active = true;
-    setUrl(null); setError("");
-    academicApi.materialUrl(path).then((resolved) => { if (active) setUrl(resolved); })
-      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Could not load video."); });
-    return () => { active = false; };
-  }, [path]);
-  if (error) return <p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>;
-  if (!url) return <p role="status" className="mt-2 text-xs text-slate-500">Loading video…</p>;
-  return <video controls playsInline preload="metadata" className="mt-2 w-full rounded-lg bg-black" src={url} aria-label={title} />;
+function OutlineNode({
+  node,
+  depth,
+  expanded,
+  onToggle,
+  activeUnitId,
+  completedIds,
+  leafInfo,
+  onSelect,
+}: {
+  node: UnitNode;
+  depth: number;
+  expanded: Record<string, boolean>;
+  onToggle: (id: string) => void;
+  activeUnitId: string | null;
+  completedIds: Set<string>;
+  leafInfo: Map<string, { locked: boolean; lockReason: string; index: number }>;
+  onSelect: (unitId: string) => void;
+}) {
+  if (node.children.length > 0) {
+    const open = expanded[node.unit.id] ?? true;
+    const stats = branchStats(node, completedIds);
+    const complete = stats.total > 0 && stats.done === stats.total;
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => onToggle(node.unit.id)}
+          aria-expanded={open}
+          className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left transition hover:bg-emerald-50/70"
+        >
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold", complete ? "bg-emerald-600 text-white" : "bg-emerald-100 text-emerald-800")}>
+            {complete ? <CheckCircle2 className="h-4 w-4" /> : <Layers className="h-3.5 w-3.5" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-slate-900">{node.unit.title}</span>
+            <span className="block text-[11px] font-medium text-slate-500">{stats.done}/{stats.total} lessons complete</span>
+          </span>
+          <ChevronDown className={cn("h-4 w-4 shrink-0 text-slate-400 transition-transform", !open && "-rotate-90")} />
+        </button>
+        {open && (
+          <div className="ml-5 space-y-0.5 border-l border-emerald-900/10 pl-2">
+            {node.children.map((child) => (
+              <OutlineNode
+                key={child.unit.id}
+                node={child}
+                depth={depth + 1}
+                expanded={expanded}
+                onToggle={onToggle}
+                activeUnitId={activeUnitId}
+                completedIds={completedIds}
+                leafInfo={leafInfo}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const unit = node.unit;
+  const done = completedIds.has(unit.id);
+  const info = leafInfo.get(unit.id);
+  const locked = Boolean(info?.locked);
+  const isActive = activeUnitId === unit.id;
+  const lessonType = unit.lesson_type ?? "mixed";
+  const TypeIcon = KIND_ICON[lessonType === "flipbook" ? "flipbook" : lessonType === "video" ? "video" : lessonType === "image" ? "image" : lessonType === "audio" ? "audio" : "document"];
+  return (
+    <button
+      type="button"
+      disabled={locked}
+      onClick={() => onSelect(unit.id)}
+      aria-current={isActive ? "page" : undefined}
+      title={locked ? info?.lockReason : unit.title}
+      className={cn(
+        "flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm transition",
+        isActive ? "border-emerald-300 bg-emerald-50 shadow-sm" : "border-transparent hover:border-emerald-100 hover:bg-emerald-50/50",
+        locked && "cursor-not-allowed opacity-55",
+      )}
+    >
+      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", done ? "bg-emerald-600 text-white" : isActive ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600")}>
+        {done ? <CheckCircle2 className="h-4 w-4" /> : locked ? <Lock className="h-3.5 w-3.5" /> : info?.index !== undefined ? info.index + 1 : <TypeIcon className="h-3.5 w-3.5" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-slate-800">{unit.title}</span>
+        <span className="block truncate text-[11px] text-slate-400">
+          {locked ? info?.lockReason : `${LESSON_TYPE_LABEL[lessonType] ?? "Lesson"}${unit.estimated_minutes ? ` · ${unit.estimated_minutes} min` : ""}`}
+        </span>
+      </span>
+      {done && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Completed" />}
+    </button>
+  );
 }
 
-function embedUrl(url: string): string | null {
-  try {
-    if (url.includes("youtube.com/watch")) return url.replace("watch?v=", "embed/");
-    if (url.includes("youtu.be/")) {
-      const id = url.split("youtu.be/")[1]?.split(/[?&#]/)[0];
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    if (url.includes("vimeo.com/")) {
-      const id = url.split("vimeo.com/")[1]?.split(/[?&#]/)[0];
-      return id ? `https://player.vimeo.com/video/${id}` : null;
-    }
-    return null;
-  } catch { return null; }
-}
-
-/** F2: true course player — programmes → ordered lessons → video/PDF/link with progress, prerequisites and low-data mode. */
+/**
+ * Professional three-panel learning experience: course outline on the left,
+ * multimedia viewer in the centre, lesson details/notes/progress on the right.
+ * Students follow approved lessons in order; staff can preview every lesson.
+ */
 export default function CoursePlayer() {
   const { state, currentUser } = useApp();
   const { t } = useLocale();
+  const isStudent = currentUser?.role === "Student";
+
   const [units, setUnits] = useState<LearningUnit[]>([]);
   const [materials, setMaterials] = useState<TrainingMaterial[]>([]);
   const [progress, setProgress] = useState<StudentProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [programId, setProgramId] = useState(currentUser?.programIds[0] ?? state.programs[0]?.id ?? "");
+  const [cohortId, setCohortId] = useState("");
   const [activeUnitId, setActiveUnitId] = useState("");
-  const [preview, setPreview] = useState<TrainingMaterial | null>(null);
+  const [activeMaterialId, setActiveMaterialId] = useState<string | null>(null);
+  const [busyUnitId, setBusyUnitId] = useState("");
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [notesDraft, setNotesDraft] = useState("");
   const [lowData, setLowData] = useState(() => { try { return localStorage.getItem(LOW_DATA_KEY) === "1"; } catch { return false; } });
-  const [busy, setBusy] = useState("");
+
   const memory = useLearningMemory(currentUser?.id);
+  const memoryRowsRef = useRef<LearningMemory[]>([]);
+  memoryRowsRef.current = memory.rows;
   const restoredUser = useRef<string | null>(null);
-  const videoSavedAt = useRef(0);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const resume = (row: LearningMemory) => {
+  const recordedInProgress = useRef<Set<string>>(new Set());
+  const notesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const resume = useCallback((row: LearningMemory) => {
     const unit = units.find((u) => u.id === row.unit_id);
     if (!unit) { toast.error("This lesson is no longer available to your account."); return; }
-    setProgramId(unit.program_id); setActiveUnitId(unit.id);
-  };
+    if (unit.cohort_id) setCohortId(unit.cohort_id);
+    setActiveUnitId(unit.id);
+    setOutlineOpen(false);
+  }, [units]);
 
+  // Load approved lessons, their multimedia attachments and the student's progress.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!currentUser) return;
+      setLoading(true);
+      setError("");
+      try {
+        const staff = currentUser.role !== "Student";
+        const [u, m, p] = await Promise.all([
+          staff ? academicApi.units() : academicApi.units(currentUser.programIds, currentUser.cohortIds),
+          staff ? academicApi.materials() : academicApi.materials(currentUser.programIds, currentUser.cohortIds),
+          academicApi.myProgress(currentUser.cohortIds).catch(() => [] as StudentProgressRow[]),
+        ]);
+        if (cancelled) return;
+        setUnits(u.filter((row) => row.status === "approved" && !row.archived_at));
+        setMaterials(m.filter((row) => row.status === "approved" && !row.archived_at));
+        setProgress(p);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
+
+  // Restore the last opened lesson once per signed-in account.
   useEffect(() => {
     const userKey = currentUser?.id ?? "anon";
     if (!memory.ready || loading || restoredUser.current === userKey) return;
@@ -87,202 +245,504 @@ export default function CoursePlayer() {
       const entry = JSON.parse(sessionStorage.getItem("aoh-resume-lesson") || "null");
       if (entry?.userId === currentUser?.id) requested = entry.unitId;
       sessionStorage.removeItem("aoh-resume-lesson");
-    } catch { /* unavailable browser storage */ }
-    const row = requested ? memory.rows.find((r) => r.unit_id === requested) : [...memory.rows].filter((r) => r.last_opened_at && units.some((u) => u.id === r.unit_id)).sort((a, b) => (b.last_opened_at || "").localeCompare(a.last_opened_at || ""))[0];
+    } catch { /* browser storage unavailable */ }
+    const row = requested
+      ? memory.rows.find((r) => r.unit_id === requested)
+      : [...memory.rows]
+        .filter((r) => r.last_opened_at && units.some((u) => u.id === r.unit_id))
+        .sort((a, b) => (b.last_opened_at || "").localeCompare(a.last_opened_at || ""))[0];
     if (row) resume(row);
-    // Restore once per signed-in account, not after each autosave.
+    // Restore once per account, not after every autosave.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memory.ready, loading, currentUser?.id]);
 
   useEffect(() => { try { localStorage.setItem(LOW_DATA_KEY, lowData ? "1" : "0"); } catch { /* storage unavailable */ } }, [lowData]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!currentUser) return;
-      setLoading(true); setError("");
-      try {
-        const [u, m, p] = await Promise.all([
-          academicApi.units(currentUser.programIds, currentUser.cohortIds),
-          academicApi.materials(currentUser.programIds, currentUser.cohortIds),
-          academicApi.myProgress(currentUser.cohortIds).catch(() => [] as StudentProgressRow[]),
-        ]);
-        if (cancelled) return;
-        setUnits(u.filter((row) => ["approved", "submitted", "pending"].includes(row.status)));
-        setMaterials(m);
-        setProgress(p);
-        const firstProgram = currentUser.programIds[0] ?? state.programs[0]?.id ?? "";
-        setProgramId((prev) => prev || firstProgram);
-      } catch (err) { if (!cancelled) setError(err instanceof Error ? err.message : String(err)); }
-      finally { if (!cancelled) setLoading(false); }
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id]);
+  const availableCohorts = useMemo(() => {
+    const list = state.cohorts.filter((c) => (isStudent ? Boolean(currentUser?.cohortIds.includes(c.id)) : true));
+    return [...list].sort((a, b) => {
+      const aHas = units.some((u) => u.cohort_id === a.id) ? 0 : 1;
+      const bHas = units.some((u) => u.cohort_id === b.id) ? 0 : 1;
+      if (aHas !== bHas) return aHas - bHas;
+      return a.name.localeCompare(b.name);
+    });
+  }, [state.cohorts, isStudent, currentUser?.cohortIds, units]);
 
-  const programUnits = useMemo(() => {
-    const cohortProgramIds = state.cohorts.filter((c) => !programId || c.programId === programId).map((c) => c.id);
-    const list = units.filter((u) => u.program_id === programId || (u.cohort_id && cohortProgramIds.includes(u.cohort_id)));
-    return list.sort((a, b) => a.position - b.position);
-  }, [units, programId, state.cohorts]);
+  const selectedCohort = availableCohorts.find((c) => c.id === cohortId) ?? availableCohorts[0] ?? null;
+  const effectiveCohortId = selectedCohort?.id ?? "";
+  const selectedProgram = state.programs.find((p) => p.id === selectedCohort?.programId);
+  const cohortEnded = selectedCohort ? new Date(selectedCohort.endDate).getTime() < Date.now() : false;
 
+  const cohortUnits = useMemo(
+    () => units.filter((u) => u.cohort_id === effectiveCohortId || (!u.cohort_id && u.program_id === selectedCohort?.programId)),
+    [units, effectiveCohortId, selectedCohort?.programId],
+  );
+  const tree = useMemo(() => buildUnitTree(cohortUnits), [cohortUnits]);
+  const leaves = useMemo(() => flattenLeaves(tree), [tree]);
   const progressByUnit = useMemo(() => new Map(progress.map((r) => [r.learning_unit_id, r])), [progress]);
   const completedIds = useMemo(() => new Set(progress.filter((r) => r.status === "completed").map((r) => r.learning_unit_id)), [progress]);
 
   const withLocks = useMemo(() => {
     const now = Date.now();
-    return programUnits.map((unit, index) => {
-      const prevDone = index === 0 || completedIds.has(programUnits[index - 1].id);
-      const timeLocked = !!unit.available_from && new Date(unit.available_from).getTime() > now;
+    return leaves.map((leaf, index) => {
+      const unit = leaf.unit;
+      const prevDone = index === 0 || completedIds.has(leaves[index - 1].unit.id);
+      const timeLocked = Boolean(unit.available_from) && new Date(unit.available_from as string).getTime() > now;
       const completed = completedIds.has(unit.id);
-      return { unit, locked: !completed && (!prevDone || timeLocked), lockReason: timeLocked ? `Opens ${new Date(unit.available_from as string).toLocaleDateString()}` : !prevDone ? "Complete the previous lesson first" : "" };
+      const locked = isStudent ? (!completed && (!prevDone || timeLocked)) : false;
+      return {
+        leaf,
+        locked,
+        lockReason: timeLocked ? `Opens ${new Date(unit.available_from as string).toLocaleDateString()}` : !prevDone ? "Complete the previous lesson first" : "",
+      };
     });
-  }, [programUnits, completedIds]);
+  }, [leaves, completedIds, isStudent]);
 
-  const doneCount = withLocks.filter((r) => completedIds.has(r.unit.id)).length;
-  const percent = programUnits.length ? Math.round((doneCount / programUnits.length) * 100) : 0;
-  const active = withLocks.find((r) => r.unit.id === activeUnitId && !r.locked)?.unit ?? withLocks.find((r) => !r.locked && !completedIds.has(r.unit.id))?.unit ?? withLocks.find((r) => !r.locked)?.unit;
-  const savedPosition = memory.rows.find((r) => r.unit_id === active?.id);
+  const leafInfo = useMemo(() => new Map(withLocks.map((entry, index) => [entry.leaf.unit.id, { locked: entry.locked, lockReason: entry.lockReason, index }])), [withLocks]);
+
+  const activeEntry = useMemo(() => {
+    return (
+      withLocks.find((entry) => entry.leaf.unit.id === activeUnitId && !entry.locked)
+      ?? withLocks.find((entry) => !entry.locked && !completedIds.has(entry.leaf.unit.id))
+      ?? withLocks.find((entry) => !entry.locked)
+      ?? null
+    );
+  }, [withLocks, activeUnitId, completedIds]);
+
+  const active = activeEntry?.leaf.unit ?? null;
+  const activeIndex = active ? withLocks.findIndex((entry) => entry.leaf.unit.id === active.id) : -1;
+  const activeRoot = activeEntry ? tree.find((node) => node.unit.id === activeEntry.leaf.rootId) : undefined;
 
   useEffect(() => {
+    if (active && active.id !== activeUnitId) setActiveUnitId(active.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id]);
+
+  const activeMaterials = useMemo(() => materials.filter((m) => active && m.learning_unit_id === active.id), [materials, active]);
+  const activeMaterialKey = activeMaterials.map((m) => m.id).join("|");
+
+  // Select the saved resource for the lesson when it opens and after cloud memory loads.
+  useEffect(() => {
+    if (!active) { setActiveMaterialId(null); return; }
+    const savedResource = memoryRowsRef.current.find((r) => r.unit_id === active.id)?.resource_id;
+    const preferred = activeMaterials.find((m) => m.id === savedResource)?.id ?? activeMaterials[0]?.id ?? null;
+    setActiveMaterialId(preferred);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id, activeMaterialKey, memory.ready]);
+
+  // Save last-opened time when a lesson is opened.
+  useEffect(() => {
     if (!active || !memory.ready || !restoredUser.current) return;
-    const previous = memory.rows.find((r) => r.unit_id === active.id);
     memory.save(active, { last_opened_at: new Date().toISOString() });
-    let restoring = true;
-    const timer = window.setTimeout(() => {
-      if (previous?.scroll_top && contentRef.current) window.scrollTo({ top: contentRef.current.getBoundingClientRect().top + window.scrollY + previous.scroll_top, behavior: "instant" });
-      restoring = false;
-    }, 300);
-    let debounce: ReturnType<typeof setTimeout>;
-    const record = () => {
-      if (restoring) return;
-      clearTimeout(debounce);
-      debounce = setTimeout(() => {
-        if (contentRef.current) memory.save(active, { scroll_top: Math.max(0, -contentRef.current.getBoundingClientRect().top) });
-      }, 1000);
-    };
-    window.addEventListener("scroll", record, { passive: true });
-    return () => { clearTimeout(timer); clearTimeout(debounce); window.removeEventListener("scroll", record); };
-    // Restore on lesson changes, not on each save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, memory.ready]);
-  const activeMaterials = useMemo(() => materials.filter((m) => active && m.learning_unit_id === active.id), [materials, active]);
 
-  const markComplete = async (unit: LearningUnit) => {
-    setBusy(unit.id);
+  // Load the saved notes when the lesson changes; drop unsaved timers from the previous lesson.
+  useEffect(() => {
+    if (notesTimer.current) { clearTimeout(notesTimer.current); notesTimer.current = null; }
+    const row = memoryRowsRef.current.find((r) => r.unit_id === active?.id);
+    setNotesDraft(readViewerState(row).notes ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id, memory.ready]);
+
+  // Mark a lesson as in progress when a student opens it.
+  useEffect(() => {
+    if (!isStudent || !active || cohortEnded || completedIds.has(active.id)) return;
+    if (recordedInProgress.current.has(active.id)) return;
+    recordedInProgress.current.add(active.id);
+    let cancelled = false;
+    academicApi.recordProgress(active.id, "in_progress").then(() => {
+      if (cancelled) return;
+      setProgress((prev) => prev.some((r) => r.learning_unit_id === active.id)
+        ? prev.map((r) => r.learning_unit_id === active.id && r.status !== "completed" ? { ...r, status: "in_progress", progress_percent: Math.max(r.progress_percent, 50) } : r)
+        : [...prev, { id: `local-${active.id}`, student_id: currentUser?.id ?? "", cohort_id: active.cohort_id ?? "", learning_unit_id: active.id, status: "in_progress", progress_percent: 50 } as StudentProgressRow]);
+    }).catch(() => { recordedInProgress.current.delete(active.id); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id, isStudent, cohortEnded]);
+
+  useEffect(() => () => { if (notesTimer.current) clearTimeout(notesTimer.current); }, []);
+
+  const markComplete = useCallback(async (unit: LearningUnit, auto = false) => {
+    if (!isStudent || busyUnitId === unit.id) return;
+    setBusyUnitId(unit.id);
     try {
       await academicApi.recordProgress(unit.id, "completed");
-      setProgress((prev) => [...prev.filter((r) => r.learning_unit_id !== unit.id), { id: `local-${unit.id}`, student_id: currentUser?.id ?? "", cohort_id: unit.cohort_id ?? "", learning_unit_id: unit.id, status: "completed", progress_percent: 100 } as StudentProgressRow]);
-      toast.success(`"${unit.title}" marked complete.`);
-    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); }
-    finally { setBusy(""); }
+      setProgress((prev) => [
+        ...prev.filter((r) => r.learning_unit_id !== unit.id),
+        { id: `local-${unit.id}`, student_id: currentUser?.id ?? "", cohort_id: unit.cohort_id ?? "", learning_unit_id: unit.id, status: "completed", progress_percent: 100, completed_at: new Date().toISOString() } as StudentProgressRow,
+      ]);
+      toast.success(auto ? `"${unit.title}" complete!` : `"${unit.title}" marked complete.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyUnitId("");
+    }
+  }, [isStudent, busyUnitId, currentUser?.id]);
+
+  const handleMediaComplete = useCallback(() => {
+    if (!isStudent || !active || completedIds.has(active.id) || cohortEnded) return;
+    void markComplete(active, true);
+  }, [isStudent, active, completedIds, cohortEnded, markComplete]);
+
+  const savedPosition = active ? memory.rows.find((r) => r.unit_id === active.id) : undefined;
+
+  const updateViewerState = useCallback((patch: Partial<ViewerState>) => {
+    if (!active) return;
+    const latest = memoryRowsRef.current.find((r) => r.unit_id === active.id);
+    memory.save(active, { viewer_state: { ...readViewerState(latest), ...patch } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id]);
+
+  const savePosition = useCallback((seconds: number, materialId?: string) => {
+    if (!active) return;
+    memory.save(active, {
+      resource_id: materialId ?? activeMaterialId ?? null,
+      position_seconds: Math.max(0, seconds),
+      last_opened_at: new Date().toISOString(),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.id, activeMaterialId]);
+
+  const selectMaterial = (id: string) => {
+    setActiveMaterialId(id);
+    if (active) memory.save(active, { resource_id: id, position_seconds: 0, last_opened_at: new Date().toISOString() });
   };
 
-  const openMaterial = (mat: TrainingMaterial) => {
-    // Uploaded files open in the in-app preview so videos, audio and images play in place.
-    if (mat.file_path) { setPreview(mat); return; }
-    if (!mat.external_url) return;
-    const win = window.open(mat.external_url, "_blank", "noopener");
-    if (!win) toast.error("Popup was blocked. Please allow popups for this site, then try again.");
-    else win.opener = null;
+  const selectLesson = (unitId: string) => {
+    setActiveUnitId(unitId);
+    setOutlineOpen(false);
   };
 
-  if (loading) return <div className={cn(panelClass, "p-10 text-center")}><Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-700" /></div>;
-  if (error) return <div className={cn(panelClass, "p-6")}><p className="text-sm text-rose-700">{error}</p><Button variant="outline" className="mt-3" onClick={() => window.location.reload()}>Retry</Button></div>;
+  const saveNotesNow = (value: string) => {
+    if (!active) return;
+    const latest = memoryRowsRef.current.find((r) => r.unit_id === active.id);
+    memory.save(active, { viewer_state: { ...readViewerState(latest), notes: value } });
+  };
 
-  const program = state.programs.find((p) => p.id === programId);
+  const goRelative = (delta: number) => {
+    if (activeIndex < 0) return;
+    const target = withLocks[activeIndex + delta];
+    if (!target || target.locked) return;
+    selectLesson(target.leaf.unit.id);
+  };
+
+  if (loading) {
+    return <div className={cn(panelClass, "p-10 text-center")}><Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-700" /></div>;
+  }
+  if (error) {
+    return (
+      <div className={cn(panelClass, "p-6")}>
+        <p className="text-sm text-rose-700">{error}</p>
+        <Button variant="outline" className="mt-3" onClick={() => window.location.reload()}>Retry</Button>
+      </div>
+    );
+  }
+
+  const totalLeaves = withLocks.length;
+  const doneLeaves = withLocks.filter((entry) => completedIds.has(entry.leaf.unit.id)).length;
+  const coursePercent = totalLeaves ? Math.round((doneLeaves / totalLeaves) * 100) : 0;
+  const moduleStats = activeRoot ? branchStats(activeRoot, completedIds) : { total: 0, done: 0 };
+  const modulePercent = moduleStats.total ? Math.round((moduleStats.done / moduleStats.total) * 100) : 0;
+  const lessonStatus = active ? (completedIds.has(active.id) ? "completed" : progressByUnit.get(active.id)?.status === "in_progress" ? "in_progress" : "not_started") : "not_started";
+  const lessonPercent = lessonStatus === "completed" ? 100 : lessonStatus === "in_progress" ? 50 : 0;
+  const activeLessonType = active ? resolveLessonType(active, activeMaterials) : "mixed";
+  const activeTypeLabel = active ? (active.lesson_type && active.lesson_type !== "mixed" ? LESSON_TYPE_LABEL[active.lesson_type] ?? "Lesson" : LESSON_TYPE_LABEL[activeLessonType]) : "";
+  const savedSeconds = savedPosition?.position_seconds ?? 0;
+  const nextEntry = activeIndex >= 0 ? withLocks[activeIndex + 1] : undefined;
+  const prevEntry = activeIndex > 0 ? withLocks[activeIndex - 1] : undefined;
+
+  const courseSelect = (
+    <Select
+      value={effectiveCohortId}
+      onValueChange={(v) => {
+        setCohortId(v);
+        setActiveUnitId("");
+        setActiveMaterialId(null);
+        setOutlineOpen(false);
+      }}
+    >
+      <SelectTrigger aria-label="Choose course"><SelectValue placeholder="Choose course" /></SelectTrigger>
+      <SelectContent>
+        {availableCohorts.map((cohort) => {
+          const program = state.programs.find((p) => p.id === cohort.programId);
+          return <SelectItem key={cohort.id} value={cohort.id}>{program?.title ?? cohort.programId} — {cohort.name}</SelectItem>;
+        })}
+      </SelectContent>
+    </Select>
+  );
 
   return (
     <div className="space-y-4">
-      <section className={cn(panelClass, "p-5")}>
+      <section className={cn(panelClass, "p-4 sm:p-5")}>
         <SavedLearningList rows={memory.rows} onResume={resume} />
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-300" role="status">{memory.notice || "Loading saved learning…"}</p>
+        <p className="mt-2 text-xs text-slate-500" role="status">{memory.notice || "Loading saved learning…"}</p>
         {memory.notice.includes("only") && <Button variant="link" size="sm" onClick={() => void memory.retry()}>Retry sync</Button>}
       </section>
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-      <div className={cn(panelClass, "p-5 h-fit")}>
-        <SectionHeader title="Course player" subtitle="Programmes → lessons → resources" />
-        <div className="mt-4 space-y-3">
-          <Select value={programId} onValueChange={(v) => { setProgramId(v); setActiveUnitId(""); }}>
-            <SelectTrigger><SelectValue placeholder="Choose programme" /></SelectTrigger>
-            <SelectContent>{state.programs.map((p) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}</SelectContent>
-          </Select>
-          {program && <p className="text-xs text-slate-500 dark:text-slate-300">{program.category} · {durationLabel(program)}</p>}
-          <div>
-            <div className="flex items-center justify-between text-xs font-semibold"><span>{doneCount}/{programUnits.length} {t("Lessons")}</span><span>{percent}%</span></div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${percent}%` }} /></div>
-          </div>
-          <Button variant={lowData ? "default" : "outline"} size="sm" className={cn("w-full", lowData && "bg-amber-600 hover:bg-amber-700")} onClick={() => setLowData((v) => !v)}>
-            <WifiOff className="mr-1 h-4 w-4" /> {lowData ? `${t("Low-data mode")}: ON` : `${t("Low-data mode")}: OFF`}
-          </Button>
-          {lowData && <p className="text-[11px] text-amber-700 dark:text-amber-300">Videos are hidden to save data. Open links manually when you have Wi-Fi.</p>}
-        </div>
-        <div className="mt-4 space-y-1.5">
-          {withLocks.length === 0 && <EmptyState icon={ListVideo} title="No lessons yet" hint="Approved lessons for this programme will appear here." />}
-          {withLocks.map(({ unit, locked, lockReason }, index) => {
-            const done = completedIds.has(unit.id);
-            const isActive = active?.id === unit.id;
-            return (
-              <button key={unit.id} disabled={locked} onClick={() => setActiveUnitId(unit.id)}
-                className={cn("flex w-full items-center gap-2 rounded-xl border p-2.5 text-left text-sm transition", isActive ? "border-emerald-300 bg-emerald-50" : "border-slate-100 bg-white dark:bg-slate-900 hover:border-slate-200", locked && "opacity-60")}>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : locked ? <Lock className="h-3.5 w-3.5" /> : index + 1}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium text-slate-800 dark:text-slate-100">{unit.title}</span>{locked ? <span className="text-[11px] text-slate-400 dark:text-slate-300">{lockReason}</span> : <span className="text-[11px] uppercase tracking-wide text-slate-400 dark:text-slate-300">{unit.unit_type}</span>}</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
-      <div ref={contentRef} className={cn(panelClass, "p-5 sm:p-6")}>
-        {!active ? <EmptyState icon={PlayCircle} title="Select a lesson" hint="Choose a lesson on the left to start learning." /> : (
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-emerald-100 text-emerald-800">{active.unit_type}</Badge>
-              {active.due_at && <Badge variant="outline">Due {new Date(active.due_at).toLocaleDateString()}</Badge>}
-              {completedIds.has(active.id) && <Badge className="bg-sky-100 text-sky-800">Completed</Badge>}
-            </div>
-            <h2 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">{active.title}</h2>
-            {active.summary && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{active.summary}</p>}
-            <Button className="mt-3" variant="outline" size="sm" disabled={!memory.ready} aria-pressed={!!savedPosition?.bookmarked} onClick={() => memory.save(active, { bookmarked: !savedPosition?.bookmarked })}><Bookmark className={cn("mr-1.5 h-4 w-4", savedPosition?.bookmarked && "fill-amber-400 text-amber-700 dark:text-amber-300")} />{savedPosition?.bookmarked ? "Bookmarked" : "Bookmark lesson"}</Button>
-            <div className="mt-4 space-y-3">
-              {activeMaterials.length === 0 && <EmptyState icon={FileText} title="No resources attached" hint="Your Instructors have not attached videos or files to this lesson yet." />}
-              {activeMaterials.map((mat) => {
-                const video = isVideo(mat);
-                const embed = mat.external_url ? embedUrl(mat.external_url) : null;
-                return (
-                  <div key={mat.id} className={cn("rounded-xl border bg-white dark:bg-slate-900 p-3", savedPosition?.resource_id === mat.id ? "border-emerald-500" : "border-slate-150")} onFocusCapture={() => { if (savedPosition?.resource_id !== mat.id) memory.save(active, { resource_id: mat.id, position_seconds: 0 }); }}>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                        {video ? <PlayCircle className="h-4 w-4 text-emerald-700" /> : mat.external_url ? <Link2 className="h-4 w-4 text-sky-700" /> : <FileText className="h-4 w-4 text-slate-500 dark:text-slate-300" />}
-                        <span className="line-clamp-1">{mat.title}</span>
-                      </p>
-                      <Button size="sm" variant="outline" onClick={() => { memory.save(active, { resource_id: mat.id }); openMaterial(mat); }}>Open</Button>
-                    </div>
-                    {mat.description && <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{mat.description}</p>}
-                    {video && !lowData && mat.external_url && /\.(mp4|webm|ogg)(\?|$)/i.test(mat.external_url) && <video key={`${active.id}:${mat.id}`} controls preload="metadata" className="mt-2 w-full bg-black" src={mat.external_url} onLoadedMetadata={(e) => { if (savedPosition?.resource_id === mat.id && savedPosition.position_seconds > 0) e.currentTarget.currentTime = Math.min(savedPosition.position_seconds, e.currentTarget.duration || savedPosition.position_seconds); }} onTimeUpdate={(e) => { if (Date.now() - videoSavedAt.current < 5000) return; videoSavedAt.current = Date.now(); memory.save(active, { resource_id: mat.id, position_seconds: e.currentTarget.currentTime, last_opened_at: new Date().toISOString() }); }} onPause={(e) => memory.save(active, { resource_id: mat.id, position_seconds: e.currentTarget.currentTime })} />}
-                    {video && !lowData && mat.file_path && <UploadedVideoPlayer path={mat.file_path} title={mat.title} />}
-                    {video && embed && !lowData && (
-                      <div className="mt-2 overflow-hidden rounded-lg border"><div className="aspect-video w-full"><iframe src={embed} title={mat.title} className="h-full w-full" allowFullScreen /></div></div>
-                    )}
-                    {video && lowData && <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">Video hidden in low-data mode — tap Open to stream it.</p>}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {!completedIds.has(active.id) && <Button disabled={busy === active.id} onClick={() => void markComplete(active)} className="bg-emerald-700 hover:bg-emerald-800">{busy === active.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1 h-4 w-4" />} {t("Mark complete")}</Button>}
-              {(() => {
-                const idx = programUnits.findIndex((u) => u.id === active.id);
-                const next = programUnits[idx + 1];
-                return next ? <Button variant="outline" disabled={!completedIds.has(active.id) && withLocks[idx + 1]?.locked} onClick={() => setActiveUnitId(next.id)}>Next lesson <ChevronRight className="ml-1 h-4 w-4" /></Button> : null;
-              })()}
-            </div>
+      {/* Mobile course controls */}
+      <section className={cn(panelClass, "p-3 xl:hidden")}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">{courseSelect}</div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" aria-expanded={outlineOpen} onClick={() => setOutlineOpen((v) => !v)}>
+              <ListVideo className="mr-1.5 h-4 w-4" /> {outlineOpen ? "Hide contents" : "Course contents"}
+            </Button>
+            <Button variant={lowData ? "default" : "outline"} size="sm" className={cn(lowData && "bg-amber-600 hover:bg-amber-700")} onClick={() => setLowData((v) => !v)} aria-pressed={lowData}>
+              <WifiOff className="mr-1 h-4 w-4" /> {lowData ? "Low-data ON" : "Low-data OFF"}
+            </Button>
+          </div>
+        </div>
+        {selectedCohort && (
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600"><span>{doneLeaves}/{totalLeaves} {t("Lessons")} complete</span><span>{coursePercent}%</span></div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${coursePercent}%` }} /></div>
           </div>
         )}
+      </section>
+
+      <div className="grid gap-4 xl:grid-cols-[290px_minmax(0,1fr)_320px]">
+        {/* LEFT: course outline */}
+        <aside className={cn(panelClass, "h-fit p-4 xl:sticky xl:top-4 xl:block", !outlineOpen && "hidden")} aria-label="Course navigation">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-900">Course contents</h2>
+            <button type="button" onClick={() => setOutlineOpen(false)} className="text-xs font-semibold text-slate-500 xl:hidden">Close</button>
+          </div>
+          <div className="mt-3 hidden xl:block">{courseSelect}</div>
+          {selectedProgram && selectedCohort && (
+            <p className="mt-2 text-xs text-slate-500">{selectedProgram.category} · {selectedCohort.name}</p>
+          )}
+          <div className="mt-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700"><span>{doneLeaves}/{totalLeaves} {t("Lessons")}</span><span>{coursePercent}%</span></div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${coursePercent}%` }} /></div>
+          </div>
+          <Button variant={lowData ? "default" : "outline"} size="sm" className={cn("mt-3 hidden w-full xl:inline-flex", lowData && "bg-amber-600 hover:bg-amber-700")} onClick={() => setLowData((v) => !v)} aria-pressed={lowData}>
+            <WifiOff className="mr-1 h-4 w-4" /> {lowData ? `${t("Low-data mode")}: ON` : `${t("Low-data mode")}: OFF`}
+          </Button>
+          {lowData && <p className="mt-1.5 text-[11px] leading-4 text-amber-700">Videos and audio load only when you press Load.</p>}
+
+          <nav className="mt-4 max-h-[55vh] space-y-1 overflow-y-auto pr-1 xl:max-h-[calc(100vh-22rem)]" aria-label="Modules and lessons">
+            {tree.length === 0 && <EmptyState icon={ListVideo} title="No lessons yet" hint="Approved lessons for this course will appear here." />}
+            {tree.map((node) => (
+              <OutlineNode
+                key={node.unit.id}
+                node={node}
+                depth={0}
+                expanded={expanded}
+                onToggle={(id) => setExpanded((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }))}
+                activeUnitId={active?.id ?? null}
+                completedIds={completedIds}
+                leafInfo={leafInfo}
+                onSelect={selectLesson}
+              />
+            ))}
+          </nav>
+        </aside>
+
+        {/* CENTRE: multimedia viewer */}
+        <main className="min-w-0">
+          <div className={cn(panelClass, "min-w-0 p-4 sm:p-6")}>
+            {!active ? (
+              <EmptyState
+                icon={tree.length ? Lock : PlayCircle}
+                title={tree.length ? "No lesson is available yet" : "Select a course"}
+                hint={tree.length ? "Lessons open in order or on their release date. Complete earlier lessons to unlock the next one." : "Choose an enrolled course to start learning."}
+              />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeRoot && activeRoot.unit.id !== active.id && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-800"><Layers className="mr-1 h-3 w-3" /> {activeRoot.unit.title}</Badge>}
+                  <Badge className="bg-emerald-100 text-emerald-800">{activeTypeLabel}</Badge>
+                  {active.estimated_minutes ? <Badge variant="outline"><Clock className="mr-1 h-3 w-3" /> {active.estimated_minutes} min</Badge> : null}
+                  {active.due_at && <Badge variant="outline">Due {new Date(active.due_at).toLocaleDateString()}</Badge>}
+                  {lessonStatus === "completed" && <Badge className="bg-sky-100 text-sky-800"><CheckCircle2 className="mr-1 h-3 w-3" /> Completed</Badge>}
+                  {!isStudent && <Badge className="bg-amber-100 text-amber-900">Preview mode</Badge>}
+                </div>
+                <h1 className="mt-2 text-xl font-bold leading-tight text-slate-900 sm:text-2xl">{active.title}</h1>
+                {active.summary && <p className="mt-1 text-sm leading-6 text-slate-600">{active.summary}</p>}
+
+                {cohortEnded && isStudent && (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0" /> This course's schedule has ended. Lessons can be viewed, but completion can no longer be recorded.
+                  </div>
+                )}
+
+                <div className="mt-4">
+                  {memory.ready ? (
+                    <MultimediaViewer
+                      title={active.title}
+                      lessonType={activeLessonType}
+                      contentBody={active.content_body ?? ""}
+                      materials={activeMaterials}
+                      activeMaterialId={activeMaterialId}
+                      onActiveMaterialChange={selectMaterial}
+                      memory={savedPosition ?? null}
+                      onViewerStateChange={updateViewerState}
+                      onSavePosition={savePosition}
+                      onComplete={handleMediaComplete}
+                      lowData={lowData}
+                    />
+                  ) : (
+                    <div className="flex min-h-[240px] items-center justify-center gap-2 rounded-2xl bg-slate-50 text-xs font-semibold text-slate-500">
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-700" /> Loading your saved position…
+                    </div>
+                  )}
+                </div>
+
+                {activeMaterials.length > 0 && savedSeconds > 0 && savedPosition?.resource_id === activeMaterialId && lessonStatus !== "completed" && (
+                  <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+                    <PlayCircle className="h-3.5 w-3.5" /> Resume saved at {formatTime(savedSeconds)}
+                  </p>
+                )}
+
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-emerald-900/5 pt-4">
+                  <Button variant="outline" disabled={!prevEntry || prevEntry.locked} onClick={() => goRelative(-1)}>
+                    <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+                  </Button>
+                  {isStudent && lessonStatus !== "completed" && (
+                    <Button
+                      disabled={busyUnitId === active.id || cohortEnded}
+                      onClick={() => void markComplete(active)}
+                      className="bg-emerald-700 hover:bg-emerald-800"
+                    >
+                      {busyUnitId === active.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />}
+                      {t("Mark complete")}
+                    </Button>
+                  )}
+                  <Button
+                    variant={nextEntry && !nextEntry.locked && lessonStatus === "completed" ? "default" : "outline"}
+                    className={cn(nextEntry && !nextEntry.locked && lessonStatus === "completed" && "bg-emerald-700 hover:bg-emerald-800")}
+                    disabled={!nextEntry || nextEntry.locked}
+                    title={nextEntry?.locked ? nextEntry.lockReason : undefined}
+                    onClick={() => goRelative(1)}
+                  >
+                    Next lesson <ChevronRight className="ml-1 h-4 w-4" />
+                  </Button>
+                  {nextEntry?.locked && <span className="text-xs text-slate-500"><Lock className="mr-1 inline h-3 w-3" />{nextEntry.lockReason}</span>}
+                </div>
+              </>
+            )}
+          </div>
+        </main>
+
+        {/* RIGHT: lesson details, resources, notes, progress */}
+        <aside className={cn(panelClass, "h-fit space-y-5 p-4 xl:sticky xl:top-4")} aria-label="Lesson details">
+          {!active ? (
+            <p className="text-sm text-slate-500">Lesson details, resources, notes and progress will appear here.</p>
+          ) : (
+            <>
+              <section>
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><Info className="h-4 w-4" /> Lesson description</h2>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{active.summary || "No description has been added to this lesson yet."}</p>
+              </section>
+
+              <section>
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><Target className="h-4 w-4" /> Learning objectives</h2>
+                {(active.learning_objectives ?? []).length > 0 ? (
+                  <ul className="mt-2 space-y-1.5">
+                    {(active.learning_objectives ?? []).map((objective, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm leading-5 text-slate-700">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                        <span>{objective}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-500">No objectives listed for this lesson.</p>
+                )}
+              </section>
+
+              <section>
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><FolderOpen className="h-4 w-4" /> Resources <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">{activeMaterials.length}</span></h2>
+                {activeMaterials.length === 0 ? (
+                  <p className="mt-2 text-xs text-slate-500">{active.content_body?.trim() ? "This is a reading lesson. See the main panel." : "No resources attached to this lesson."}</p>
+                ) : (
+                  <div className="mt-2 space-y-1.5">
+                    {activeMaterials.map((mat) => {
+                      const k = materialKind(mat, activeLessonType);
+                      const Icon = KIND_ICON[k];
+                      const selected = mat.id === activeMaterialId;
+                      return (
+                        <button
+                          key={mat.id}
+                          type="button"
+                          onClick={() => selectMaterial(mat.id)}
+                          aria-pressed={selected}
+                          className={cn(
+                            "flex w-full items-center gap-2 rounded-xl border p-2.5 text-left transition",
+                            selected ? "border-emerald-400 bg-emerald-50" : "border-slate-100 bg-white hover:border-emerald-200",
+                          )}
+                        >
+                          <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", selected ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-500")}><Icon className="h-4 w-4" /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-slate-800">{mat.title}</span>
+                            <span className="block truncate text-[11px] text-slate-500">{materialIconLabel(k)}{mat.file_size ? ` · ${formatBytesLabel(mat.file_size)}` : ""}{mat.file_name ? ` · ${materialFileName(mat)}` : ""}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section>
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><StickyNote className="h-4 w-4" /> Learning notes</h2>
+                <textarea
+                  aria-label="My learning notes for this lesson"
+                  value={notesDraft}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setNotesDraft(value);
+                    if (notesTimer.current) clearTimeout(notesTimer.current);
+                    notesTimer.current = setTimeout(() => saveNotesNow(value), 900);
+                  }}
+                  onBlur={() => {
+                    if (notesTimer.current) clearTimeout(notesTimer.current);
+                    saveNotesNow(notesDraft);
+                  }}
+                  placeholder="Write your notes for this lesson. They save to your account."
+                  rows={4}
+                  className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">Notes save automatically to your account.</p>
+              </section>
+
+              <section>
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><Target className="h-4 w-4" /> Progress</h2>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-600"><span>Lesson progress</span><span>{lessonPercent}%</span></div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${lessonPercent}%` }} /></div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {lessonStatus === "completed" ? "Completed" : lessonStatus === "in_progress" ? "In progress" : "Not started"}
+                      {savedSeconds > 0 && savedPosition?.resource_id === activeMaterialId ? ` · Resume at ${formatTime(savedSeconds)}` : ""}
+                    </p>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-600"><span>Module completion</span><span>{moduleStats.done}/{moduleStats.total} · {modulePercent}%</span></div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber-500 transition-all" style={{ width: `${modulePercent}%` }} /></div>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-600"><span>Course completion</span><span>{doneLeaves}/{totalLeaves} · {coursePercent}%</span></div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-700 transition-all" style={{ width: `${coursePercent}%` }} /></div>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 w-full"
+                  disabled={!memory.ready}
+                  aria-pressed={!!savedPosition?.bookmarked}
+                  onClick={() => memory.save(active, { bookmarked: !savedPosition?.bookmarked })}
+                >
+                  <Bookmark className={cn("mr-1.5 h-4 w-4", savedPosition?.bookmarked && "fill-amber-400 text-amber-700")} />
+                  {savedPosition?.bookmarked ? "Bookmarked" : "Bookmark lesson"}
+                </Button>
+              </section>
+            </>
+          )}
+        </aside>
       </div>
-      </div>
-      <MaterialPreviewDialog material={preview} open={!!preview} onOpenChange={(open) => { if (!open) setPreview(null); }} />
     </div>
   );
 }

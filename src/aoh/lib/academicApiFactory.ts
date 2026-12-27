@@ -83,11 +83,14 @@ export interface ClassSession {
   status: ApprovalStatus | "cancelled" | "completed";
 }
 
+export type LessonType = "mixed" | "video" | "image" | "document" | "flipbook" | "audio" | "text";
+
 export interface LearningUnit {
   id: string;
   program_id: string;
   cohort_id?: string | null;
   course_plan_id?: string | null;
+  parent_id?: string | null;
   title: string;
   summary: string;
   unit_type: "chapter" | "module" | "topic";
@@ -97,6 +100,17 @@ export interface LearningUnit {
   status: ApprovalStatus;
   quiz_id?: string | null;
   classwork_assignment_id?: string | null;
+  learning_objectives?: string[];
+  lesson_type?: LessonType;
+  content_body?: string;
+  estimated_minutes?: number | null;
+  archived_at?: string | null;
+  published_at?: string | null;
+  created_by?: string | null;
+  submitted_at?: string | null;
+  reviewed_at?: string | null;
+  revision_note?: string | null;
+  updated_at?: string | null;
 }
 
 export interface TrainingMaterial {
@@ -114,6 +128,12 @@ export interface TrainingMaterial {
   status: ApprovalStatus;
   revision_note?: string | null;
   created_at: string;
+  file_name?: string | null;
+  file_size?: number | null;
+  sort_order?: number;
+  captions_url?: string | null;
+  archived_at?: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 export interface DiscussionReply {
@@ -280,17 +300,33 @@ export interface MyCourseStatus {
   grade: CourseGradeSummary;
 }
 
-export const MAX_TRAINING_MATERIAL_BYTES = 25 * 1024 * 1024;
+export const MAX_TRAINING_MATERIAL_BYTES = 100 * 1024 * 1024;
 
 export const SUPPORTED_TRAINING_MATERIAL_MIME_TYPES = new Set([
-  "application/pdf", "text/plain", "application/zip", "application/x-zip-compressed",
+  "application/pdf", "text/plain", "text/csv", "text/vtt", "application/zip", "application/x-zip-compressed",
   "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "image/heic",
-  "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a",
+  "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a", "audio/webm",
   "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
+
+/** Browsers often leave File.type empty for CSV, VTT and Office files. */
+export function inferMimeFromName(name: string): string {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  const map: Record<string, string> = {
+    pdf: "application/pdf", txt: "text/plain", csv: "text/csv", vtt: "text/vtt",
+    mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime",
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+    mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4",
+    doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    zip: "application/zip",
+  };
+  return map[ext] ?? "application/octet-stream";
+}
 
 export function safeTrainingMaterialName(name: string): string {
   return name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 100);
@@ -302,7 +338,7 @@ export function trainingMaterialPath(scopeId: string, uploaderId: string, name: 
   return `${scopeId}/${uploaderId}/${timestamp}-${safeTrainingMaterialName(name)}`;
 }
 
-export const TRAINING_MATERIAL_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,image/*,audio/*,video/*";
+export const TRAINING_MATERIAL_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.vtt,.zip,image/*,audio/*,video/*";
 
 export function createAcademicApi(client: AcademicApiClient, now: () => number = Date.now) {
   async function rows<T>(table: string, query?: (request: AcademicRowsQuery) => AcademicRowsQuery): Promise<T[]> {
@@ -322,9 +358,9 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     tooLargeMessage: string,
   ): Promise<{ path: string; mime: string }> {
     if (file.size > MAX_TRAINING_MATERIAL_BYTES) throw new Error(tooLargeMessage);
-    if (!SUPPORTED_TRAINING_MATERIAL_MIME_TYPES.has(file.type)) throw new Error("This file format is not supported. Use PDF, Office, image, audio, video, text, or ZIP files.");
+    const mime = file.type || inferMimeFromName(file.name);
+    if (!SUPPORTED_TRAINING_MATERIAL_MIME_TYPES.has(mime)) throw new Error("This file format is not supported. Use PDF, Office, image, audio, video, text, CSV, captions or ZIP files.");
     const path = trainingMaterialPath(scopeId, uploaderId, file.name, now());
-    const mime = file.type || "application/octet-stream";
     // Assignments and training manuals go to Backblaze B2 when the Worker is
     // available. Supabase Storage is the fallback so an upload never stops.
     try {
@@ -404,12 +440,16 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
   },
   materials(programIds?: string[], cohortIds?: string[]) {
     return rows<TrainingMaterial>("training_materials", (q) => {
-      let next = q.order("created_at", { ascending: false });
+      let next = q.order("sort_order", { ascending: true }).order("created_at", { ascending: true });
       if (programIds?.length && cohortIds?.length) next = next.or(`program_id.in.(${programIds.join(",")}),cohort_id.in.(${cohortIds.join(",")})`);
       else if (programIds?.length) next = next.in("program_id", programIds);
       else if (cohortIds?.length) next = next.in("cohort_id", cohortIds);
       return next;
     });
+  },
+  cohortProgress(cohortIds: string[]) {
+    if (!cohortIds.length) return Promise.resolve([] as StudentProgressRow[]);
+    return rows<StudentProgressRow>("student_learning_progress", (q) => q.in("cohort_id", cohortIds));
   },
   notifications(userId: string) {
     return rows<PortalNotification>("notifications", (q) => q.eq("recipient_id", userId).order("created_at", { ascending: false }).limit(50));
@@ -465,18 +505,129 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     return data as LearningUnit;
   },
   async uploadMaterial(file: File, cohortId: string, teacherId: string): Promise<{ path: string; mime: string }> {
-    return uploadValidated("training-materials", cohortId, teacherId, file, "Training materials must be 25 MB or smaller.");
+    return uploadValidated("training-materials", cohortId, teacherId, file, "Training materials must be 100 MB or smaller.");
   },
   async deleteMaterialUpload(path: string) {
     if (isBlobPath(path)) return deleteBlob(path);
     const { error } = await client.storage.from("training-materials").remove([path]);
     if (error) throw new Error(explainAcademicError(error) ?? error.message);
   },
-  async createMaterial(payload: Omit<TrainingMaterial, "id" | "status" | "revision_note" | "created_at">) {
-    const { data, error } = await client.from("training_materials").insert({ ...payload, status: "submitted", submitted_at: new Date(now()).toISOString() }).select().single();
+  async createMaterial(payload: Omit<TrainingMaterial, "id" | "status" | "revision_note" | "created_at"> & { status?: ApprovalStatus }) {
+    const status = payload.status ?? "submitted";
+    const { data, error } = await client.from("training_materials")
+      .insert({ ...payload, status, submitted_at: status === "draft" ? null : new Date(now()).toISOString() })
+      .select().single();
     const message = explainAcademicError(error);
     if (message) throw new Error(message);
     return data as TrainingMaterial;
+  },
+  async createUnit(payload: {
+    program_id: string;
+    cohort_id: string;
+    course_plan_id?: string | null;
+    parent_id?: string | null;
+    title: string;
+    summary?: string;
+    unit_type: LearningUnit["unit_type"];
+    position: number;
+    available_from?: string | null;
+    due_at?: string | null;
+    learning_objectives?: string[];
+    lesson_type?: LessonType;
+    content_body?: string;
+    estimated_minutes?: number | null;
+    status?: ApprovalStatus;
+  }): Promise<LearningUnit> {
+    const { data, error } = await client.from("learning_units")
+      .insert({
+        program_id: payload.program_id,
+        cohort_id: payload.cohort_id,
+        course_plan_id: payload.course_plan_id ?? null,
+        parent_id: payload.parent_id ?? null,
+        title: payload.title,
+        summary: payload.summary ?? "",
+        unit_type: payload.unit_type,
+        position: payload.position,
+        available_from: payload.available_from ?? null,
+        due_at: payload.due_at ?? null,
+        learning_objectives: payload.learning_objectives ?? [],
+        lesson_type: payload.lesson_type ?? "mixed",
+        content_body: payload.content_body ?? "",
+        estimated_minutes: payload.estimated_minutes ?? null,
+        status: payload.status ?? "draft",
+      })
+      .select().single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as LearningUnit;
+  },
+  async updateUnit(id: string, patch: Record<string, unknown>): Promise<LearningUnit> {
+    const { data, error } = await client.from("learning_units").update(patch).eq("id", id).select().single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as LearningUnit;
+  },
+  async deleteUnit(id: string) {
+    const { error } = await client.from("learning_units").delete().eq("id", id);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async updateMaterial(id: string, patch: Record<string, unknown>): Promise<TrainingMaterial> {
+    const { data, error } = await client.from("training_materials").update(patch).eq("id", id).select().single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as TrainingMaterial;
+  },
+  async deleteMaterial(id: string) {
+    const { error } = await client.from("training_materials").delete().eq("id", id);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async publishUnit(id: string, publish: boolean) {
+    const { data, error } = await client.rpc("publish_learning_unit", { p_unit_id: id, p_publish: publish });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { entity_id: string; status: string; published: boolean };
+  },
+  async publishMaterial(id: string, publish: boolean) {
+    const { data, error } = await client.rpc("publish_training_material", { p_material_id: id, p_publish: publish });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { entity_id: string; status: string; published: boolean };
+  },
+  async archiveItem(entityType: "learning_unit" | "training_material", id: string, archive: boolean) {
+    const { data, error } = await client.rpc("archive_lms_item", { p_entity_type: entityType, p_entity_id: id, p_archive: archive });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { entity_id: string; archived: boolean };
+  },
+  async duplicateUnit(id: string) {
+    const { data, error } = await client.rpc("duplicate_learning_unit", { p_unit_id: id });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { entity_id: string; status: string; copied_materials: number };
+  },
+  async reorderUnits(items: { id: string; position: number }[]) {
+    for (const item of items) {
+      const { data, error } = await client.from("learning_units").update({ position: item.position }).eq("id", item.id).select("id");
+      const message = explainAcademicError(error);
+      if (message) throw new Error(message);
+      if (!data?.length) throw new Error("You do not have permission to reorder this lesson.");
+    }
+  },
+  async reorderMaterials(items: { id: string; sort_order: number }[]) {
+    for (const item of items) {
+      const { data, error } = await client.from("training_materials").update({ sort_order: item.sort_order }).eq("id", item.id).select("id");
+      const message = explainAcademicError(error);
+      if (message) throw new Error(message);
+      if (!data?.length) throw new Error("You do not have permission to reorder this resource.");
+    }
+  },
+  async materialDownloadUrl(path: string, name?: string | null) {
+    if (isBlobPath(path)) return signedBlobUrl(path, { download: true, name: name ?? undefined, expires: 600 });
+    const { data, error } = await client.storage.from("training-materials").createSignedUrl(path, 600, { download: name ?? true });
+    if (error || !data) throw new Error(explainAcademicError(error) ?? "Could not prepare this download.");
+    return data.signedUrl;
   },
   async submit(entityType: "course_plan" | "class_session" | "learning_unit" | "training_material", entityId: string) {
     const { data, error } = await client.rpc("submit_academic_item", { p_entity_type: entityType, p_entity_id: entityId });

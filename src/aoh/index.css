@@ -1269,3 +1269,30 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
   }
 }
 
+
+/* --------------------------------------------------------------------------
+   Multimedia LMS: digital flipbook page turn, audio pulse and reader polish.
+   Animations stop for visitors who prefer reduced motion.
+   -------------------------------------------------------------------------- */
+@keyframes aoh-flip-next {
+  from { opacity: 0.35; transform: perspective(1800px) rotateY(-32deg) translateX(20px); filter: drop-shadow(-14px 8px 18px rgb(55 38 10 / 0.3)); }
+  to { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0); filter: drop-shadow(0 8px 18px rgb(55 38 10 / 0.18)); }
+}
+@keyframes aoh-flip-prev {
+  from { opacity: 0.35; transform: perspective(1800px) rotateY(32deg) translateX(-20px); filter: drop-shadow(14px 8px 18px rgb(55 38 10 / 0.3)); }
+  to { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0); filter: drop-shadow(0 8px 18px rgb(55 38 10 / 0.18)); }
+}
+.aoh-flip-page { backface-visibility: hidden; will-change: transform; }
+.aoh-flip-next { animation: aoh-flip-next 0.46s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.aoh-flip-prev { animation: aoh-flip-prev 0.46s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.aoh-flipbook canvas { image-rendering: auto; }
+.aoh-flipbook ::-webkit-scrollbar { width: 8px; height: 8px; }
+.aoh-flipbook ::-webkit-scrollbar-thumb { background: rgb(180 140 70 / 0.35); border-radius: 999px; }
+@keyframes aoh-audio-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0.55); }
+  50% { box-shadow: 0 0 0 12px rgb(251 191 36 / 0); }
+}
+.aoh-audio-pulse { animation: aoh-audio-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .aoh-flip-next, .aoh-flip-prev, .aoh-audio-pulse { animation: none !important; }
+}

@@ -5,6 +5,7 @@ export interface LearningMemory {
   user_id: string; unit_id: string; program_id: string; lesson_title: string;
   bookmarked: boolean; last_opened_at: string | null; resource_id: string | null;
   position_seconds: number; scroll_top: number; updated_at: string; dirty?: boolean;
+  viewer_state?: Record<string, unknown> | null;
 }
 const key = (id: string) => `aoh-learning-memory:${id}`;
 const changed = "aoh-learning-memory-changed";
@@ -52,7 +53,7 @@ export function useLearningMemory(userId?: string) {
       const result = new Map<string, LearningMemory>([...merged.values()].map((r) => [r.unit_id, { ...r, dirty: false }]));
       for (const row of latest) if (row.updated_at > (result.get(row.unit_id)?.updated_at || "")) result.set(row.unit_id, row);
       store(userId, [...result.values()]);
-      setNotice([...result.values()].some((r) => r.dirty) ? "Saving changes…" : "Saved to your account. Video position is supported for embedded direct video files; external sites manage their own playback.");
+      setNotice([...result.values()].some((r) => r.dirty) ? "Saving changes…" : "Saved to your account.");
     } catch {
       if (owner.current === userId) setNotice("Saved on this device only. Account sync is unavailable; check your connection or ask an administrator to apply the learning-memory migration.");
     } finally { syncing.current = false; if (owner.current === userId) setReady(true); }
@@ -72,11 +73,11 @@ export function useLearningMemory(userId?: string) {
     return () => { window.removeEventListener(changed, localUpdate); window.removeEventListener("storage", storageUpdate); window.removeEventListener("online", sync); clearInterval(interval); };
   }, [userId, sync]);
 
-  const save = useCallback((unit: { id: string; program_id: string; title: string }, patch: Partial<Pick<LearningMemory, "bookmarked" | "last_opened_at" | "resource_id" | "position_seconds" | "scroll_top">>) => {
+  const save = useCallback((unit: { id: string; program_id: string; title: string }, patch: Partial<Pick<LearningMemory, "bookmarked" | "last_opened_at" | "resource_id" | "position_seconds" | "scroll_top" | "viewer_state">>) => {
     if (!userId) return;
     const local = cached(userId);
     const old = local.find((r) => r.unit_id === unit.id);
-    const row: LearningMemory = { user_id: userId, unit_id: unit.id, program_id: unit.program_id, lesson_title: unit.title, bookmarked: false, last_opened_at: null, resource_id: null, position_seconds: 0, scroll_top: 0, ...old, ...patch, updated_at: new Date().toISOString(), dirty: true };
+    const row: LearningMemory = { user_id: userId, unit_id: unit.id, program_id: unit.program_id, lesson_title: unit.title, bookmarked: false, last_opened_at: null, resource_id: null, position_seconds: 0, scroll_top: 0, viewer_state: {}, ...old, ...patch, updated_at: new Date().toISOString(), dirty: true };
     try { store(userId, [...local.filter((r) => r.unit_id !== unit.id), row]); }
     catch { setNotice("This browser cannot save your learning position. Enable browser storage and retry."); return; }
     setNotice("Saved on this device. Syncing to your account…");
@@ -87,7 +88,7 @@ export function useLearningMemory(userId?: string) {
       if (error) { setNotice("Saved on this device only. Account sync is unavailable. Reconnect or ask an administrator to apply the learning-memory migration."); return; }
       const current = cached(userId);
       store(userId, current.map((r) => r.unit_id === row.unit_id && r.updated_at === row.updated_at ? { ...r, dirty: false } : r));
-      setNotice("Saved to your account. External sites manage their own playback position.");
+      setNotice("Saved to your account.");
     }).catch(() => { if (owner.current === userId) setNotice("Saved on this device only. Retry account sync when connected."); });
   }, [userId]);
   return { rows, ready, notice, save, retry: sync };

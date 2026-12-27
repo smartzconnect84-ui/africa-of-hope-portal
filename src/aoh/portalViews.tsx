@@ -39,6 +39,7 @@ import {
   Headphones,
   Radio,
   Video,
+  Layers3,
   type LucideIcon,
 } from "lucide-react";
 import { useApp } from "./context/AppContext";
@@ -83,6 +84,7 @@ const EmailOutboxPanel = lazy(() => import("./components/portal/EmailOutboxPanel
 const EngagementInbox = lazy(() => import("./components/portal/EngagementInbox"));
 const OperationsHub = lazy(() => import("./components/OperationsHub"));
 const CoursePlayer = lazy(() => import("./components/academic/CoursePlayer"));
+const LessonBuilder = lazy(() => import("./components/lms/LessonBuilder"));
 const StudentCalendar = lazy(() => import("./components/academic/StudentCalendar"));
 const StudyPlanner = lazy(() => import("./components/academic/StudyPlanner"));
 const AssignmentInbox = lazy(() => import("./components/academic/AssignmentInbox"));
@@ -277,8 +279,15 @@ export const PORTAL_VIEWS: PortalView[] = [
     key: "course-player",
     label: (ctx) => (ctx.role === "Student" ? "My Courses" : "Course Player"),
     icon: GraduationCap,
-    visible: (ctx) => ctx.canAny("courses.enroll", "academic_plans.manage", "academic_plans.approve", "lessons.manage"),
+    visible: (ctx) => ctx.canAny("courses.enroll", "academic_plans.manage", "academic_plans.approve", "lessons.manage", "materials.manage", "materials.approve"),
     render: () => <CoursePlayer />,
+  },
+  {
+    key: "lesson-builder",
+    label: "Lesson Builder",
+    icon: Layers3,
+    visible: (ctx) => ctx.canAny("lessons.manage", "materials.manage", "academic_plans.manage", "academic_plans.approve", "materials.approve"),
+    render: () => <LessonBuilder />,
   },
   {
     key: "helpdesk",
@@ -600,6 +609,7 @@ const NAV_RELEVANCE_ORDER = [
   "insights",
   "course-player",
   "academic-planning",
+  "lesson-builder",
   "study-plan",
   "study-calendar",
   "assignments",
@@ -665,6 +675,7 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
     keys: [
       "course-player",
       "academic-planning",
+      "lesson-builder",
       "study-plan",
       "study-calendar",
       "cohort-learning",

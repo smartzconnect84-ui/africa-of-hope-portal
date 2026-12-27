@@ -26,6 +26,7 @@ const SEARCH_HINTS: Record<string, string> = {
   "admissions-inbox": "applications applicants enquiries apply",
   "academic-planning": "courses lessons materials plans classes",
   "course-player": "learn study continue lessons",
+  "lesson-builder": "builder create edit upload lessons modules chapters multimedia flipbook manual video pdf",
   helpdesk: "support tickets help issue",
   "grade-appeals": "appeal marks grades dispute",
   "entrance-control": "entrance test aptitude exam",
