@@ -301,7 +301,7 @@ export default function FinanceDocuments() {
           </label>
           <label>
             <span className="mb-1 block text-xs font-semibold text-slate-600">Discount for this student</span>
-            <Input type="number" min={0} value={doc.discount} onChange={(e) => setDoc((d) => ({ ...d, discount: Number(e.currentTarget.value) }))} />
+            <Input type="number" min={0} value={doc.discount} onChange={(e) => { const value = Number(e.currentTarget.value); setDoc((d) => ({ ...d, discount: value })); }} />
           </label>
           <div className="sm:col-span-2">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Signature (PNG or JPG, shown above the signer line)</span>
@@ -346,15 +346,15 @@ export default function FinanceDocuments() {
           </label>
           <label className="sm:col-span-2">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Note for this student</span>
-            <Textarea rows={2} value={doc.note} onChange={(e) => setDoc((d) => ({ ...d, note: e.currentTarget.value }))} />
+            <Textarea rows={2} value={doc.note} onChange={(e) => { const value = e.currentTarget.value; setDoc((d) => ({ ...d, note: value })); }} />
           </label>
           <div className="sm:col-span-2">
             <p className="mb-1 text-xs font-semibold text-slate-600">Extra invoice lines (books, exam fee…)</p>
             <div className="space-y-2">
               {doc.extra.map((l) => (
                 <div key={l.id} className="flex gap-2">
-                  <Input value={l.description} placeholder="Description" onChange={(e) => setDoc((d) => ({ ...d, extra: d.extra.map((x) => (x.id === l.id ? { ...x, description: e.currentTarget.value } : x)) }))} />
-                  <Input className="w-28" type="number" value={l.amount} onChange={(e) => setDoc((d) => ({ ...d, extra: d.extra.map((x) => (x.id === l.id ? { ...x, amount: Number(e.currentTarget.value) } : x)) }))} />
+                  <Input value={l.description} placeholder="Description" onChange={(e) => { const value = e.currentTarget.value; setDoc((d) => ({ ...d, extra: d.extra.map((x) => (x.id === l.id ? { ...x, description: value } : x)) })); }} />
+                  <Input className="w-28" type="number" value={l.amount} onChange={(e) => { const value = Number(e.currentTarget.value); setDoc((d) => ({ ...d, extra: d.extra.map((x) => (x.id === l.id ? { ...x, amount: value } : x)) })); }} />
                   <Button type="button" variant="outline" size="icon" aria-label="Remove line" onClick={() => setDoc((d) => ({ ...d, extra: d.extra.filter((x) => x.id !== l.id) }))}>
                     <Trash2 className="h-4 w-4 text-rose-600" />
                   </Button>

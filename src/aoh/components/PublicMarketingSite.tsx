@@ -166,7 +166,7 @@ function HomeAnchorScroll({ anchor, reduceMotion }: { anchor: string | null; red
 }
 
 export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: (tab?: AuthTab) => void }) {
-  const { state, live, loading } = useApp();
+  const { state, live, loading, reloadKey } = useApp();
   const { t } = useLocale();
   // The site reads its copy from the live database. If that read fails, the last
   // saved copy is shown; say so instead of passing it off as current.
@@ -425,7 +425,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   return (
     <MotionConfig reducedMotion="user">

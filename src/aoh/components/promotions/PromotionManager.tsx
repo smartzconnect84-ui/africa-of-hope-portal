@@ -357,7 +357,7 @@ export default function PromotionManager() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Active campaigns", value: phaseCounts.Active, tone: "text-emerald-800" },
           { label: "Scheduled campaigns", value: phaseCounts.Scheduled, tone: "text-sky-800" },
@@ -560,18 +560,18 @@ export default function PromotionManager() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><Label htmlFor="promo-title">Campaign title *</Label><Input id="promo-title" className="mt-1" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
               <div><Label htmlFor="promo-subtitle">Subtitle or promotional message</Label><Input id="promo-subtitle" className="mt-1" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} /></div>
             </div>
             <div><Label htmlFor="promo-desc">Main description</Label><Textarea id="promo-desc" className="mt-1" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <ImageField label="Promotional banner / image" value={form.bannerImageUrl} onChange={(url) => setForm({ ...form, bannerImageUrl: url })} onError={(m) => toast.error(m)} folder="banner" />
               <ImageField label="Background image (optional)" value={form.backgroundImageUrl} onChange={(url) => setForm({ ...form, backgroundImageUrl: url })} onError={(m) => toast.error(m)} folder="background" />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div><Label htmlFor="promo-bg">Background color</Label><div className="mt-1 flex gap-1.5"><input id="promo-bg" type="color" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} className="h-9 w-10 rounded border" /><Input value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} /></div></div>
               <div><Label htmlFor="promo-text">Text color</Label><div className="mt-1 flex gap-1.5"><input id="promo-text" type="color" value={form.textColor} onChange={(e) => setForm({ ...form, textColor: e.target.value })} className="h-9 w-10 rounded border" /><Input value={form.textColor} onChange={(e) => setForm({ ...form, textColor: e.target.value })} /></div></div>
               <div><Label htmlFor="promo-accent">Accent / gold color</Label><div className="mt-1 flex gap-1.5"><input id="promo-accent" type="color" value={form.accentColor} onChange={(e) => setForm({ ...form, accentColor: e.target.value })} className="h-9 w-10 rounded border" /><Input value={form.accentColor} onChange={(e) => setForm({ ...form, accentColor: e.target.value })} /></div></div>
@@ -599,7 +599,7 @@ export default function PromotionManager() {
 
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold text-slate-800">Call-to-action buttons</p>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div><Label htmlFor="promo-cta-text">Primary button text</Label><Input id="promo-cta-text" className="mt-1" value={form.ctaText} onChange={(e) => setForm({ ...form, ctaText: e.target.value })} placeholder="Apply Now" /></div>
                 <div><Label htmlFor="promo-cta-url">Primary destination URL or route</Label><Input id="promo-cta-url" className="mt-1" value={form.ctaUrl} onChange={(e) => setForm({ ...form, ctaUrl: e.target.value })} placeholder="/admissions" /></div>
                 <div><Label htmlFor="promo-secondary-text">Secondary button text (optional)</Label><Input id="promo-secondary-text" className="mt-1" value={form.secondaryText} onChange={(e) => setForm({ ...form, secondaryText: e.target.value })} /></div>
@@ -609,7 +609,7 @@ export default function PromotionManager() {
 
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold text-slate-800">Schedule & publication</p>
-              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div><Label htmlFor="promo-status">Status</Label>
                   <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v as PromotionInput["status"] })}>
                     <SelectTrigger id="promo-status" className="mt-1"><SelectValue /></SelectTrigger>
@@ -625,7 +625,7 @@ export default function PromotionManager() {
                 <div><Label htmlFor="promo-start">Start date and time</Label><Input id="promo-start" className="mt-1" type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} /></div>
                 <div><Label htmlFor="promo-end">Expiration date and time</Label><Input id="promo-end" className="mt-1" type="datetime-local" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} /></div>
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={form.countdownEnabled} onChange={(e) => setForm({ ...form, countdownEnabled: e.target.checked })} /> Show countdown timer</label>
                 {form.countdownEnabled ? <div><Label htmlFor="promo-countdown">Countdown target (defaults to expiration date)</Label><Input id="promo-countdown" className="mt-1" type="datetime-local" value={form.countdownTarget} onChange={(e) => setForm({ ...form, countdownTarget: e.target.value })} /></div> : null}
               </div>
@@ -634,7 +634,7 @@ export default function PromotionManager() {
 
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold text-slate-800">Display locations</p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {LOCATION_OPTIONS.map((loc) => (
                   <label key={loc.value} className="flex items-start gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-700">
                     <input type="checkbox" className="mt-0.5" checked={form.locations.includes(loc.value)} onChange={() => toggleLocation(loc.value)} /> {loc.label}
@@ -665,7 +665,7 @@ export default function PromotionManager() {
 
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold text-slate-800">Visitor frequency & dismissal</p>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div><Label htmlFor="promo-trigger">When to show</Label>
                   <Select value={form.triggerType} onValueChange={(v) => setForm({ ...form, triggerType: v as PromotionInput["triggerType"] })}>
                     <SelectTrigger id="promo-trigger" className="mt-1"><SelectValue /></SelectTrigger>

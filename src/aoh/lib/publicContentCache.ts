@@ -25,9 +25,10 @@ import { mergeThemeSettings, mergeWebsiteSettings } from '@/aoh/data/liveData';
  * succeeds.
  */
 
-const STORAGE_KEY = 'aoh-public-content-v2';
+const STORAGE_KEY = 'aoh-public-content-v3';
+const LEGACY_KEYS = ['aoh-public-content-v2', 'aoh-public-content-v1'];
 /** A snapshot older than this is dropped so a long-dormant device cannot show very old copy. */
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_PROGRAMS = 200;
 const MAX_ANNOUNCEMENTS = 60;
 
@@ -81,6 +82,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Reads the snapshot, or null when it is missing, malformed or too old. */
 export function readPublicContent(): PublicContentSnapshot | null {
   try {
+    // Drop snapshots from older cache versions so a stale copy is never shown.
+    for (const key of LEGACY_KEYS) localStorage.removeItem(key);
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') as unknown;
     if (!isRecord(raw) || typeof raw.savedAt !== 'string') return null;
     const savedAt = Date.parse(raw.savedAt);

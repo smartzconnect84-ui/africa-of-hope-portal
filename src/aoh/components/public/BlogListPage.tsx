@@ -43,7 +43,7 @@ function CoverImage({ post, className }: { post: BlogPost; className?: string })
 }
 
 export default function BlogListPage({ onApply }: { onApply?: (programId?: string) => void }) {
-  const { state } = useApp();
+  const { state, reloadKey } = useApp();
   const [posts, setPosts] = useState<BlogPost[] | null>(null);
   const [category, setCategory] = useState("All");
   const programFor = (post: BlogPost) => resolveBlogProgram(post, state.programs);
@@ -56,7 +56,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const categories = useMemo(() => {
     if (!posts) return ["All"];

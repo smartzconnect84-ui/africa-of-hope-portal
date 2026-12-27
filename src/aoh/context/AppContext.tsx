@@ -227,9 +227,9 @@ export const letterGrade = (marks: number | null) => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(loadCache);
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
   const identityRef = useRef<string | null>(null);
   const refreshVersion = useRef(0);
+  const refreshSuccessCount = useRef(0);
   const [loading, setLoading] = useState(true);
   const [live, setLive] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -251,6 +251,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stateRef.current = next;
       setState(next);
       setLive(true);
+      // Tell components that read their own tables (blog, payments, helpdesk)
+      // to reload after the first sync. The first load mounts them already.
+      const firstSync = refreshSuccessCount.current === 0;
+      refreshSuccessCount.current += 1;
+      if (!firstSync) setReloadKey((key) => key + 1);
       // Keep the device copy in step with the live read; a slice that failed
       // keeps its previous cached value instead of reverting to code defaults.
       savePublicContent(next, {
@@ -278,7 +283,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!authReady) return;
+    // Start the live database read right away. Public pages do not wait for
+    // the auth session check; a signed-in session changes sessionUserId and
+    // restarts this effect with the full portal table set.
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let running = false;
@@ -308,7 +315,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     void drain();
     const channel = supabase.channel(`portal-live-${sessionUserId ?? "public"}`);
-    const tables = sessionUserId ? LIVE_TABLES : ["programs", "program_modules", "announcements", "system_settings"];
+    const tables = sessionUserId ? LIVE_TABLES : ["programs", "program_modules", "announcements", "system_settings", "blog_posts"];
     tables.forEach((table) => {
       channel.on("postgres_changes", { event: "*", schema: "public", table }, () => schedule(800));
     });
@@ -318,19 +325,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     const onFocus = () => { if (document.visibilityState === "visible") schedule(300); };
     const onOnline = () => schedule(800);
-    // Realtime delivers live changes; the poll is only a slow safety net.
-    const poll = window.setInterval(() => schedule(0), 300_000);
+    // Realtime delivers live changes. Public pages also poll every 30 seconds
+    // so the marketing site stays in step with database publishes even when a
+    // realtime event is missed. Signed-in portals keep a slower safety poll.
+    const poll = window.setInterval(() => schedule(0), sessionUserId ? 300_000 : 30_000);
     window.addEventListener("online", onOnline);
+    window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
       window.clearInterval(poll);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
       void supabase.removeChannel(channel);
     };
-  }, [authReady, sessionUserId, refresh]);
+  }, [sessionUserId, refresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -347,7 +358,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLive(false);
       }
       setSessionUserId(nextId);
-      setAuthReady(true);
     };
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       gotEvent = true;
@@ -898,6 +908,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const { error } = await supabase.from("cohorts").insert({
             id,
+            code: `COH-${cohort.startDate.slice(0, 7).replace("-", "")}-${id.slice(0, 4).toUpperCase()}`,
             name: cohort.name,
             program_id: cohort.programId,
             teacher_id: cohort.teacherId || null,

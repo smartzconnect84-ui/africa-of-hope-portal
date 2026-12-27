@@ -374,7 +374,7 @@ export default function BlogManager() {
               <Label htmlFor="blog-excerpt">Excerpt</Label>
               <Textarea id="blog-excerpt" rows={2} value={form.excerpt} onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))} placeholder="Short summary shown on the blog list and link previews." />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="blog-category">Category</Label>
                 <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}>
@@ -408,7 +408,7 @@ export default function BlogManager() {
 
             <div className="space-y-1.5">
               <Label htmlFor="blog-cover">Cover image</Label>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="grid h-16 w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100">
                   {coverPreview ? <img src={coverPreview} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ImageOff className="h-5 w-5 text-slate-400" />}
                 </span>
@@ -417,7 +417,7 @@ export default function BlogManager() {
                 <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                   <Upload className="mr-1 h-3.5 w-3.5" /> {coverPreview ? "Replace" : "Upload"}
                 </Button>
-                <p className="text-xs text-slate-400">JPEG, PNG, WEBP or GIF, up to 5 MB.</p>
+                <p className="w-full text-xs text-slate-400 sm:w-auto sm:min-w-0 sm:flex-1">JPEG, PNG, WEBP or GIF, up to 5 MB.</p>
               </div>
             </div>
 
@@ -429,7 +429,7 @@ export default function BlogManager() {
               <Switch checked={form.featured} onCheckedChange={(v) => setForm((f) => ({ ...f, featured: v }))} />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="blog-status">Status</Label>
                 <Select value={action} onValueChange={(v) => setAction(v as BlogSaveAction)}>

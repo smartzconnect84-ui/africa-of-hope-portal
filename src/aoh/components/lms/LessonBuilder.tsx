@@ -1742,7 +1742,7 @@ export default function LessonBuilder() {
             <DialogTitle>New {UNIT_TYPE_LABEL[createForm.unit_type].toLowerCase()}</DialogTitle>
             <DialogDescription>Saved as a draft in {selectedProgram?.title ?? "the selected course"}. You can add multimedia resources after saving.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Label htmlFor="create-title">Title</Label>
               <Input id="create-title" className="mt-1" autoFocus value={createForm.title} onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })} placeholder={`${UNIT_TYPE_LABEL[createForm.unit_type]} title`} maxLength={250} />
@@ -1838,7 +1838,7 @@ export default function LessonBuilder() {
             <DialogTitle>New programme / course</DialogTitle>
             <DialogDescription>Creates a programme in the shared programmes catalogue. The programme code is assigned automatically (AOH-CRS-…).</DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void submitProgram(e)} className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={(e) => void submitProgram(e)} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Label htmlFor="program-title">Programme title</Label>
               <Input id="program-title" className="mt-1" required value={programForm.title} onChange={(e) => setProgramForm({ ...programForm, title: e.target.value })} />
@@ -1918,7 +1918,7 @@ export default function LessonBuilder() {
             <DialogTitle>New cohort / course offering</DialogTitle>
             <DialogDescription>Lessons are attached to a cohort. Create a cohort for the programme, assign an instructor, and set the course schedule.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void submitCohort(e)} className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={(e) => void submitCohort(e)} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Label htmlFor="cohort-name">Cohort name</Label>
               <Input id="cohort-name" className="mt-1" required value={cohortForm.name} onChange={(e) => setCohortForm({ ...cohortForm, name: e.target.value })} placeholder="e.g. January 2027 Intake" />

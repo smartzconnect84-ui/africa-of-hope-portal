@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { useServiceWorkerUpdate } from "@/aoh/lib/pwa";
 
@@ -8,6 +9,20 @@ import { useServiceWorkerUpdate } from "@/aoh/lib/pwa";
  */
 export default function UpdatePrompt() {
   const { hasUpdate, busy, error, applyUpdate, dismissUpdate } = useServiceWorkerUpdate();
+
+  // The public marketing site updates itself when a new build is ready. The
+  // portal keeps the manual button so a form is never reloaded while in use.
+  useEffect(() => {
+    if (!hasUpdate || busy) return;
+    let site = "public";
+    try { site = localStorage.getItem("aoh-site") === "portal" ? "portal" : "public"; } catch { /* default public */ }
+    if (site !== "public") return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+    const timer = window.setTimeout(() => { void applyUpdate(); }, 800);
+    return () => window.clearTimeout(timer);
+  }, [hasUpdate, busy, applyUpdate]);
+
   if (!hasUpdate) return null;
 
   return (

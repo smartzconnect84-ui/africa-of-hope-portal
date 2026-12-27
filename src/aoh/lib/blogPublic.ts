@@ -74,9 +74,10 @@ export interface ListPublishedPostsOptions {
  * drops. Only posts that were already public are stored (never drafts). A full
  * list read replaces the whole cache, so unpublishing a post removes it.
  */
-const CACHE_KEY = "aoh-public-blog-v1";
+const CACHE_KEY = "aoh-public-blog-v2";
+const LEGACY_CACHE_KEY = "aoh-public-blog-v1";
 const MAX_CACHED_POSTS = 100;
-const MAX_CACHE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_CACHE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface CachedBlogEntry {
   savedAt: string;
@@ -110,6 +111,8 @@ function readBlogCache(): BlogPost[] {
 
 function writeBlogCache(posts: BlogPost[], replaceAll: boolean): void {
   try {
+    // Drop the old blog cache so devices move to the fresh database copy.
+    localStorage.removeItem(LEGACY_CACHE_KEY);
     const previous = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") as unknown;
     const next: BlogCache = replaceAll || !previous || typeof previous !== "object" || Array.isArray(previous)
       ? {}

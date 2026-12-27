@@ -18,7 +18,7 @@
  * never touched by this worker, so private student and admin data can never be
  * served from a cache.
  */
-const VERSION = "v13-install-gate";
+const VERSION = "v14-live-sync";
 const BRAND_CACHE = 'aoh-public-brand-v2';
 const SHELL_CACHE = `aoh-shell-${VERSION}`;
 const ASSET_CACHE = `aoh-assets-${VERSION}`;
@@ -29,7 +29,7 @@ const OFFLINE_URL = "/offline.html";
 // Keep the install pre-cache small. Big logos and PWA icons are cached only
 // when a page actually uses them, so first load keeps its bandwidth for the app.
 const SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest", "/favicon.png", "/favicon.ico"];
-const NAV_TIMEOUT = 2500;
+const NAV_TIMEOUT = 1500;
 const IMAGE_CACHE_LIMIT = 60;
 
 /* The official brand mark (same transparent logo used by the site header). */

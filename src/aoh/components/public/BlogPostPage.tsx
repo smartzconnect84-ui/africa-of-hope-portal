@@ -55,7 +55,7 @@ async function share(title: string) {
 }
 
 export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?: (programId?: string) => void }) {
-  const { state } = useApp();
+  const { state, reloadKey } = useApp();
   const [post, setPost] = useState<BlogPost | null | "loading">("loading");
   const [more, setMore] = useState<BlogPost[]>([]);
   const program = post && post !== "loading" ? resolveBlogProgram(post, state.programs) : null;
@@ -70,7 +70,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   useEffect(() => {
     if (post && post !== "loading")
@@ -85,7 +85,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   if (post === "loading") {
     return (
