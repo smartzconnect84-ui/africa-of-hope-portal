@@ -807,7 +807,7 @@ export default function Navigation({
                 <button
                   type="button"
                   onClick={() => { setDrawer(false); logout(); }}
-                  className="inline-flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                  className="inline-flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-[#D4AF37] px-3 text-xs font-semibold text-white shadow-sm shadow-black/20 transition hover:bg-[#C19A2B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
                 >
                   Sign out
                 </button>
