@@ -5,6 +5,34 @@ export interface AssistantMessage {
   content: string;
 }
 
+/** Known UTF-8 text that was decoded with the wrong character set. */
+const MOJIBAKE_REPAIRS: Array<[RegExp, string]> = [
+  [/\u00e2\u0080\u0094|\u00e2\u20ac\u201d/g, "—"],
+  [/\u00e2\u0080\u0093|\u00e2\u20ac\u201c/g, "–"],
+  [/\u00e2\u0080\u00a6|\u00e2\u20ac\u00a6/g, "…"],
+  [/\u00e2\u0080\u0099|\u00e2\u20ac\u2122/g, "’"],
+  [/\u00e2\u0080\u0098|\u00e2\u20ac\u02dc/g, "‘"],
+  [/\u00e2\u0080\u009c|\u00e2\u20ac\u0153/g, "“"],
+  [/\u00e2\u0080\u009d|\u00e2\u20ac\u009d/g, "”"],
+  [/\u00e2\u0080\u00a2|\u00e2\u20ac\u00a2/g, "•"],
+  [/\u00c2\u00b7/g, "·"],
+  [/\u00c2\u00a0/g, " "],
+];
+
+/** Clean assistant text for display and copy: repair broken characters, drop images. */
+export function cleanAssistantOutput(text: string): string {
+  let out = String(text ?? "").replace(/\r\n?/g, "\n");
+  for (const [pattern, replacement] of MOJIBAKE_REPAIRS) out = out.replace(pattern, replacement);
+  // Output is text only: keep image alt text if present and remove image markup.
+  out = out.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+  out = out.replace(/<\s*img\b[^>]*>/gi, " ");
+  out = out.replace(/data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+/gi, " ");
+  out = out.replace(/<\s*\/?\s*(script|style|iframe)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, " ");
+  out = out.replace(/<\s*\/?\s*(script|style|iframe|video|audio|source|svg)\b[^>]*>/gi, " ");
+  out = out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
+  return out.trim();
+}
+
 export interface StreamAssistantOptions {
   messages: AssistantMessage[];
   surface: "public" | "portal";
@@ -42,7 +70,8 @@ function messageFor(code: string, status: number): string {
     unauthorized: "Your session could not be verified. Please sign in again before using the portal assistant.",
     forbidden: "Your account does not have permission to use the assistant. Please contact the school administrator.",
     permissions_unavailable: "Assistant access could not be verified. Please try again or contact the school administrator.",
-    invalid_request: "Please send a non-empty message of at most 1,500 characters. If the problem continues, reopen the chat.",
+    invalid_request: "Please send a non-empty text message of at most 1,500 characters. If the problem continues, reopen the chat.",
+    text_only: "AOH AI accepts text only. Remove images, files or image links and send your question as text.",
     interrupted: "The AI reply was interrupted and may be incomplete. Please try again.",
     incomplete: "The AI reply did not complete and may be incomplete. Please retry or ask for one section at a time.",
     truncated: "The reply reached its length limit and is incomplete. Please request a shorter answer or ask for one section at a time.",

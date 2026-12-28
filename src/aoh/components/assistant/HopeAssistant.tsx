@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { ArrowUp, Check, Copy, MessageSquare, Plus, Square, SquarePen, Trash2, X } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useAssistantVisibility } from "../../context/AssistantVisibility";
-import { streamAssistant, AssistantError, type AssistantMessage } from "../../lib/assistant";
+import { streamAssistant, AssistantError, cleanAssistantOutput, type AssistantMessage } from "../../lib/assistant";
 import { answerLocally } from "../../lib/assistantOffline";
 import { cn } from "@/aoh/lib/utils";
 import { newId } from "@/aoh/lib/ids";
@@ -77,6 +78,7 @@ export default function HopeAssistant() {
   const [sending, setSending] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [inputNotice, setInputNotice] = useState("");
   const [materialCohortId, setMaterialCohortId] = useState("");
   const [chatId, setChatId] = useState<string | null>(null);
   const [chats, setChats] = useState<SavedChat[]>([]);
@@ -94,6 +96,7 @@ export default function HopeAssistant() {
     abortRef.current = null;
     setBubbles([]);
     setDraft("");
+    setInputNotice("");
     setSending(false);
     setChatId(null);
     setChats(loadChats(chatsKey(userKey)));
@@ -176,6 +179,11 @@ export default function HopeAssistant() {
   async function send(text: string) {
     const content = text.trim();
     if (!content || content.length > 1500 || sending) return;
+    if (/data:image\//i.test(content) || /<\s*img\b/i.test(content) || /!\[[^\]]*\]\([^)]+\)/.test(content)) {
+      setInputNotice("AOH AI accepts text only. Remove images, image links or files and send your question as text.");
+      return;
+    }
+    setInputNotice("");
     if (!chatId) setChatId(newId());
     const history: AssistantMessage[] = [
       ...bubbles.filter((b) => b.role === "user" || (b.role === "assistant" && b.complete)).map((b) => ({ role: b.role as "user" | "assistant", content: b.content })),
@@ -201,7 +209,7 @@ export default function HopeAssistant() {
           if (!controller.signal.aborted) setBubbles((prev) => prev.map((b) => (b.id === assistantId ? { ...b, content: b.content + delta } : b)));
         },
       });
-      if (!controller.signal.aborted) setBubbles((prev) => prev.map((b) => b.id === assistantId ? { ...b, complete: true } : b));
+      if (!controller.signal.aborted) setBubbles((prev) => prev.map((b) => b.id === assistantId ? { ...b, content: cleanAssistantOutput(b.content), complete: true } : b));
     } catch (e) {
       if (controller.signal.aborted || (e instanceof DOMException && e.name === "AbortError")) {
         setBubbles((prev) => prev.filter((b) => !(b.id === assistantId && b.content === "")));
@@ -250,6 +258,7 @@ export default function HopeAssistant() {
     abortRef.current = null;
     setBubbles([]);
     setDraft("");
+    setInputNotice("");
     setSending(false);
     setChatId(null);
     inputRef.current?.focus();
@@ -260,6 +269,7 @@ export default function HopeAssistant() {
     if (!chat) return;
     abortRef.current?.abort();
     abortRef.current = null;
+    setInputNotice("");
     setSending(false);
     setChatId(chat.id);
     setBubbles(chat.bubbles.some((b) => !b.complete && b.role === "assistant") ? chat.bubbles.map((b) => ({ ...b, complete: true })) : chat.bubbles);
@@ -457,7 +467,9 @@ export default function HopeAssistant() {
                   </div>
                 ) : (
                   <div className="mx-auto max-w-2xl space-y-6">
-                    {bubbles.map((b) => (
+                    {bubbles.map((b) => {
+                      const replyText = b.role === "assistant" ? cleanAssistantOutput(b.content) : b.content;
+                      return (
                       <div key={b.id} className={cn("flex", b.role === "user" ? "justify-end" : "justify-start")}>
                         {b.role === "error" ? (
                           <p className="max-w-full rounded-2xl bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{b.content}</p>
@@ -468,15 +480,30 @@ export default function HopeAssistant() {
                             <span className="mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full border border-black/10 bg-[#ffffff] text-[10px] font-semibold text-[#0d0d0d]">
                               AI
                             </span>
-                            <div className="min-w-0 flex-1 text-[15px] leading-7">
-                              {b.content ? (
+                            <div className="min-w-0 flex-1 break-words text-[15px] leading-7 [overflow-wrap:anywhere]">
+                              {replyText ? (
                                 <>
-                                  <div className="[&_a]:underline [&_h1]:my-3 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:my-3 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#0d0d0d] [&_pre]:p-3 [&_pre]:text-[13px] [&_pre]:text-white [&_table]:my-2 [&_table]:w-full [&_td]:border [&_td]:border-black/10 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-black/10 [&_th]:bg-[#f9f9f9] [&_th]:px-2 [&_th]:py-1 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
-                                    <ReactMarkdown>{b.content}</ReactMarkdown>
+                                  <div className="[&_a]:break-words [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-black/15 [&_blockquote]:pl-3 [&_blockquote]:text-[#4a4a4a] [&_code]:rounded [&_code]:bg-[#f4f4f4] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[13px] [&_h1]:my-3 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:my-3 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#0d0d0d] [&_pre]:p-3 [&_pre]:text-[13px] [&_pre]:text-white [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_table]:my-2 [&_table]:w-full [&_td]:border [&_td]:border-black/10 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-black/10 [&_th]:bg-[#f9f9f9] [&_th]:px-2 [&_th]:py-1 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm]}
+                                      components={{
+                                        img: ({ alt }) => (alt ? <span>{alt}</span> : null),
+                                        a: ({ children, href, title }) => (
+                                          <a href={href} title={title} target="_blank" rel="noopener noreferrer">{children}</a>
+                                        ),
+                                        table: ({ children }) => (
+                                          <div className="my-3 overflow-x-auto">
+                                            <table>{children}</table>
+                                          </div>
+                                        ),
+                                      }}
+                                    >
+                                      {replyText}
+                                    </ReactMarkdown>
                                   </div>
                                   {b.complete && (
                                     <div className="mt-1 flex items-center gap-1 text-[#6b6b6b]">
-                                      <button type="button" onClick={() => copyReply(b.id, b.content)} aria-label="Copy reply" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f4f4f4]">
+                                      <button type="button" onClick={() => copyReply(b.id, replyText)} aria-label="Copy reply" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[#f4f4f4]">
                                         {copiedId === b.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                                       </button>
                                     </div>
@@ -492,7 +519,7 @@ export default function HopeAssistant() {
                                           </select>
                                         </label>
                                       )}
-                                      <button type="button" disabled={savedIds.includes(b.id)} onClick={() => saveToMaterials(b.id, b.content)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-[#ffffff] px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
+                                      <button type="button" disabled={savedIds.includes(b.id)} onClick={() => saveToMaterials(b.id, replyText)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-[#ffffff] px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
                                         {savedIds.includes(b.id) ? "Saved to training materials ✓" : "Save to training materials"}
                                       </button>
                                       {savedIds.includes(b.id) && (
@@ -512,7 +539,8 @@ export default function HopeAssistant() {
                           </div>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -539,8 +567,16 @@ export default function HopeAssistant() {
                       const el = e.currentTarget;
                       const value = el.value;
                       setDraft(value);
+                      if (inputNotice) setInputNotice("");
                       el.style.height = "auto";
                       el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+                    }}
+                    onPaste={(e) => {
+                      const items = Array.from(e.clipboardData?.items ?? []);
+                      if (items.some((item) => item.kind === "file" && item.type.startsWith("image/"))) {
+                        e.preventDefault();
+                        setInputNotice("AOH AI accepts text only. Images cannot be added to the chat.");
+                      }
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -564,6 +600,9 @@ export default function HopeAssistant() {
                     </button>
                   )}
                 </div>
+                {inputNotice && (
+                  <p className="mt-2 text-center text-[11px] text-rose-600" role="status">{inputNotice}</p>
+                )}
                 <p className="mt-2 text-center text-[11px] text-[#8f8f8f]">
                   {label} can make mistakes. Check important information and school details.
                 </p>
