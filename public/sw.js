@@ -37,6 +37,8 @@ const BRAND_ICON =
   "/icons/icon-192.png";
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|avif|svg|gif|ico)$/i;
+const ASSET_FOLDER = /^\/assets(?:-[a-z0-9]+)?\//i;
+let activeAssetFolder = null;
 
 /** Requests that must always go straight to the network. */
 function isPrivateRequest(url) {
@@ -224,10 +226,43 @@ async function fromCache(request) {
   return (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
 }
 
+function assetFolderFromPath(pathname) {
+  const match = pathname.match(ASSET_FOLDER);
+  return match ? match[0] : null;
+}
+
+/** Removes cached files from older builds so the asset cache does not grow forever. */
+async function pruneOldAssetFolders(activeFolder) {
+  if (!activeFolder) return;
+  try {
+    const cache = await caches.open(ASSET_CACHE);
+    const keys = await cache.keys();
+    await Promise.all(
+      keys.map(async (request) => {
+        let folder = null;
+        try {
+          folder = assetFolderFromPath(new URL(request.url).pathname);
+        } catch { /* not a valid cached URL */ }
+        if (folder && folder !== activeFolder) await cache.delete(request);
+      }),
+    );
+  } catch {
+    /* A full or blocked cache must never block the live page. */
+  }
+}
+
 /** Keeps the cached app shell in step with the newest live page. */
 async function saveShell(response) {
   if (!response || !response.ok) return;
   try {
+    // Read the live HTML for its build asset folder, then drop files from old folders.
+    const html = await response.clone().text();
+    const folderMatch = html.match(/(?:src|href)="(\/assets(?:-[a-z0-9]+)?\/)/i);
+    const folder = folderMatch ? folderMatch[1] : null;
+    if (folder && folder !== activeAssetFolder) {
+      activeAssetFolder = folder;
+      await pruneOldAssetFolders(folder);
+    }
     const cache = await caches.open(SHELL_CACHE);
     await Promise.all([
       cache.put("/index.html", response.clone()),
@@ -279,12 +314,13 @@ async function networkFirstNavigation(request) {
 }
 
 async function cacheFirstAsset(request) {
-  const cached = await caches.match(request);
+  const cache = await caches.open(ASSET_CACHE);
+  const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
   if (response && response.ok) {
     const copy = response.clone();
-    caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+    cache.put(request, copy).catch(() => undefined);
   }
   return response;
 }
