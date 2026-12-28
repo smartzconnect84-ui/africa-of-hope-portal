@@ -826,28 +826,29 @@ html[data-portal-icons="filled"] .portal-icon {
 
 /* Lift + gold glow on hover. */
 .aoh-public :is(a, button, [role="button"], [role="tab"]):hover {
-  translate: 0 -2px;
+  translate: 0 -3px;
 }
 
 .aoh-public :is(button, [role="button"], [role="tab"]):hover {
-  box-shadow: 0 10px 24px -14px rgba(2, 44, 34, 0.45), 0 0 0 1px rgba(212, 175, 55, 0.28);
+  scale: 1.03;
+  box-shadow: 0 16px 32px -14px rgba(2, 44, 34, 0.5), 0 0 0 1.5px rgba(212, 175, 55, 0.45);
 }
 
 /* Icons lean and grow with their control. */
 .aoh-public :is(a, button, [role="button"], [role="tab"]):hover svg {
-  scale: 1.12;
-  rotate: -6deg;
+  scale: 1.18;
+  rotate: -8deg;
 }
 
 /* Icon-only controls get a fuller spin so the motion reads on small targets. */
 .aoh-public :is(a, button)[aria-label]:hover svg {
-  rotate: -14deg;
-  scale: 1.18;
+  rotate: -18deg;
+  scale: 1.24;
 }
 
 /* Tactile press feedback. */
 .aoh-public :is(a, button, [role="button"], [role="tab"]):active {
-  scale: 0.97;
+  scale: 0.94;
   translate: 0 0;
 }
 
@@ -872,7 +873,7 @@ html[data-portal-icons="filled"] .portal-icon {
   /* Touch devices have no hover: keep only the press feedback. */
   .aoh-public :is(a, button, [role="button"], [role="tab"]):hover { translate: 0 0; box-shadow: none; }
   .aoh-public :is(a, button, [role="button"], [role="tab"]):hover svg { scale: 1; rotate: 0deg; }
-  .aoh-public :is(a, button, [role="button"], [role="tab"]):active svg { scale: 0.9; }
+  .aoh-public :is(a, button, [role="button"], [role="tab"]):active svg { scale: 0.86; rotate: -6deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1172,15 +1173,25 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
 
 /* ---- Public site: animated buttons and page entrances ---- */
 .aoh-public :is(button, a[href], [role="button"]):not(:disabled) {
-  transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, background-color .25s ease, color .2s ease, border-color .25s ease, filter .25s ease;
+  transition:
+    transform .3s cubic-bezier(.22,1,.36,1),
+    translate .3s cubic-bezier(.22,1,.36,1),
+    scale .22s cubic-bezier(.22,1,.36,1),
+    rotate .3s cubic-bezier(.22,1,.36,1),
+    box-shadow .3s ease,
+    background-color .3s ease,
+    color .24s ease,
+    border-color .3s ease,
+    opacity .24s ease,
+    filter .3s ease;
 }
 .aoh-public :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"][class*="bg-"], a[class*="rounded-lg"][class*="bg-"]):not(:disabled):hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px -10px rgba(6, 78, 59, .45);
-  filter: brightness(1.04);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -12px rgba(6, 78, 59, .5);
+  filter: brightness(1.06);
 }
 .aoh-public :is(button, [role="button"], a.rounded-full, a[class*="rounded-xl"][class*="bg-"], a[class*="rounded-lg"][class*="bg-"]):not(:disabled):active {
-  transform: translateY(0) scale(.96);
+  transform: translateY(0) scale(.94);
   box-shadow: none;
   transition-duration: .08s;
 }
@@ -1188,21 +1199,21 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
   outline: 3px solid rgba(251, 191, 36, .85);
   outline-offset: 3px;
 }
-.aoh-public button svg, .aoh-public a.rounded-full svg { transition: transform .25s ease; }
-.aoh-public button:hover svg:not(.animate-spin), .aoh-public a.rounded-full:hover svg { transform: translateX(2px); }
+.aoh-public button svg, .aoh-public a.rounded-full svg { transition: transform .3s cubic-bezier(.22,1,.36,1); }
+.aoh-public button:hover svg:not(.animate-spin), .aoh-public a.rounded-full:hover svg { transform: translateX(3px); }
 
 @keyframes aoh-page-in {
-  from { opacity: 0; transform: translateY(18px); }
+  from { opacity: 0; transform: translateY(32px) scale(.98); }
   to { opacity: 1; transform: none; }
 }
 .aoh-public main > *, .aoh-public section {
-  animation: aoh-page-in .6s cubic-bezier(.22,1,.36,1) both;
+  animation: aoh-page-in .8s cubic-bezier(.22,1,.36,1) both;
 }
-.aoh-public .grid > * { animation: aoh-page-in .55s cubic-bezier(.22,1,.36,1) both; }
-.aoh-public .grid > *:nth-child(2) { animation-delay: .06s; }
-.aoh-public .grid > *:nth-child(3) { animation-delay: .12s; }
-.aoh-public .grid > *:nth-child(4) { animation-delay: .18s; }
-.aoh-public .grid > *:nth-child(n+5) { animation-delay: .24s; }
+.aoh-public .grid > * { animation: aoh-page-in .7s cubic-bezier(.22,1,.36,1) both; }
+.aoh-public .grid > *:nth-child(2) { animation-delay: .08s; }
+.aoh-public .grid > *:nth-child(3) { animation-delay: .16s; }
+.aoh-public .grid > *:nth-child(4) { animation-delay: .24s; }
+.aoh-public .grid > *:nth-child(n+5) { animation-delay: .32s; }
 
 @media (prefers-reduced-motion: reduce) {
   .aoh-public *, .aoh-public *::before, .aoh-public *::after {
@@ -1274,49 +1285,52 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
    Every effect is off for visitors who ask for reduced motion.
    -------------------------------------------------------------------------- */
 @keyframes aoh-rise-in {
-  from { opacity: 0; transform: translate3d(0, 42px, 0) scale(0.98); }
+  from { opacity: 0; transform: translate3d(0, 64px, 0) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .aoh-public :is(a, button) {
     transition:
-      transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.24s ease,
-      background-color 0.22s ease,
-      border-color 0.22s ease,
-      color 0.22s ease,
-      opacity 0.22s ease;
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+      rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.3s ease,
+      background-color 0.26s ease,
+      border-color 0.26s ease,
+      color 0.26s ease,
+      opacity 0.26s ease;
   }
   @media (hover: hover) {
     .aoh-public :is(a, button):not(:disabled):hover {
-      transform: translateY(-2px);
+      transform: translateY(-3px);
     }
     .aoh-public :is(a, button)[class*="bg-"]:not(:disabled):hover {
-      box-shadow: 0 12px 26px -14px rgb(4 32 22 / 0.55);
+      box-shadow: 0 16px 32px -14px rgb(4 32 22 / 0.55);
     }
   }
   .aoh-public :is(a, button):not(:disabled):active {
-    transform: translateY(0) scale(0.96);
+    transform: translateY(0) scale(0.94);
   }
 
   .aoh-public :is(article, .aoh-card) {
     transition:
-      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.3s ease,
-      border-color 0.3s ease;
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.35s ease,
+      border-color 0.35s ease;
   }
   @media (hover: hover) {
     .aoh-public :is(article, .aoh-card):hover {
-      transform: translateY(-8px);
-      box-shadow: 0 24px 46px -24px rgb(4 32 22 / 0.45);
+      transform: translateY(-10px);
+      box-shadow: 0 28px 54px -24px rgb(4 32 22 / 0.5);
     }
   }
   .aoh-public article img {
-    transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   @media (hover: hover) {
-    .aoh-public article:hover img { transform: scale(1.05); }
+    .aoh-public article:hover img { transform: scale(1.07); }
   }
 
   /* Sections and homepage blocks rise as they enter the viewport.
@@ -1325,7 +1339,7 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
     .aoh-public :is(section, .home-block) {
       animation: aoh-rise-in linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 40%;
+      animation-range: entry 0% entry 50%;
     }
   }
 }

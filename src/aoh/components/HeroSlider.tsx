@@ -175,8 +175,8 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
   const lines = sentences(slide.title);
 
   const spring = { type: "spring" as const, stiffness: 380, damping: 26, mass: 0.6 };
-  const tap = prefersReducedMotion ? undefined : { scale: 0.98 };
-  const lift = prefersReducedMotion ? undefined : { y: -3 };
+  const tap = prefersReducedMotion ? undefined : { scale: 0.94 };
+  const lift = prefersReducedMotion ? undefined : { y: -4 };
 
   const trust = [
     { icon: GraduationCap, label: "31 career programmes" },
@@ -203,13 +203,14 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
   ];
 
   const enter = {
-    hidden: { opacity: 0, y: 18 },
+    hidden: { opacity: 0, y: 30, scale: 0.96 },
     show: (i: number) => ({
       opacity: 1,
       y: 0,
+      scale: 1,
       transition: {
-        duration: prefersReducedMotion ? 0.01 : 0.55,
-        delay: prefersReducedMotion ? 0 : 0.06 * i,
+        duration: prefersReducedMotion ? 0.01 : 0.7,
+        delay: prefersReducedMotion ? 0 : 0.09 * i,
         ease: "easeOut" as const,
       },
     }),
@@ -332,7 +333,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
             >
               <motion.a
                 href={programmesHref}
-                whileHover={prefersReducedMotion ? undefined : { y: -3 }}
+                whileHover={prefersReducedMotion ? undefined : { y: -4 }}
                 whileTap={tap}
                 transition={spring}
                 className="btn-sheen group inline-flex h-[3.25rem] items-center justify-center gap-2.5 rounded-full bg-[#16803C] px-6 text-sm font-bold text-white shadow-[0_22px_44px_-18px_rgba(0,0,0,0.85)] ring-1 ring-white/25 transition-colors hover:bg-[#0f6b31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e0c48a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#06120c] sm:px-7 sm:text-[15px]"
@@ -477,7 +478,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
                 type="button"
                 onClick={prev}
                 aria-label="Previous highlight"
-                whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                whileHover={prefersReducedMotion ? undefined : { scale: 1.14 }}
                 whileTap={tap}
                 transition={spring}
                 className="grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-md transition-colors hover:border-white/60 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e0c48a] sm:h-9 sm:w-9"
@@ -488,7 +489,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
                 type="button"
                 onClick={next}
                 aria-label="Next highlight"
-                whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                whileHover={prefersReducedMotion ? undefined : { scale: 1.14 }}
                 whileTap={tap}
                 transition={spring}
                 className="grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-md transition-colors hover:border-white/60 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e0c48a] sm:h-9 sm:w-9"
@@ -500,7 +501,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
                 onClick={() => setPaused((p) => !p)}
                 aria-label={paused ? "Resume slideshow" : "Pause slideshow"}
                 aria-pressed={paused}
-                whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                whileHover={prefersReducedMotion ? undefined : { scale: 1.14 }}
                 whileTap={tap}
                 transition={spring}
                 className="grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-md transition-colors hover:border-white/60 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e0c48a] sm:h-9 sm:w-9"

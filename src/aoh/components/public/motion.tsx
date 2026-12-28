@@ -25,13 +25,13 @@ export function ScrollReveal({
       whileInView="visible"
       viewport={{ once: true, margin: "-40px" }}
       variants={{
-        hidden: { opacity: 0, y: 46, scale: 0.97, filter: "blur(6px)" },
+        hidden: { opacity: 0, y: 60, scale: 0.96, filter: "blur(10px)" },
         visible: {
           opacity: 1,
           y: 0,
           scale: 1,
           filter: "blur(0px)",
-          transition: { duration: 0.8, delay, ease: EASE },
+          transition: { duration: 0.95, delay, ease: EASE },
         },
       }}
     >
@@ -80,8 +80,8 @@ export function MotionCard({
     <motion.div
       className={className}
       variants={fadeUpVariants}
-      whileHover={{ y: -10, scale: 1.03, transition: { duration: 0.24, ease: EASE } }}
-      whileTap={{ scale: 0.97 }}
+      whileHover={{ y: -12, scale: 1.04, transition: { duration: 0.28, ease: EASE } }}
+      whileTap={{ scale: 0.95 }}
     >
       {children}
     </motion.div>

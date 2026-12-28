@@ -566,7 +566,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       </AnimatePresence>
 
       <AnimatePresence mode="wait">
-        <motion.main id="public-main" tabIndex={-1} key={viewToPath(view)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+        <motion.main id="public-main" tabIndex={-1} key={viewToPath(view)} initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}>
           {!isCurrentPageVisible && hiddenKey ? <PageUnavailable label={hiddenKey} /> : null}
           {isCurrentPageVisible && (
             <>
@@ -674,7 +674,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
                           key={post.id}
                           href={`/blog/${post.slug}`}
                           variants={fadeUpVariants}
-                          whileHover={{ y: -6 }}
+                          whileHover={{ y: -10 }}
                           className="aoh-card aoh-glass group flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-900/10 p-5 shadow-sm transition-shadow hover:shadow-lg"
                         >
                           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">{post.category || "News"}</p>
