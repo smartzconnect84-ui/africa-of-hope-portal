@@ -33,6 +33,35 @@ export function cleanAssistantOutput(text: string): string {
   return out.trim();
 }
 
+/** Convert Markdown reply text into clean plain text for training materials. */
+export function plainMaterialText(text: string): string {
+  let out = cleanAssistantOutput(text);
+  // Keep code content but drop the fence lines.
+  out = out.replace(/^[ \t]*```[^\n]*\n?([\s\S]*?)^[ \t]*```[ \t]*$/gm, "$1");
+  out = out.replace(/^[ \t]*```[^\n]*$/gm, "");
+  // Keep link labels and URLs, and unwrap autolinks.
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label: string, url: string) =>
+    label.trim().toLowerCase() === url.trim().toLowerCase() ? url.trim() : `${label.trim()} (${url.trim()})`,
+  );
+  out = out.replace(/<((?:https?:\/\/|mailto:)[^>]+)>/g, "$1");
+  // Drop heading, blockquote and horizontal-rule markers.
+  out = out.replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "").replace(/[ \t]+#{1,6}[ \t]*$/gm, "");
+  out = out.replace(/^[ \t]{0,3}(?:>[ \t]?)+/gm, "");
+  out = out.replace(/^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm, "");
+  // Drop emphasis and strikethrough markers while keeping the text.
+  out = out.replace(/~~([^~\n]+)~~/g, "$1");
+  out = out.replace(/___([^_\n]+)___/g, "$1").replace(/\*\*\*([^*\n]+)\*\*\*/g, "$1");
+  out = out.replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/__([^_\n]+)__/g, "$1");
+  out = out.replace(/(^|[\s([{"'])\*([^*\n]+)\*(?=$|[\s)\]},.!?;:"'])/gm, "$1$2");
+  out = out.replace(/(^|[\s([{"'])_([^_\n]+)_(?=$|[\s)\]},.!?;:"'])/gm, "$1$2");
+  out = out.replace(/`([^`\n]+)`/g, "$1");
+  // Use plain dashes for Markdown bullets.
+  out = out.replace(/^[ \t]{0,3}[*+][ \t]+/gm, "- ");
+  // Unescape Markdown punctuation.
+  out = out.replace(/\\([\\`*_{}\[\]()#+\-.!>~|])/g, "$1");
+  return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 export interface StreamAssistantOptions {
   messages: AssistantMessage[];
   surface: "public" | "portal";

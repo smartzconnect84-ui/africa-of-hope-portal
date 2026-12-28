@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import { ArrowUp, Check, Copy, MessageSquare, Plus, Square, SquarePen, Trash2, X } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { useAssistantVisibility } from "../../context/AssistantVisibility";
-import { streamAssistant, AssistantError, cleanAssistantOutput, type AssistantMessage } from "../../lib/assistant";
+import { streamAssistant, AssistantError, cleanAssistantOutput, plainMaterialText, type AssistantMessage } from "../../lib/assistant";
 import { answerLocally } from "../../lib/assistantOffline";
 import { cn } from "@/aoh/lib/utils";
 import { newId } from "@/aoh/lib/ids";
@@ -161,7 +161,7 @@ export default function HopeAssistant() {
   const materialCohorts = (state.cohorts ?? []).filter((c) => !currentUser || currentUser.role !== "Teacher-Instructor" || c.teacherId === currentUser.id).slice(0, 50);
 
   function saveToMaterials(bubbleId: string, content: string) {
-    const text = content.trim();
+    const text = plainMaterialText(content);
     if (!text) return;
     const cohort = (state.cohorts ?? []).find((c) => c.id === (materialCohortId || materialCohorts[0]?.id)) ?? null;
     const program = (state.programs ?? []).find((p) => p.id === cohort?.programId) ?? null;
@@ -169,7 +169,8 @@ export default function HopeAssistant() {
       const key = "aoh-assistant-material-queue";
       const existing = JSON.parse(localStorage.getItem(key) ?? "[]");
       const queue = Array.isArray(existing) ? existing : [];
-      queue.push({ id: newId(), title: text.split("\n")[0].slice(0, 80) || "AOH AI resource", body: text, savedAt: new Date().toISOString(), savedBy: currentUser?.id ?? null, programId: program?.id ?? null, cohortId: cohort?.id ?? null, programTitle: program?.title ?? null, cohortName: cohort?.name ?? null });
+      const title = text.split("\n").map((line) => line.trim()).find(Boolean)?.slice(0, 80) || "AOH AI resource";
+      queue.push({ id: newId(), title, body: text, savedAt: new Date().toISOString(), savedBy: currentUser?.id ?? null, programId: program?.id ?? null, cohortId: cohort?.id ?? null, programTitle: program?.title ?? null, cohortName: cohort?.name ?? null });
       localStorage.setItem(key, JSON.stringify(queue.slice(-20)));
       window.dispatchEvent(new CustomEvent("aoh:assistant-material", { detail: { count: queue.length, programId: program?.id ?? null, cohortId: cohort?.id ?? null } }));
       setSavedIds((prev) => (prev.includes(bubbleId) ? prev : [...prev, bubbleId]));

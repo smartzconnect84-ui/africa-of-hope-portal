@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, TRAINING_MATERIAL_ACCEPT, type ApprovalItem, type ClassSession, type CourseEnrollment, type CoursePlan, type EnrollmentPreview, type LearningUnit, type PortalNotification, type TrainingMaterial } from "@/aoh/lib/academics";
+import { plainMaterialText } from "@/aoh/lib/assistant";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -142,8 +143,10 @@ function TeacherPlanning({ reloadKey }: { reloadKey: number }) {
         if (Array.isArray(queue) && queue.length > 0) {
           const latest = queue[queue.length - 1];
           if (latest?.body) {
-            setAssistantImport(String(latest.body).slice(0, 2000));
-            setMaterial((m) => ({ ...m, title: m.title || String(latest.title ?? "AOH AI resource").slice(0, 120), description: m.description || String(latest.body).slice(0, 2000), cohortId: m.cohortId || (typeof latest.cohortId === "string" && cohorts.some((c) => c.id === latest.cohortId) ? latest.cohortId : m.cohortId) }));
+            const body = plainMaterialText(String(latest.body));
+            if (!body) return;
+            setAssistantImport(body.slice(0, 2000));
+            setMaterial((m) => ({ ...m, title: m.title || plainMaterialText(String(latest.title ?? "AOH AI resource")).slice(0, 120), description: m.description || body.slice(0, 2000), cohortId: m.cohortId || (typeof latest.cohortId === "string" && cohorts.some((c) => c.id === latest.cohortId) ? latest.cohortId : m.cohortId) }));
           }
         }
       } catch { /* storage unavailable */ }
