@@ -601,17 +601,18 @@ export default function Navigation({
           </div>
         );
       })}
-      <div className="mt-1 border-t border-slate-100 pt-1.5 dark:border-white/10">
+      <div className="mt-1 flex flex-wrap gap-1.5 border-t border-slate-100 pt-1.5 dark:border-white/10">
         {onExitToPublic && (
           <button
             type="button"
             onClick={onExitToPublic}
-            className="flex min-h-[44px] w-full items-center gap-1.5 rounded-full bg-[#575757] px-3 py-1.5 text-sm font-medium leading-snug text-white shadow-sm shadow-emerald-900/20 transition hover:brightness-110 lg:min-h-[40px]"
+            title="View public website"
+            aria-label="View public website"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#575757] px-2 py-1.5 text-white shadow-sm shadow-emerald-900/20 transition hover:brightness-110 lg:min-h-[40px]"
           >
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/15 ring-1 ring-white/25">
               <Globe className="h-[20px] w-[20px] shrink-0" />
             </span>
-            View public website
           </button>
         )}
         <button
@@ -624,12 +625,13 @@ export default function Navigation({
           }}
           disabled={reloading}
           aria-busy={reloading}
-          className="flex min-h-[44px] w-full items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[13px] font-medium leading-snug text-slate-500 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-slate-700 disabled:opacity-70 lg:min-h-[40px]"
+          title={reloading ? "Reloading live data" : "Reload live data"}
+          aria-label={reloading ? "Reloading live data" : "Reload live data"}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2 py-1.5 text-slate-500 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-slate-700 disabled:opacity-70 lg:min-h-[40px]"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-slate-100 to-emerald-100/60 text-emerald-700 ring-1 ring-emerald-900/10">
             {reloading ? <Loader2 className="h-[20px] w-[20px] shrink-0 animate-spin" /> : <RefreshCw className="h-[20px] w-[20px] shrink-0" />}
           </span>
-          {reloading ? "Reloading…" : "Reload live data"}
         </button>
         <button
           type="button"
