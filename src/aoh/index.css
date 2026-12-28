@@ -1332,6 +1332,53 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
 
 
 /* --------------------------------------------------------------------------
+   Portal button motion.
+   Normal enabled buttons outside the public site and the AI assistant get a
+   smooth hover lift, a short press squash and a soft shadow when they have a
+   background. Full-screen overlay buttons (inset-0), switches and checkboxes
+   are left out. Only transform, opacity and filter animate, so the work stays
+   on the GPU. All motion stops for visitors who ask for reduced motion.
+   -------------------------------------------------------------------------- */
+body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *) {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.18s ease,
+    opacity 0.18s ease,
+    filter 0.2s ease;
+}
+@media (hover: hover) {
+  body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *):hover {
+    transform: translateY(-1.5px);
+    filter: brightness(1.03);
+  }
+  body :is(button, [role="button"], [data-slot="button"])[class*="bg-"]:not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *):hover {
+    box-shadow: 0 8px 18px -12px rgb(6 78 59 / 0.55);
+  }
+}
+body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *):active {
+  transform: translateY(0) scale(0.96);
+  filter: brightness(0.97);
+  transition-duration: 0.08s;
+}
+@media (prefers-reduced-motion: reduce) {
+  body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *) {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+  body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *):hover,
+  body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]):not([role="switch"]):not([role="checkbox"]):not([class*="inset-0"]):not(.aoh-public *, [data-aoh-assistant] *):active {
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Multimedia LMS: digital flipbook page turn, audio pulse and reader polish.
    Animations stop for visitors who prefer reduced motion.
    -------------------------------------------------------------------------- */
