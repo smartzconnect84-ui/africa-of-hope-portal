@@ -111,6 +111,124 @@ export interface LearningUnit {
   reviewed_at?: string | null;
   revision_note?: string | null;
   updated_at?: string | null;
+  /** Body format: 'markdown' (default, GFM + KaTeX) or 'html' (TipTap rich text, sanitised on read). */
+  content_format?: "markdown" | "html";
+}
+
+export type AssignmentCategory = "assignment" | "project" | "research" | "practical" | "exercise" | "written" | "presentation";
+export type AssignmentKind = "individual" | "group";
+
+export interface RubricCriterion {
+  id: string;
+  name: string;
+  description?: string;
+  max_points: number;
+}
+
+export interface AssignmentRubric {
+  id: string;
+  assignment_id: string;
+  title: string;
+  description: string;
+  criteria: RubricCriterion[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AssignmentGroup {
+  id: string;
+  assignment_id: string;
+  name: string;
+  created_at?: string;
+}
+
+export interface AssignmentGroupMember {
+  group_id: string;
+  student_id: string;
+  joined_at?: string;
+}
+
+export interface PeerReviewTask {
+  id: string;
+  assignment_id: string;
+  assignment_title: string;
+  due_date: string | null;
+  peer_review_due_at: string | null;
+  submission_id: string;
+  reviewee_id: string;
+  reviewee_name: string;
+  response_text: string;
+  attachment_path: string | null;
+  status: "pending" | "submitted";
+  score: number | null;
+  feedback: string;
+  rubric_scores: Record<string, number>;
+  submitted_at: string | null;
+  created_at: string;
+  max_marks: number;
+  rubric: AssignmentRubric | null;
+}
+
+export interface InteractiveAttemptRow {
+  id: string;
+  material_id: string;
+  attempt_no: number;
+  answers: Record<string, unknown>;
+  score: number | null;
+  max_score: number | null;
+  completed: boolean;
+  started_at?: string;
+  completed_at: string | null;
+}
+
+export type CohortProgressionMode = "open" | "sequential_unit" | "sequential_week";
+export type CohortReleaseMode = "manual" | "scheduled";
+export type CohortCategory = "online" | "partial";
+export type CohortConfigStatus = "draft" | "active" | "suspended" | "closed" | "archived";
+
+export interface CohortSettings {
+  cohort_id: string;
+  category: CohortCategory;
+  status: CohortConfigStatus;
+  capacity: number | null;
+  registration_deadline: string | null;
+  weekly_requirement: string;
+  assessment_requirements: string;
+  completion_criteria: string;
+  plans: { id: string; name: string; arrangement: string; onsiteSchedule: string; assessment: string }[];
+  progression_mode: CohortProgressionMode;
+  required_completion_percent: number;
+  release_mode: CohortReleaseMode;
+  release_interval_days: number;
+  cloned_from?: string | null;
+  archived_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CohortFacilitator {
+  cohort_id: string;
+  staff_id: string;
+  created_by?: string | null;
+  created_at?: string;
+}
+
+export interface ScheduleReleaseResult {
+  cohort_id: string;
+  weeks: number;
+  units_updated: number;
+  first_release: string;
+  interval_days: number;
+}
+
+export interface CloneCohortInput {
+  sourceId: string;
+  name: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  teacherId?: string | null;
+  room?: string | null;
+  capacity?: number | null;
 }
 
 export interface TrainingMaterial {
@@ -185,7 +303,28 @@ export function explainAcademicError(error: { message: string; details?: string 
     active_student_required: "Only an approved active student can submit a course plan.",
     course_window_closed: "This course's class schedule has ended. Progress and classwork can no longer be recorded.",
     unit_not_available: "This lesson isn't available yet. Check back once it opens.",
+    progression_requirements_not_met: "Finish the earlier lessons required by your cohort's progression rules before opening this lesson.",
     classwork_already_submitted: "You already submitted this classwork.",
+    use_timed_classwork: "This is timed classwork. Open the timed classwork window to start or resume it.",
+    assignment_empty: "Add a response or attach a file before you submit.",
+    assignment_not_found: "This assignment is no longer available.",
+    resubmission_not_allowed: "This work can no longer be resubmitted.",
+    late_submissions_not_allowed: "The due date has passed and late submissions are not allowed for this assignment.",
+    group_required: "Join a project group before submitting this group assignment.",
+    group_membership_required: "You must be a member of this project group to submit.",
+    invalid_attachment_path: "The attachment could not be verified. Upload it again and retry.",
+    attachment_not_found: "The uploaded attachment was not found. Upload it again and retry.",
+    submission_not_found: "This submission was not found.",
+    invalid_marks: "Enter marks within the assignment's allowed range.",
+    peer_review_not_enabled: "Peer review is not enabled for this assignment.",
+    peer_review_not_found: "This peer review task was not found.",
+    peer_review_already_submitted: "You already submitted this peer review.",
+    activity_not_available: "This interactive activity is not available yet.",
+    not_interactive_activity: "This resource is not an interactive activity.",
+    profile_inactive: "Your account is not active. Contact the school office.",
+    cohort_name_required: "Enter a name for the new cohort.",
+    cohort_not_found: "This cohort was not found.",
+    forbidden_status_change: "Only an academic reviewer can publish or unpublish this item.",
     classwork_empty: "Add a response or attach a file before you submit.",
     available_after_due: "\"Available from\" must be before the lesson's due date.",
   };
@@ -303,7 +442,7 @@ export interface MyCourseStatus {
 export const MAX_TRAINING_MATERIAL_BYTES = 100 * 1024 * 1024;
 
 export const SUPPORTED_TRAINING_MATERIAL_MIME_TYPES = new Set([
-  "application/pdf", "text/plain", "text/csv", "text/vtt", "application/zip", "application/x-zip-compressed",
+  "application/pdf", "application/epub+zip", "text/plain", "text/csv", "text/vtt", "application/zip", "application/x-zip-compressed",
   "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "image/heic",
   "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a", "audio/webm",
   "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
@@ -316,7 +455,7 @@ export const SUPPORTED_TRAINING_MATERIAL_MIME_TYPES = new Set([
 export function inferMimeFromName(name: string): string {
   const ext = name.toLowerCase().split(".").pop() ?? "";
   const map: Record<string, string> = {
-    pdf: "application/pdf", txt: "text/plain", csv: "text/csv", vtt: "text/vtt",
+    pdf: "application/pdf", epub: "application/epub+zip", txt: "text/plain", csv: "text/csv", vtt: "text/vtt",
     mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime",
     jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
     mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4",
@@ -338,7 +477,7 @@ export function trainingMaterialPath(scopeId: string, uploaderId: string, name: 
   return `${scopeId}/${uploaderId}/${timestamp}-${safeTrainingMaterialName(name)}`;
 }
 
-export const TRAINING_MATERIAL_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.vtt,.zip,image/*,audio/*,video/*";
+export const TRAINING_MATERIAL_ACCEPT = ".pdf,.epub,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.vtt,.zip,image/*,audio/*,video/*";
 
 export function createAcademicApi(client: AcademicApiClient, now: () => number = Date.now) {
   async function rows<T>(table: string, query?: (request: AcademicRowsQuery) => AcademicRowsQuery): Promise<T[]> {
@@ -535,6 +674,7 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     learning_objectives?: string[];
     lesson_type?: LessonType;
     content_body?: string;
+    content_format?: "markdown" | "html";
     estimated_minutes?: number | null;
     status?: ApprovalStatus;
   }): Promise<LearningUnit> {
@@ -553,6 +693,7 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
         learning_objectives: payload.learning_objectives ?? [],
         lesson_type: payload.lesson_type ?? "mixed",
         content_body: payload.content_body ?? "",
+        content_format: payload.content_format ?? "markdown",
         estimated_minutes: payload.estimated_minutes ?? null,
         status: payload.status ?? "draft",
       })
@@ -729,6 +870,203 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     const message = explainAcademicError(error);
     if (message) throw new Error(message);
     return data as CourseCompletion;
+  },
+
+  // ---------------------------------------------------------------- cohort settings / management
+  cohortSettings() {
+    return rows<CohortSettings>("cohort_settings", (q) => q.order("created_at"));
+  },
+  async saveCohortSettings(cohortId: string, patch: Partial<Omit<CohortSettings, "cohort_id">>) {
+    const { data, error } = await client.from("cohort_settings")
+      .upsert({ cohort_id: cohortId, ...patch, updated_at: new Date(now()).toISOString() }, { onConflict: "cohort_id" })
+      .select("*").single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as CohortSettings;
+  },
+  cohortFacilitators() {
+    return rows<CohortFacilitator>("cohort_facilitators", (q) => q.order("created_at"));
+  },
+  async addCohortFacilitator(cohortId: string, staffId: string, createdBy?: string) {
+    const { error } = await client.from("cohort_facilitators").upsert({ cohort_id: cohortId, staff_id: staffId, created_by: createdBy ?? null }, { onConflict: "cohort_id,staff_id", ignoreDuplicates: true });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async removeCohortFacilitator(cohortId: string, staffId: string) {
+    const { error } = await client.from("cohort_facilitators").delete().eq("cohort_id", cohortId).eq("staff_id", staffId);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async findCohortId(name: string, programId: string): Promise<{ data: string | null; error: string | null }> {
+    const { data, error } = await client.from("cohorts").select("id").eq("name", name).eq("program_id", programId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) return { data: null, error: explainAcademicError(error) ?? error.message };
+    const id = (data as { id?: string } | null)?.id ?? null;
+    return { data: id, error: id ? null : "Cohort was created but could not be found." };
+  },
+  async cloneCohort(input: CloneCohortInput): Promise<string> {
+    const { data, error } = await client.rpc("clone_cohort", {
+      p_source_id: input.sourceId,
+      p_name: input.name,
+      p_start_date: input.startDate ?? null,
+      p_end_date: input.endDate ?? null,
+      p_teacher_id: input.teacherId ?? null,
+      p_room: input.room ?? null,
+      p_capacity: input.capacity ?? null,
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as string;
+  },
+  async scheduleCohortReleases(cohortId: string, firstRelease: string | null, intervalDays: number): Promise<ScheduleReleaseResult> {
+    const { data, error } = await client.rpc("schedule_cohort_releases", {
+      p_cohort_id: cohortId,
+      p_first_release: firstRelease,
+      p_interval_days: intervalDays,
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as ScheduleReleaseResult;
+  },
+  async enrollCohortStudent(cohortId: string, studentId: string) {
+    const { error } = await client.from("cohort_students").upsert({ cohort_id: cohortId, student_id: studentId, active: true }, { onConflict: "cohort_id,student_id" });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async removeCohortStudent(cohortId: string, studentId: string) {
+    const { error } = await client.from("cohort_students").delete().eq("cohort_id", cohortId).eq("student_id", studentId);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+
+  // ---------------------------------------------------------------- interactive activities
+  interactiveAttempts(materialId: string) {
+    return rows<InteractiveAttemptRow>("interactive_attempts", (q) => q.eq("material_id", materialId).order("attempt_no", { ascending: false }).limit(20));
+  },
+  async submitInteractiveAttempt(materialId: string, answers: Record<string, unknown>, score: number, maxScore: number, completed: boolean) {
+    const { data, error } = await client.rpc("submit_interactive_attempt", {
+      p_material_id: materialId,
+      p_answers: answers,
+      p_score: score,
+      p_max_score: maxScore,
+      p_completed: completed,
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { id: string; attempt_no: number; score: number | null; max_score: number | null; completed: boolean };
+  },
+
+  // ---------------------------------------------------------------- assignment workflow
+  async submitAssignmentWork(assignmentId: string, responseText: string, attachmentPath: string | null, groupId?: string | null) {
+    const { data, error } = await client.rpc("submit_assignment_work", {
+      p_assignment_id: assignmentId,
+      p_response_text: responseText,
+      p_attachment_path: attachmentPath,
+      p_group_id: groupId ?? null,
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { submission_id: string; status: string; is_late: boolean; group_id: string | null; rows: number };
+  },
+  async reviewAssignmentSubmission(submissionId: string, marks: number, feedback: string, rubricScores?: Record<string, number> | null, allowResubmission?: boolean | null) {
+    const { data, error } = await client.rpc("review_assignment_submission", {
+      p_submission_id: submissionId,
+      p_marks: marks,
+      p_feedback: feedback,
+      p_rubric_scores: rubricScores ?? null,
+      p_allow_resubmission: allowResubmission ?? null,
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { updated: number; group_id: string | null; marks: number };
+  },
+  async assignPeerReviews(assignmentId: string, reviewsPerStudent?: number | null) {
+    const { data, error } = await client.rpc("assign_peer_reviews", {
+      p_assignment_id: assignmentId,
+      p_reviews_per_student: reviewsPerStudent ?? null,
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { assignment_id: string; assigned: number };
+  },
+  async submitPeerReview(reviewId: string, score: number | null, feedback: string, rubricScores?: Record<string, number>) {
+    const { data, error } = await client.rpc("submit_peer_review", {
+      p_review_id: reviewId,
+      p_score: score,
+      p_feedback: feedback,
+      p_rubric_scores: rubricScores ?? {},
+    });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as { id: string; status: string; peer_review_score: number | null };
+  },
+  async myPeerReviews(): Promise<PeerReviewTask[]> {
+    const { data, error } = await client.rpc("my_peer_reviews");
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return (data ?? []) as PeerReviewTask[];
+  },
+  peerReviews() {
+    return rows<{ id: string; assignment_id: string; submission_id: string; reviewer_id: string; reviewee_id: string; status: "pending" | "submitted"; score: number | null; feedback: string; rubric_scores: Record<string, number>; submitted_at: string | null }>("peer_reviews", (q) => q.order("created_at", { ascending: false }).limit(500));
+  },
+  assignmentRubrics() {
+    return rows<AssignmentRubric>("assignment_rubrics", (q) => q.order("created_at"));
+  },
+  async saveAssignmentRubric(assignmentId: string, title: string, description: string, criteria: RubricCriterion[], createdBy?: string) {
+    const { data, error } = await client.from("assignment_rubrics")
+      .upsert({ assignment_id: assignmentId, title, description, criteria, created_by: createdBy ?? null, updated_at: new Date(now()).toISOString() }, { onConflict: "assignment_id" })
+      .select("*").single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as AssignmentRubric;
+  },
+  async deleteAssignmentRubric(rubricId: string) {
+    const { error } = await client.from("assignment_rubrics").delete().eq("id", rubricId);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  assignmentGroups() {
+    return rows<AssignmentGroup>("assignment_groups", (q) => q.order("created_at"));
+  },
+  assignmentGroupMembers() {
+    return rows<AssignmentGroupMember>("assignment_group_members", (q) => q.order("joined_at"));
+  },
+  async createAssignmentGroup(assignmentId: string, name: string, createdBy?: string) {
+    const { data, error } = await client.from("assignment_groups").insert({ assignment_id: assignmentId, name, created_by: createdBy ?? null }).select("*").single();
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+    return data as AssignmentGroup;
+  },
+  async deleteAssignmentGroup(groupId: string) {
+    const { error } = await client.from("assignment_groups").delete().eq("id", groupId);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async addAssignmentGroupMember(groupId: string, studentId: string) {
+    const { error } = await client.from("assignment_group_members").upsert({ group_id: groupId, student_id: studentId }, { onConflict: "group_id,student_id", ignoreDuplicates: true });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async joinAssignmentGroup(groupId: string, studentId: string) {
+    const { error } = await client.from("assignment_group_members").insert({ group_id: groupId, student_id: studentId });
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+  async leaveAssignmentGroup(groupId: string, studentId: string) {
+    const { error } = await client.from("assignment_group_members").delete().eq("group_id", groupId).eq("student_id", studentId);
+    const message = explainAcademicError(error);
+    if (message) throw new Error(message);
+  },
+
+  // ---------------------------------------------------------------- calendar
+  scheduledQuizzes(programIds?: string[], cohortIds?: string[]) {
+    return rows<{ id: string; title: string; program_id: string | null; cohort_id: string | null; opens_at: string | null; closes_at: string | null; time_limit_minutes: number | null }>("quizzes", (q) => {
+      let next = q.eq("status", "published");
+      if (programIds?.length && cohortIds?.length) next = next.or(`program_id.in.(${programIds.join(",")}),cohort_id.in.(${cohortIds.join(",")})`);
+      else if (cohortIds?.length) next = next.in("cohort_id", cohortIds);
+      else if (programIds?.length) next = next.in("program_id", programIds);
+      else return next.limit(0);
+      return next.order("opens_at", { ascending: true }).limit(200);
+    });
   },
   };
 }

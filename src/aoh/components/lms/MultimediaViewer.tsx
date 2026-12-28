@@ -11,10 +11,13 @@ import {
   Link2,
   Loader2,
   PlayCircle,
+  Sparkles,
   WifiOff,
 } from "lucide-react";
 import { academicApi, type LessonType, type TrainingMaterial } from "@/aoh/lib/academics";
-import { embedUrl, materialKind, materialIconLabel, readViewerState, type MediaKind, type ViewerState } from "@/aoh/lib/multimedia";
+import { embedUrl, isInteractiveMaterial, materialKind, materialIconLabel, readViewerState, type MediaKind, type ViewerState } from "@/aoh/lib/multimedia";
+import { readActivityFromMetadata } from "@/aoh/lib/interactive";
+import type { LessonContentFormat } from "./LessonContent";
 import type { LearningMemory } from "@/aoh/lib/learningMemory";
 import { cn } from "@/aoh/lib/utils";
 import VideoPlayer from "./VideoPlayer";
@@ -22,6 +25,8 @@ import AudioPlayer from "./AudioPlayer";
 import ImageViewer, { type ImageItem } from "./ImageViewer";
 import DocumentViewer from "./DocumentViewer";
 import FlipbookViewer from "./FlipbookViewer";
+import EpubViewer from "./EpubViewer";
+import InteractivePlayer from "./InteractivePlayer";
 import LessonContent from "./LessonContent";
 
 export interface MultimediaViewerProps {
@@ -36,6 +41,10 @@ export interface MultimediaViewerProps {
   onSavePosition?: (seconds: number, materialId?: string) => void;
   onComplete?: () => void;
   lowData?: boolean;
+  /** Content format of the lesson reading body (Markdown or sanitised HTML from TipTap). */
+  contentFormat?: LessonContentFormat;
+  /** True when a signed-in student is viewing (interactive attempts are saved, lesson completion can fire). */
+  studentMode?: boolean;
   className?: string;
 }
 
@@ -52,6 +61,8 @@ const KIND_ICON: Record<MediaKind, typeof PlayCircle> = {
   audio: Headphones,
   document: FileText,
   flipbook: BookOpen,
+  epub: BookOpen,
+  interactive: Sparkles,
   link: Link2,
   unsupported: FileQuestion,
 };
@@ -69,6 +80,8 @@ export default function MultimediaViewer({
   onSavePosition,
   onComplete,
   lowData = false,
+  contentFormat = "markdown",
+  studentMode = false,
   className,
 }: MultimediaViewerProps) {
   const [urls, setUrls] = useState<Record<string, ResourceUrl>>({});
@@ -84,7 +97,7 @@ export default function MultimediaViewer({
     let active = true;
     setLoadHeavy(false);
     setForceFlipbookId(null);
-    const pending = sorted.filter((m) => m.file_path || m.external_url);
+    const pending = sorted.filter((m) => (m.file_path || m.external_url) && !isInteractiveMaterial(m));
     if (!pending.length) { setUrls({}); return; }
     setUrls((prev) => {
       const next: Record<string, ResourceUrl> = {};
@@ -143,6 +156,7 @@ export default function MultimediaViewer({
       return (
         <LessonContent
           content={contentBody}
+          format={contentFormat}
           className={cn("rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm sm:p-7", className)}
         />
       );
@@ -158,6 +172,38 @@ export default function MultimediaViewer({
 
   const loadingUrl = !activeUrl || activeUrl.loading;
   const renderBody = () => {
+    if (kind === "interactive") {
+      const activity = readActivityFromMetadata(activeMaterial.metadata);
+      if (!activity) {
+        return (
+          <div role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> This interactive activity has no questions yet. Ask your instructor to finish setting it up.
+          </div>
+        );
+      }
+      return (
+        <InteractivePlayer
+          key={activeMaterial.id}
+          activity={activity}
+          materialId={activeMaterial.id}
+          title={activeMaterial.title}
+          studentMode={studentMode}
+          onComplete={() => onComplete?.()}
+        />
+      );
+    }
+    if (kind === "epub" && activeUrl?.url && !loadingUrl) {
+      return (
+        <EpubViewer
+          key={`epub-${activeMaterial.id}`}
+          src={activeUrl.url}
+          title={activeMaterial.title}
+          initialCfi={state.epubCfi}
+          onLocationChange={(loc) => onViewerStateChange?.({ epubCfi: loc.cfi, epubProgress: Math.round(loc.percent * 100) })}
+          onComplete={() => onComplete?.()}
+        />
+      );
+    }
     if (loadingUrl) {
       return (
         <div className="flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 text-slate-500">
@@ -339,7 +385,7 @@ export default function MultimediaViewer({
       {activeMaterial && contentBody.trim() && (
         <section aria-label="Lesson reading notes" className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Lesson reading</p>
-          <LessonContent content={contentBody} compact />
+          <LessonContent content={contentBody} format={contentFormat} compact />
         </section>
       )}
     </div>

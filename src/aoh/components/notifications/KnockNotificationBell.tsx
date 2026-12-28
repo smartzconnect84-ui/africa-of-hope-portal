@@ -27,6 +27,7 @@ const CATEGORY_VIEW: Record<string, string> = {
   academic: "academic-planning",
   courses: "course-player",
   assignments: "assignments",
+  discussions: "course-player",
   exams: "quizzes",
   attendance: "attendance",
   finance: "fees",
@@ -54,8 +55,9 @@ function categoryOf(kind: string): string {
   if (/^admin|approval|task/.test(k)) return "admin";
   if (/^system-maintenance/.test(k)) return "system";
   if (/^system|announcement/.test(k)) return "announcements";
+  if (/^discussion/.test(k)) return "discussions";
   if (/material|course|lesson|training/.test(k)) return "courses";
-  if (/assignment|assessment/.test(k)) return "assignments";
+  if (/assignment|assessment|peer.review|submission/.test(k)) return "assignments";
   if (/academic|week/.test(k)) return "academic";
   return "announcements";
 }
@@ -66,6 +68,7 @@ const CATEGORY_ICON: Record<string, typeof Bell> = {
   academic: CalendarCheck,
   courses: BookOpen,
   assignments: ClipboardList,
+  discussions: MessageSquare,
   exams: FileQuestion,
   attendance: CalendarCheck,
   finance: Wallet,

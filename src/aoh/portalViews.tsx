@@ -98,6 +98,7 @@ const FinanceDocuments = lazy(() => import("./components/finance/FinanceDocument
 const BroadcastAdmin = lazy(() => import("./components/admin/BroadcastAdmin"));
 const PortalGuide = lazy(() => import("./components/guide/PortalGuide"));
 const CohortLearning = lazy(() => import("./components/academic/CohortLearning"));
+const CohortManagementCentre = lazy(() => import("./components/academic/CohortManagementCentre"));
 const CohortTimetable = lazy(() => import("./components/academic/CohortTimetable"));
 const VirtualClassroom = lazy(() => import("./components/classroom/VirtualClassroom"));
 const ReferenceLetters = lazy(() => import("./components/portal/ReferenceLetters"));
@@ -309,6 +310,9 @@ function AssessmentsHub({ ctx, initial }: { ctx: PortalViewContext; initial?: st
   if (isStudent || ctx.canAny("assignments.manage", "assignments.own")) {
     tabs.push({ key: "assignments", label: isStudent ? "Assignments" : "Grade Evaluation" });
   }
+  if (!isStudent && ctx.canAny("assignments.manage", "assignments.own")) {
+    tabs.push({ key: "assignment-inbox", label: "Assignments & Marking" });
+  }
   if (ctx.canAny(...QUIZ_PERMISSIONS)) tabs.push({ key: "quizzes", label: "Quizzes" });
   if (isStudent || ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage")) {
     tabs.push({ key: "reports", label: isStudent ? "My Report Card" : "Report Cards" });
@@ -325,6 +329,7 @@ function AssessmentsHub({ ctx, initial }: { ctx: PortalViewContext; initial?: st
     <div>
       <HubTabBar tabs={tabs} active={active} onChange={setTab} label="Assessment and results sections" />
       {active === "assignments" && (isStudent ? <AssignmentInbox /> : <GradeEvaluation />)}
+      {active === "assignment-inbox" && <AssignmentInbox />}
       {active === "quizzes" && (isStudent ? <StudentQuizzes /> : <QuizBuilder />)}
       {active === "reports" && <TermReportCards />}
       {active === "appeals" && <GradeAppeals key={`${ctx.currentUser?.id}:${ctx.role}`} />}
@@ -654,6 +659,13 @@ export const PORTAL_VIEWS: PortalView[] = [
     render: (ctx) => <ClassesHub ctx={ctx} />,
   },
   {
+    key: "cohort-management",
+    label: "Cohort Management",
+    icon: Layers3,
+    visible: (ctx) => ctx.can("cohorts.manage") || ctx.role === "Teacher-Instructor",
+    render: () => <CohortManagementCentre />,
+  },
+  {
     key: "timetable",
     label: "Timetable",
     icon: CalendarDays,
@@ -853,6 +865,7 @@ const NAV_RELEVANCE_ORDER = [
   "course-player",
   "assignments",
   "cohort-learning",
+  "cohort-management",
   "fees",
   "certificates",
   "announcements",
@@ -888,7 +901,7 @@ export const NAV_PARENT_VIEW: Record<string, string> = {
   "promotions": "website",
   "blog": "website",
   "opportunities": "website",
-  "cohorts": "programs",
+  "cohorts": "cohort-management",
   "attendance": "programs",
   "policies": "helpdesk",
   "guide": "helpdesk",
@@ -932,7 +945,7 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
   {
     id: "learning",
     label: "Learning",
-    keys: ["course-player", "assignments", "cohort-learning"],
+    keys: ["course-player", "assignments", "cohort-learning", "cohort-management"],
   },
   {
     id: "finance",

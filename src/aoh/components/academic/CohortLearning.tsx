@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CalendarDays, CheckCircle2, ChevronDown, Clock, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
-import { academicApi, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
+import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
 import { kvList, kvSave } from "@/aoh/lib/portalKv";
 import type { Cohort } from "@/aoh/types";
 import { Button } from "@/aoh/components/ui/button";
@@ -70,9 +70,26 @@ export default function CohortLearning({ canManage }: { canManage: boolean }) {
   const [editing, setEditing] = useState<Cohort | null>(null);
 
   const load = useCallback(async () => {
-    const [c, p] = await Promise.all([kvList<CohortConfig>(CONFIG_PREFIX), kvList<PlanChoice>(CHOICE_PREFIX)]);
+    const [settingsResult, c, p] = await Promise.all([
+      academicApi.cohortSettings().catch(() => [] as CohortSettings[]),
+      kvList<CohortConfig>(CONFIG_PREFIX),
+      kvList<PlanChoice>(CHOICE_PREFIX),
+    ]);
     const cfg: Record<string, CohortConfig> = {};
+    // Legacy portal_kv config is the fallback for any cohort without a database row.
     for (const [k, v] of Object.entries(c)) cfg[k.slice(CONFIG_PREFIX.length)] = { ...defaultConfig, ...v };
+    for (const row of settingsResult) {
+      cfg[row.cohort_id] = {
+        category: row.category === "partial" ? "partial" : "online",
+        status: (["draft", "active", "suspended", "closed", "archived"].includes(row.status) ? row.status : "active") as Status,
+        capacity: row.capacity ?? defaultConfig.capacity,
+        registrationDeadline: row.registration_deadline ?? "",
+        weeklyRequirement: row.weekly_requirement ?? "",
+        assessmentRequirements: row.assessment_requirements ?? "",
+        completionCriteria: row.completion_criteria ?? "",
+        plans: Array.isArray(row.plans) ? row.plans : [],
+      };
+    }
     setConfigs(cfg);
     setChoices(p);
     setLoading(false);
@@ -92,9 +109,25 @@ export default function CohortLearning({ canManage }: { canManage: boolean }) {
 
   const saveConfig = async (cohortId: string, next: CohortConfig) => {
     setConfigs((m) => ({ ...m, [cohortId]: next }));
-    const res = await kvSave(CONFIG_PREFIX + cohortId, next);
-    if (res.shared) toast.success("Cohort settings saved");
-    else toast.warning("Saved on this device only. Run the portal database script so everyone sees it.");
+    try {
+      await academicApi.saveCohortSettings(cohortId, {
+        category: next.category,
+        status: next.status,
+        capacity: next.capacity || null,
+        registration_deadline: next.registrationDeadline || null,
+        weekly_requirement: next.weeklyRequirement,
+        assessment_requirements: next.assessmentRequirements,
+        completion_criteria: next.completionCriteria,
+        plans: next.plans,
+      });
+      // Keep the legacy shared copy in step for older clients.
+      void kvSave(CONFIG_PREFIX + cohortId, next).catch(() => undefined);
+      toast.success("Cohort settings saved");
+    } catch (err) {
+      const res = await kvSave(CONFIG_PREFIX + cohortId, next);
+      if (res.shared) toast.warning("Saved to the shared portal store. The cohort settings table could not be reached.");
+      else toast.error(err instanceof Error ? `Could not save cohort settings: ${err.message}` : "Could not save cohort settings.");
+    }
   };
 
   const saveChoice = async (cohortId: string, studentId: string, next: PlanChoice | null) => {

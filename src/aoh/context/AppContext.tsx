@@ -1022,10 +1022,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       addAssignment: async (payload) => {
         const id = uid();
-        const { data, error } = await supabase.from("assignments").insert({
+        const { data, error, } = await supabase.from("assignments").insert({
           id, cohort_id: payload.cohortId, title: payload.title,
           due_date: payload.dueDate, max_marks: payload.maxMarks,
           description: payload.description, time_limit_minutes: payload.timeLimitMinutes ?? null,
+          category: payload.category ?? "assignment",
+          assignment_type: payload.assignmentType ?? "individual",
+          late_allowed: payload.lateAllowed ?? true,
+          late_penalty_percent: payload.latePenaltyPercent ?? 0,
+          resubmission_allowed: payload.resubmissionAllowed ?? false,
+          max_resubmissions: payload.maxResubmissions ?? 1,
+          peer_review_enabled: payload.peerReviewEnabled ?? false,
+          peer_reviews_required: payload.peerReviewsRequired ?? 0,
+          peer_review_due_at: payload.peerReviewDueAt ?? null,
         }).select("id").single();
         if (error || !data) throw new Error(error?.message ?? "Assignment was not saved.");
         await refresh();
@@ -1038,6 +1047,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (payload.maxMarks !== undefined) row.max_marks = payload.maxMarks;
         if (payload.description !== undefined) row.description = payload.description;
         if (payload.timeLimitMinutes !== undefined) row.time_limit_minutes = payload.timeLimitMinutes;
+        if (payload.category !== undefined) row.category = payload.category;
+        if (payload.assignmentType !== undefined) row.assignment_type = payload.assignmentType;
+        if (payload.lateAllowed !== undefined) row.late_allowed = payload.lateAllowed;
+        if (payload.latePenaltyPercent !== undefined) row.late_penalty_percent = payload.latePenaltyPercent;
+        if (payload.resubmissionAllowed !== undefined) row.resubmission_allowed = payload.resubmissionAllowed;
+        if (payload.maxResubmissions !== undefined) row.max_resubmissions = payload.maxResubmissions;
+        if (payload.peerReviewEnabled !== undefined) row.peer_review_enabled = payload.peerReviewEnabled;
+        if (payload.peerReviewsRequired !== undefined) row.peer_reviews_required = payload.peerReviewsRequired;
+        if (payload.peerReviewDueAt !== undefined) row.peer_review_due_at = payload.peerReviewDueAt;
         const { error } = await supabase.from("assignments").update(row).eq("id", id);
         if (error) throw new Error(migrationHint(error.message, "Assignments"));
         setState((s) => ({ ...s, assignments: s.assignments.map((a) => (a.id === id ? { ...a, ...payload } : a)) }));

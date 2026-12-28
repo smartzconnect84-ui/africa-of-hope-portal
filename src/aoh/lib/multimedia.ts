@@ -1,7 +1,7 @@
 import type { LearningUnit, LessonType, TrainingMaterial } from "./academics";
 import type { LearningMemory } from "./learningMemory";
 
-export type MediaKind = "video" | "image" | "audio" | "document" | "flipbook" | "link" | "unsupported";
+export type MediaKind = "video" | "image" | "audio" | "document" | "flipbook" | "epub" | "interactive" | "link" | "unsupported";
 
 export interface ViewerState {
   notes?: string;
@@ -9,6 +9,10 @@ export interface ViewerState {
   currentPage?: number;
   imageIndex?: number;
   endReached?: boolean;
+  /** Last reading position (EPUB CFI) so an e-book reopens where the student stopped. */
+  epubCfi?: string;
+  /** Completion percentage of the e-book, 0–100. */
+  epubProgress?: number;
 }
 
 export const LESSON_TYPE_LABEL: Record<LessonType, string> = {
@@ -71,6 +75,20 @@ const IMAGE_EXT = new Set(["jpg", "jpeg", "png", "webp", "gif", "svg", "bmp", "a
 const VIDEO_EXT = new Set(["mp4", "webm", "mov", "m4v", "ogv"]);
 const AUDIO_EXT = new Set(["mp3", "wav", "ogg", "m4a", "aac", "flac", "opus"]);
 const TEXT_EXT = new Set(["txt", "csv", "md", "vtt", "json"]);
+const EPUB_EXT = new Set(["epub"]);
+
+export function isEpubMaterial(mat: TrainingMaterial): boolean {
+  const mime = (mat.mime_type ?? "").toLowerCase();
+  const type = (mat.material_type ?? "").toLowerCase();
+  const ext = extensionOf(mat.file_name ?? mat.file_path ?? mat.external_url);
+  return mime === "application/epub+zip" || EPUB_EXT.has(ext) || type === "epub" || type === "ebook";
+}
+
+export function isInteractiveMaterial(mat: TrainingMaterial): boolean {
+  const type = (mat.material_type ?? "").toLowerCase();
+  const meta = (mat.metadata ?? {}) as Record<string, unknown>;
+  return type === "interactive" || type === "h5p" || Boolean(meta.activity);
+}
 
 export function isPdfMaterial(mat: TrainingMaterial): boolean {
   const mime = (mat.mime_type ?? "").toLowerCase();
@@ -94,7 +112,9 @@ export function materialKind(mat: TrainingMaterial, lessonType?: LessonType | nu
   const ext = extensionOf(fileRef);
   const url = mat.external_url ?? "";
 
+  if (isInteractiveMaterial(mat)) return "interactive";
   if (embedUrl(url)) return "video";
+  if (isEpubMaterial(mat)) return "epub";
   if (mime.startsWith("video/") || VIDEO_EXT.has(ext) || type.includes("video")) return "video";
   if (mime.startsWith("audio/") || AUDIO_EXT.has(ext) || type.includes("audio")) return "audio";
   if (mime.startsWith("image/") || IMAGE_EXT.has(ext) || type.includes("image") || type.includes("photo")) return "image";
@@ -111,6 +131,8 @@ export function materialTypeForUpload(mime: string, name: string): string {
   if (kind === "audio") return "audio";
   if (kind === "image") return "image";
   if (kind === "flipbook") return "flipbook";
+  if (kind === "epub") return "epub";
+  if (kind === "interactive") return "interactive";
   if (kind === "link") return "link";
   if (mime === "application/pdf" || extensionOf(name) === "pdf") return "pdf";
   if (kind === "document") return "document";
@@ -124,6 +146,8 @@ export function materialIconLabel(kind: MediaKind): string {
     audio: "Audio",
     document: "Document",
     flipbook: "Digital manual",
+    epub: "E-book",
+    interactive: "Interactive activity",
     link: "Web link",
     unsupported: "File",
   }[kind];

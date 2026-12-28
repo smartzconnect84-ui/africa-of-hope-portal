@@ -116,6 +116,8 @@ export interface AttendanceRecord {
   status: AttendanceStatus;
 }
 
+export type AssignmentCategory = "assignment" | "project" | "research" | "practical" | "exercise" | "written" | "presentation";
+
 export interface Assignment {
   id: string;
   cohortId: string;
@@ -124,6 +126,23 @@ export interface Assignment {
   maxMarks: number;
   description: string;
   timeLimitMinutes?: number | null;
+  category?: AssignmentCategory;
+  assignmentType?: "individual" | "group";
+  lateAllowed?: boolean;
+  latePenaltyPercent?: number;
+  resubmissionAllowed?: boolean;
+  maxResubmissions?: number;
+  peerReviewEnabled?: boolean;
+  peerReviewsRequired?: number;
+  peerReviewDueAt?: string | null;
+  learningUnitId?: string | null;
+  gradeWeight?: number;
+}
+
+export interface SubmissionFeedbackEntry {
+  marks: number | null;
+  feedback: string;
+  graded_at: string | null;
 }
 
 export interface Submission {
@@ -139,6 +158,13 @@ export interface Submission {
   startedAt?: string | null;
   isLate?: boolean;
   timeSpentSeconds?: number | null;
+  groupId?: string | null;
+  resubmissionCount?: number;
+  resubmissionAllowed?: boolean;
+  rubricScores?: Record<string, number>;
+  feedbackHistory?: SubmissionFeedbackEntry[];
+  peerReviewScore?: number | null;
+  peerReviewFeedback?: string | null;
 }
 
 export interface FeeTransaction {

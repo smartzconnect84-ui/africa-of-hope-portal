@@ -30,7 +30,7 @@ const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
 
 const CATEGORY_VIEW: Record<string, string> = {
   account: "profile", admission: "dashboard", academic: "academic-planning",
-  courses: "course-player", assignments: "assignments", exams: "quizzes",
+  courses: "course-player", assignments: "assignments", discussions: "course-player", exams: "quizzes",
   attendance: "attendance", finance: "fees", certificates: "certificates",
   announcements: "announcements", messaging: "messages", parents: "dashboard",
   admin: "dashboard", system: "dashboard", alumni: "dashboard",
@@ -38,7 +38,7 @@ const CATEGORY_VIEW: Record<string, string> = {
 
 const ICONS: Record<string, typeof Bell> = {
   account: ShieldCheck, admission: Users, academic: CalendarCheck, courses: BookOpen,
-  assignments: ClipboardList, exams: FileQuestion, attendance: CalendarCheck,
+  assignments: ClipboardList, discussions: MessageSquare, exams: FileQuestion, attendance: CalendarCheck,
   finance: Wallet, certificates: Award, announcements: Megaphone,
   messaging: MessageSquare, parents: HeartHandshake, admin: Settings,
   system: Wrench, alumni: GraduationCap,

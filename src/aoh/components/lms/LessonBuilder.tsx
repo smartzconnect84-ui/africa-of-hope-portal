@@ -39,6 +39,7 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Sparkles,
   Trash2,
   UploadCloud,
   Users,
@@ -86,7 +87,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/aoh/components/ui/textarea";
 import { EmptyState, panelClass } from "../Navigation";
 import MultimediaViewer from "./MultimediaViewer";
-import LessonEditor from "./LessonEditor";
+import LessonEditor, { type LessonEditorFormat } from "./LessonEditor";
+import InteractiveBuilder from "./InteractiveBuilder";
+import { INTERACTIVE_TYPE_META, readActivityFromMetadata, type InteractiveActivity } from "@/aoh/lib/interactive";
 
 type BuilderTab = "builder" | "approvals" | "progress";
 type UnitType = LearningUnit["unit_type"];
@@ -124,6 +127,8 @@ const KIND_ICON: Record<MediaKind, typeof PlayCircle> = {
   audio: Headphones,
   document: FileText,
   flipbook: BookOpen,
+  epub: BookOpen,
+  interactive: Sparkles,
   link: FileText,
   unsupported: FileText,
 };
@@ -137,6 +142,7 @@ interface UnitFormState {
   estimated_minutes: string;
   objectivesText: string;
   content_body: string;
+  content_format: LessonEditorFormat;
   available_from: string;
   due_at: string;
 }
@@ -158,6 +164,7 @@ function emptyUnitForm(unitType: UnitType = "topic", parentId = ""): UnitFormSta
     estimated_minutes: "",
     objectivesText: "",
     content_body: "",
+    content_format: "markdown",
     available_from: "",
     due_at: "",
   };
@@ -187,6 +194,7 @@ function formFromUnit(unit: LearningUnit): UnitFormState {
     estimated_minutes: unit.estimated_minutes != null ? String(unit.estimated_minutes) : "",
     objectivesText: (unit.learning_objectives ?? []).join("\n"),
     content_body: unit.content_body ?? "",
+    content_format: unit.content_format === "html" ? "html" : "markdown",
     available_from: toLocalInput(unit.available_from),
     due_at: toLocalInput(unit.due_at),
   };
@@ -368,6 +376,8 @@ export default function LessonBuilder() {
   const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [materialEdit, setMaterialEdit] = useState<MaterialEditState>({ title: "", description: "", captions_url: "", flipbook: false });
   const [preview, setPreview] = useState<{ open: boolean; materialId: string | null }>({ open: false, materialId: null });
+  const [activityEditor, setActivityEditor] = useState<{ open: boolean; material: TrainingMaterial | null }>({ open: false, material: null });
+  const [activitySaving, setActivitySaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const replaceTargetRef = useRef<TrainingMaterial | null>(null);
@@ -603,6 +613,7 @@ export default function LessonBuilder() {
         learning_objectives: isTopic ? parseObjectives(createForm.objectivesText) : [],
         lesson_type: isTopic ? createForm.lesson_type : "mixed",
         content_body: isTopic ? createForm.content_body : "",
+        content_format: isTopic ? createForm.content_format : "markdown",
         estimated_minutes: isTopic ? minutes : null,
         status: "draft",
       });
@@ -641,6 +652,7 @@ export default function LessonBuilder() {
         estimated_minutes: minutes,
         learning_objectives: parseObjectives(unitForm.objectivesText),
         content_body: unitForm.content_body,
+        content_format: unitForm.content_format,
         available_from: fromLocalInput(unitForm.available_from),
         due_at: fromLocalInput(unitForm.due_at),
         position,
@@ -865,6 +877,49 @@ export default function LessonBuilder() {
       toast.success(`${created.length} resource${created.length === 1 ? "" : "s"} uploaded as draft. Submit each resource for approval when ready.`);
     }
     setUploading(null);
+  };
+
+  const saveInteractiveActivity = async (activity: InteractiveActivity) => {
+    if (!selectedUnit || !selectedCohort || !currentUser) return;
+    if (!canEditMaterials) { toast.error("You do not have permission to build interactive activities."); return; }
+    setActivitySaving(true);
+    try {
+      const metadata = { ...(activityEditor.material?.metadata ?? {}), activity };
+      const title = activity.title?.trim() || activityEditor.material?.title || INTERACTIVE_TYPE_META[activity.activity_type].label;
+      if (activityEditor.material) {
+        const updated = await academicApi.updateMaterial(activityEditor.material.id, { title, description: activity.instructions ?? "", metadata, material_type: "interactive" });
+        setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+        toast.success("Interactive activity updated.");
+      } else {
+        let sort = selectedMaterials.reduce((max, mat) => Math.max(max, mat.sort_order ?? 0), 0) + 1;
+        const material = await academicApi.createMaterial({
+          program_id: selectedCohort.programId,
+          cohort_id: selectedCohort.id,
+          learning_unit_id: selectedUnit.id,
+          created_by: currentUser.id,
+          title,
+          description: activity.instructions ?? "",
+          material_type: "interactive",
+          file_path: null,
+          external_url: null,
+          mime_type: null,
+          status: "draft",
+          file_name: null,
+          file_size: null,
+          sort_order: sort,
+          captions_url: null,
+          metadata,
+        });
+        setMaterials((prev) => [...prev, material]);
+        sort += 1;
+        toast.success("Interactive activity saved as draft. Submit it for approval when ready.");
+      }
+      setActivityEditor({ open: false, material: null });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save this interactive activity.");
+    } finally {
+      setActivitySaving(false);
+    }
   };
 
   const startEditMaterial = (mat: TrainingMaterial) => {
@@ -1416,8 +1471,10 @@ export default function LessonBuilder() {
                             id="unit-content"
                             value={unitForm.content_body}
                             onChange={(value) => setUnitForm({ ...unitForm, content_body: value })}
+                            format={unitForm.content_format}
+                            onFormatChange={(format) => setUnitForm({ ...unitForm, content_format: format })}
                             rows={10}
-                            placeholder="Write the lesson notes. Use the toolbar to add headings, lists, links and images. Shown in the main reader for reading lessons or below media."
+                            placeholder="Write the lesson notes. Use the toolbar to add headings, lists, links, images, tables or equations. Shown in the main reader for reading lessons or below media."
                           />
                         </div>
                       )}
@@ -1443,7 +1500,7 @@ export default function LessonBuilder() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><UploadCloud className="h-4 w-4" /> Multimedia resources</h3>
-                          <p className="mt-0.5 text-xs text-slate-500">Videos (MP4/WebM), images (JPG/PNG/WEBP/GIF), PDF manuals, Word/Excel/PowerPoint, TXT/CSV and audio (MP3/WAV/OGG). Up to 100 MB each.</p>
+                          <p className="mt-0.5 text-xs text-slate-500">Videos (MP4/WebM), images (JPG/PNG/WEBP/GIF), PDF manuals, EPUB e-books, Word/Excel/PowerPoint, TXT/CSV and audio (MP3/WAV/OGG). Up to 100 MB each. You can also build an interactive activity.</p>
                         </div>
                         <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">{selectedActiveMaterials.length} resource{selectedActiveMaterials.length === 1 ? "" : "s"}</span>
                       </div>
@@ -1481,6 +1538,9 @@ export default function LessonBuilder() {
                                 <p className="mt-2 text-sm font-bold text-emerald-950">{uploading ? `Uploading ${uploading.current} of ${uploading.total}: ${uploading.name}` : "Click to upload or drop files here"}</p>
                                 <p className="mt-0.5 text-xs text-slate-500">Upload several files at once. Uploads start as drafts so you can check them before students see them.</p>
                               </div>
+                              <Button type="button" variant="outline" size="sm" className="mt-2 w-full border-emerald-300 text-emerald-900 hover:bg-emerald-50" disabled={Boolean(uploading)} onClick={() => setActivityEditor({ open: true, material: null })}>
+                                <Sparkles className="mr-1.5 h-4 w-4" /> Build interactive activity (quiz, matching, ordering, flashcards, slides)
+                              </Button>
                             </>
                           )}
 
@@ -1523,10 +1583,15 @@ export default function LessonBuilder() {
                                           </div>
                                           <div className="flex flex-wrap items-center gap-1">
                                             <Button variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={() => setPreview({ open: true, materialId: mat.id })} title="Preview resource"><Eye className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Preview</span></Button>
+                                            {canEditMaterials && kind === "interactive" && (
+                                              <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={busy} onClick={() => setActivityEditor({ open: true, material: mat })} title="Edit interactive activity"><Sparkles className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Edit activity</span></Button>
+                                            )}
                                             {canEditMaterials && (
                                               <>
                                                 <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={busy} onClick={() => (editingMaterialId === mat.id ? setEditingMaterialId(null) : startEditMaterial(mat))} title="Edit resource details"><Pencil className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Edit</span></Button>
-                                                <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={busy || Boolean(uploading)} onClick={() => triggerReplace(mat)} title="Replace uploaded file"><RefreshCw className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Replace</span></Button>
+                                                {kind !== "interactive" && (
+                                                  <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={busy || Boolean(uploading)} onClick={() => triggerReplace(mat)} title="Replace uploaded file"><RefreshCw className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Replace</span></Button>
+                                                )}
                                               </>
                                             )}
                                             {mat.created_by === currentUser?.id && ["draft", "revision_requested"].includes(mat.status) && (
@@ -1797,6 +1862,8 @@ export default function LessonBuilder() {
                     id="create-content"
                     value={createForm.content_body}
                     onChange={(value) => setCreateForm({ ...createForm, content_body: value })}
+                    format={createForm.content_format}
+                    onFormatChange={(format) => setCreateForm({ ...createForm, content_format: format })}
                     rows={6}
                     placeholder="Write the lesson notes for students."
                   />
@@ -1821,6 +1888,14 @@ export default function LessonBuilder() {
         </DialogContent>
       </Dialog>
 
+      <InteractiveBuilder
+        open={activityEditor.open}
+        onOpenChange={(open) => { if (!open) setActivityEditor({ open: false, material: null }); }}
+        initial={activityEditor.material ? readActivityFromMetadata(activityEditor.material.metadata) : null}
+        saving={activitySaving}
+        onSave={saveInteractiveActivity}
+      />
+
       {/* Preview dialog */}
       <Dialog open={preview.open} onOpenChange={(open) => setPreview((prev) => ({ ...prev, open }))}>
         <DialogContent className="max-h-[92vh] max-w-[min(56rem,calc(100%-1.5rem))] overflow-y-auto">
@@ -1833,6 +1908,8 @@ export default function LessonBuilder() {
               title={selectedUnit.title}
               lessonType={resolveLessonType(selectedUnit, previewMaterials)}
               contentBody={selectedUnit.content_body ?? ""}
+              contentFormat={selectedUnit.content_format === "html" ? "html" : "markdown"}
+              studentMode={false}
               materials={previewMaterials}
               activeMaterialId={preview.materialId}
               onActiveMaterialChange={(id) => setPreview((prev) => ({ ...prev, materialId: id }))}

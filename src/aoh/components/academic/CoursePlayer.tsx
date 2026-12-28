@@ -18,12 +18,14 @@ import {
   Loader2,
   Lock,
   PlayCircle,
+  Sparkles,
   StickyNote,
   Target,
   WifiOff,
 } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
-import { academicApi, type LearningUnit, type StudentProgressRow, type TrainingMaterial } from "@/aoh/lib/academics";
+import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow, type TrainingMaterial } from "@/aoh/lib/academics";
+import { computeLeafLocks, settingsMap } from "@/aoh/lib/cohorts";
 import { useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
 import {
   LESSON_TYPE_LABEL,
@@ -57,6 +59,8 @@ const KIND_ICON: Record<MediaKind, typeof PlayCircle> = {
   audio: Headphones,
   document: FileText,
   flipbook: BookOpen,
+  epub: BookOpen,
+  interactive: Sparkles,
   link: FileText,
   unsupported: FileText,
 };
@@ -181,6 +185,7 @@ export default function CoursePlayer() {
   const [units, setUnits] = useState<LearningUnit[]>([]);
   const [materials, setMaterials] = useState<TrainingMaterial[]>([]);
   const [progress, setProgress] = useState<StudentProgressRow[]>([]);
+  const [cohortSettingMap, setCohortSettingMap] = useState<Record<string, CohortSettings>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cohortId, setCohortId] = useState("");
@@ -216,15 +221,17 @@ export default function CoursePlayer() {
       setError("");
       try {
         const staff = currentUser.role !== "Student";
-        const [u, m, p] = await Promise.all([
+        const [u, m, p, cs] = await Promise.all([
           staff ? academicApi.units() : academicApi.units(currentUser.programIds, currentUser.cohortIds),
           staff ? academicApi.materials() : academicApi.materials(currentUser.programIds, currentUser.cohortIds),
           academicApi.myProgress(currentUser.cohortIds).catch(() => [] as StudentProgressRow[]),
+          academicApi.cohortSettings().catch(() => [] as CohortSettings[]),
         ]);
         if (cancelled) return;
         setUnits(u.filter((row) => row.status === "approved" && !row.archived_at));
         setMaterials(m.filter((row) => row.status === "approved" && !row.archived_at));
         setProgress(p);
+        setCohortSettingMap(settingsMap(cs));
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
       } finally {
@@ -282,21 +289,16 @@ export default function CoursePlayer() {
   const progressByUnit = useMemo(() => new Map(progress.map((r) => [r.learning_unit_id, r])), [progress]);
   const completedIds = useMemo(() => new Set(progress.filter((r) => r.status === "completed").map((r) => r.learning_unit_id)), [progress]);
 
+  // Locks follow the cohort's progression + release settings (same rules the database enforces).
   const withLocks = useMemo(() => {
-    const now = Date.now();
-    return leaves.map((leaf, index) => {
-      const unit = leaf.unit;
-      const prevDone = index === 0 || completedIds.has(leaves[index - 1].unit.id);
-      const timeLocked = Boolean(unit.available_from) && new Date(unit.available_from as string).getTime() > now;
-      const completed = completedIds.has(unit.id);
-      const locked = isStudent ? (!completed && (!prevDone || timeLocked)) : false;
-      return {
-        leaf,
-        locked,
-        lockReason: timeLocked ? `Opens ${new Date(unit.available_from as string).toLocaleDateString()}` : !prevDone ? "Complete the previous lesson first" : "",
-      };
+    const settings = effectiveCohortId ? cohortSettingMap[effectiveCohortId] : null;
+    const locks = computeLeafLocks(cohortUnits, leaves, completedIds, settings);
+    return leaves.map((leaf) => {
+      const info = locks.get(leaf.unit.id);
+      const locked = isStudent ? Boolean(info?.locked) : false;
+      return { leaf, locked, lockReason: isStudent ? (info?.lockReason ?? "") : "" };
     });
-  }, [leaves, completedIds, isStudent]);
+  }, [leaves, cohortUnits, completedIds, isStudent, effectiveCohortId, cohortSettingMap]);
 
   const leafInfo = useMemo(() => new Map(withLocks.map((entry, index) => [entry.leaf.unit.id, { locked: entry.locked, lockReason: entry.lockReason, index }])), [withLocks]);
 
@@ -573,6 +575,8 @@ export default function CoursePlayer() {
                       title={active.title}
                       lessonType={activeLessonType}
                       contentBody={active.content_body ?? ""}
+                      contentFormat={active.content_format === "html" ? "html" : "markdown"}
+                      studentMode={isStudent}
                       materials={activeMaterials}
                       activeMaterialId={activeMaterialId}
                       onActiveMaterialChange={selectMaterial}

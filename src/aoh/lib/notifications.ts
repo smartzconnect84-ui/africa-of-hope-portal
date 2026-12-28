@@ -16,13 +16,14 @@ import { supabase, SUPABASE_URL } from "@/aoh/integrations/supabase/client";
 
 const fn = (name: string) => `${SUPABASE_URL}/functions/v1/${name}`;
 
-/** The 15 notification categories shown in preferences and the centre. */
+/** The notification categories shown in preferences and the centre. */
 export const NOTIFICATION_CATEGORIES = [
   { key: "account", label: "Account & Security", hint: "Password changes, new sign-ins and security alerts.", mandatory: true },
   { key: "admission", label: "Admission & Enrollment", hint: "Application received, approved, rejected or enrolment complete." },
   { key: "academic", label: "Academic Updates", hint: "Programme and cohort progress updates." },
   { key: "courses", label: "Courses & Learning Materials", hint: "New lessons, materials and published resources." },
   { key: "assignments", label: "Assignments & Assessments", hint: "New assignments, deadlines and grades." },
+  { key: "discussions", label: "Discussions & Peer Review", hint: "Course discussion posts and replies." },
   { key: "exams", label: "Examination & Results", hint: "Exam schedules and published results." },
   { key: "attendance", label: "Attendance", hint: "Attendance marks and absence notices." },
   { key: "finance", label: "Finance & Payments", hint: "Payments, invoices and outstanding tuition." },
