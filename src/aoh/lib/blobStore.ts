@@ -7,6 +7,7 @@
 // may touch this object, and only then signs the B2 request. No B2 credential
 // ever reaches the browser.
 import { SUPABASE_ANON_KEY, supabase } from "@/aoh/integrations/supabase/client";
+import { xhrUpload } from "./uploadProgress";
 
 export type BlobBucket =
   | "training-materials"
@@ -106,15 +107,26 @@ export async function putBlob(
   data: Blob,
   contentType?: string,
 ): Promise<string> {
-  const response = await fetch(`/api/blob/${bucket}/${encodeKey(key)}`, {
-    method: "PUT",
-    headers: {
-      ...(await authHeaders()),
-      "content-type": contentType || (data instanceof File ? data.type : "") || "application/octet-stream",
-    },
-    body: data,
-  });
-  if (!response.ok) throw new Error(await messageFor(response));
+  try {
+    await xhrUpload({
+      url: `/api/blob/${bucket}/${encodeKey(key)}`,
+      method: "PUT",
+      headers: {
+        ...(await authHeaders()),
+        "content-type": contentType || (data instanceof File ? data.type : "") || "application/octet-stream",
+      },
+      body: data,
+      size: data.size,
+      label: key.split("/").pop() || "File",
+    });
+  } catch (error) {
+    const status = (error as { status?: number }).status ?? 0;
+    const raw = error instanceof Error ? error.message : "";
+    if (status === 401) throw new Error("Sign in again to use file storage.");
+    if (status === 403) throw new Error("You do not have permission to use this file.");
+    if (status === 413) throw new Error("This file is too large.");
+    throw new Error(raw || "File storage is temporarily unavailable. Please retry.");
+  }
   return blobPathFor(bucket, key);
 }
 

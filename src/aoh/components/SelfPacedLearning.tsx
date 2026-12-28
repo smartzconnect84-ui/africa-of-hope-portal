@@ -5,6 +5,7 @@ import { supabase } from "@/aoh/integrations/supabase/client";
 import { uploadDocument, documentUrl, DOCUMENT_TYPES, isVideoFile } from "@/aoh/lib/storage";
 import { academicApi, inferMimeFromName, TRAINING_MATERIAL_ACCEPT, validateTrainingMaterialFile, type TrainingMaterial } from "@/aoh/lib/academics";
 import { materialKind, type ViewerState } from "@/aoh/lib/multimedia";
+import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import type { LearningMemory } from "@/aoh/lib/learningMemory";
 import {
   approveParticipation,
@@ -66,6 +67,7 @@ function selfPacedError(error: unknown, fallback: string): string {
 }
 
 export default function SelfPacedLearning() {
+  const uploadPercent = useUploadPercent();
   const { currentUser, state, updateProgram, issueCertificate } = useApp();
   const [participations, setParticipations] = useState<SelfPacedParticipation[]>([]);
   const [selectedProgramId, setSelectedProgramId] = useState("");
@@ -879,7 +881,7 @@ export default function SelfPacedLearning() {
                                 <button type="button" className="text-xs text-rose-600" onClick={() => setSubmissionFiles((prev) => ({ ...prev, [a.id]: null }))}>✕</button>
                               )}
                               <Button size="sm" disabled={busy || uploadingFile[a.id]} onClick={() => void handleSubmitActivity(a)}>
-                                <Upload className="mr-1 h-3.5 w-3.5" /> {uploadingFile[a.id] ? "Uploading…" : "Submit"}
+                                <Upload className="mr-1 h-3.5 w-3.5" /> {uploadingFile[a.id] ? `Uploading ${uploadPercent ?? 0}%` : "Submit"}
                               </Button>
                             </div>
                           </div>
@@ -1087,7 +1089,7 @@ export default function SelfPacedLearning() {
                         )}
                         <Input className="mt-2 text-xs" placeholder="…or paste a link (https://...)" value={newResourceUrl} onChange={(e) => { setNewResourceUrl(e.target.value); if (e.target.value) setNewResourceFile(null); }} disabled={Boolean(newResourceFile)} />
                         <Button size="sm" className="mt-2 bg-emerald-700" disabled={busy || resourceUploading || !newResourceTitle.trim() || (!newResourceFile && !newResourceUrl.trim())} onClick={() => void handleCreateResource(activeWeek.id)}>
-                          {resourceUploading ? <Upload className="mr-1 h-3.5 w-3.5 animate-bounce" /> : <Link2 className="mr-1 h-3.5 w-3.5" />} {resourceUploading ? "Uploading…" : newResourceFile ? "Upload & publish" : "Add resource"}
+                          {resourceUploading ? <Upload className="mr-1 h-3.5 w-3.5 animate-bounce" /> : <Link2 className="mr-1 h-3.5 w-3.5" />} {resourceUploading ? `Uploading ${uploadPercent ?? 0}%` : newResourceFile ? "Upload & publish" : "Add resource"}
                         </Button>
                         <p className="mt-1.5 text-[11px] leading-4 text-slate-500">Uploaded files stay private and open in the unified reader for students. Extensions and MIME types are validated before upload.</p>
 

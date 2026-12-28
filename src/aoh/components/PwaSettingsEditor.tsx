@@ -4,6 +4,7 @@ import { DEFAULT_PWA } from '@/aoh/data/publicPresentation';
 import { resolvedPwa, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
 import { uploadSiteAsset, validateFile, IMAGE_TYPES, MAX_IMAGE_INPUT_BYTES } from '@/aoh/lib/storage';
 import { Area, Field, ImageBox } from './CmsPrimitives';
+import { useUploadPercent } from '@/aoh/lib/uploadProgress';
 
 type Pwa = typeof DEFAULT_PWA;
 async function iconFile(image: HTMLImageElement, size: number, maskable = false): Promise<File> {
@@ -21,6 +22,7 @@ async function iconFile(image: HTMLImageElement, size: number, maskable = false)
 const DISPLAYS = ['standalone', 'minimal-ui', 'browser', 'fullscreen'] as const;
 const ORIENTATIONS = ['any', 'portrait', 'landscape'] as const;
 export default function PwaSettingsEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings>) => void; errors?: PublicSettingsErrors }) {
+  const uploadPercent = useUploadPercent();
   const pwa = { ...DEFAULT_PWA, ...(draft.pwa || {}) };
   const splashImage = resolvedPwa(draft).splashImage;
   const latest = useRef(pwa); latest.current = pwa;
@@ -59,7 +61,7 @@ export default function PwaSettingsEditor({ draft, patch, errors = {} }: { draft
     <h2 className="text-lg font-semibold text-slate-900">PWA identity and launch screen — fully configurable</h2>
     <p className="text-sm text-slate-600">Every install field is controlled here. Upload once to prepare contained 192px, 512px, safe maskable and Apple icons. Colours, display mode and orientation apply to the published manifest and theme-color meta after you Publish changes. Browser-controlled install screens may retain an old icon until the app is reinstalled. HTTPS and the active service worker are required for the published manifest.</p>
     {error && <p id="pwa-upload-error" role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-    <div className="flex flex-wrap items-center gap-4"><img src={pwa.icon192} alt="Current PWA icon" className="h-24 w-24 rounded-2xl border object-contain" /><button type="button" disabled={busy} onClick={() => input.current?.click()} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Preparing and uploading icons…' : 'Upload PWA icon'}</button><input ref={input} type="file" accept={IMAGE_TYPES.join(',')} aria-label="PWA icon image" aria-invalid={!!error} aria-describedby={error ? 'pwa-upload-error' : undefined} className="sr-only" onChange={event => void upload(event.target.files?.[0])} /><span className={`rounded-full px-3 py-1 text-xs font-semibold ${installable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{installable ? 'Install-ready' : 'Missing name or icons'}</span></div>
+    <div className="flex flex-wrap items-center gap-4"><img src={pwa.icon192} alt="Current PWA icon" className="h-24 w-24 rounded-2xl border object-contain" /><button type="button" disabled={busy} onClick={() => input.current?.click()} className="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? `Uploading icons ${uploadPercent ?? 0}%…` : 'Upload PWA icon'}</button><input ref={input} type="file" accept={IMAGE_TYPES.join(',')} aria-label="PWA icon image" aria-invalid={!!error} aria-describedby={error ? 'pwa-upload-error' : undefined} className="sr-only" onChange={event => void upload(event.target.files?.[0])} /><span className={`rounded-full px-3 py-1 text-xs font-semibold ${installable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{installable ? 'Install-ready' : 'Missing name or icons'}</span></div>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="Application name" maxLength={120} error={errors['pwa.name']} value={pwa.name} onChange={name => change({ name })} /><Field label="Short name" maxLength={40} error={errors['pwa.shortName']} value={pwa.shortName} onChange={shortName => change({ shortName })} /></div>
     <Area label="Application description (up to 1000 characters)" maxLength={1000} error={errors['pwa.description']} value={pwa.description} onChange={description => change({ description })} />
     <ImageBox label="Launch screen image" error={errors['pwa.splashImage']} folder="pwa/splash" value={splashImage} onChange={splashImage => change({ splashImage })} />

@@ -22,6 +22,7 @@ import ReminderSettings from "./academic/ReminderSettings";
 import OneSignalPanel from "./notifications/OneSignalPanel";
 import ResourcePreviewDialog from "./ResourcePreviewDialog";
 import { accountId } from "@/aoh/lib/identifiers";
+import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import { useServiceWorkerUpdate } from "@/aoh/lib/pwa";
 import { Button } from "@/aoh/components/ui/button";
 import { Textarea } from "@/aoh/components/ui/textarea";
@@ -389,6 +390,7 @@ function DetailsForm({ user }: { user: User }) {
 // ── Documents ────────────────────────────────────────────────────────────────
 
 function DocumentsPanel({ user }: { user: User }) {
+  const uploadPercent = useUploadPercent();
   const input = useRef<HTMLInputElement>(null);
   const [docs, setDocs] = useState<ProfileDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -507,7 +509,7 @@ function DocumentsPanel({ user }: { user: User }) {
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
             {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
           </span>
-          <span className="text-sm font-semibold text-slate-800">{uploading ? "Uploading…" : "Click or drop files here"}</span>
+          <span className="text-sm font-semibold text-slate-800">{uploading ? `Uploading ${uploadPercent ?? 0}%` : "Click or drop files here"}</span>
           <span className="text-xs text-slate-500">PDF, Word, image or video files, up to {formatBytes(MAX_DOCUMENT_BYTES)} each; videos up to {formatBytes(MAX_VIDEO_BYTES)}</span>
         </button>
         <input

@@ -18,6 +18,7 @@ const PortalApp = lazy(() => import("./components/PortalApp"));
 const PasswordRecoveryDialog = lazy(() =>
   import("./components/AuthPortal").then((m) => ({ default: m.PasswordRecoveryDialog })),
 );
+import UploadProgressPanel from "./components/UploadProgressPanel";
 import OfflineBanner from "./components/pwa/OfflineBanner";
 import LivePushHost from "./components/LivePushHost";
 import BroadcastHost from "./components/BroadcastHost";
@@ -175,6 +176,7 @@ export default function App() {
       <AppProvider>
         <LanguageProvider>
           <Toaster position="top-right" richColors closeButton />
+          <UploadProgressPanel />
           <AssistantVisibilityProvider>
             <Shell />
           </AssistantVisibilityProvider>

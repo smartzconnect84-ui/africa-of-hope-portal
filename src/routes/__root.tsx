@@ -114,6 +114,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ...(googleVerification ? [{ name: "google-site-verification", content: googleVerification }] : []),
     ],
     links: [
+      { rel: "preconnect", href: "https://gatnzfjpuokopqyksqoy.supabase.co", crossOrigin: "anonymous" },
+      { rel: "dns-prefetch", href: "https://gatnzfjpuokopqyksqoy.supabase.co" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },

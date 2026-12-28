@@ -1,4 +1,5 @@
 import { blobEnabled, deleteBlob, isBlobPath, putBlob, type BlobBucket, signedBlobUrl } from "./blobStore";
+import { uploadToStorageWithProgress } from "./uploadProgress";
 
 export type AcademicApiClient = typeof import("../integrations/supabase/client.ts")["supabase"];
 type AcademicRowsQuery = ReturnType<ReturnType<AcademicApiClient["from"]>["select"]>;
@@ -565,11 +566,16 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     } catch (error) {
       console.warn("B2 academic upload failed; using Supabase Storage.", error);
     }
-    const { error } = await client.storage.from(bucket).upload(path, file, {
-      contentType: mime,
-      upsert: false,
-    });
-    if (error) throw new Error(explainAcademicError(error) ?? error.message);
+    try {
+      await uploadToStorageWithProgress(bucket, path, file, {
+        contentType: mime,
+        upsert: false,
+        label: file.name,
+      });
+    } catch (uploadError) {
+      const message = explainAcademicError(uploadError as { message: string });
+      throw new Error(message ?? (uploadError instanceof Error ? uploadError.message : "Upload failed."));
+    }
     return { path, mime };
   }
 

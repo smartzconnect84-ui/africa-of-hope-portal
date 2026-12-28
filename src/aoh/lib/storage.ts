@@ -2,6 +2,7 @@ import { supabase } from "@/aoh/integrations/supabase/client";
 import { compressImage } from "./imagePerf";
 import { newId, newUuid } from "./ids";
 import { blobEnabled, blobPathFor, deleteBlob, isBlobPath, listBlobObjects, moveBlob, parseBlobPath, putBlob, signedBlobUrl } from "./blobStore";
+import { uploadToStorageWithProgress } from "./uploadProgress";
 
 const MB = 1024 * 1024;
 
@@ -104,10 +105,13 @@ async function uploadPublicImage(bucket: string, folder: string, file: File, nam
   const invalid = validateFile(optimized, IMAGE_TYPES, MAX_IMAGE_BYTES);
   if (invalid) throw new Error(invalid);
   const path = `${folder}/${namePrefix}${newStorageId()}.${extension(optimized)}`;
-  const { error } = await supabase.storage
-    .from(bucket)
-    .upload(path, optimized, { cacheControl: "31536000", upsert: false, contentType: optimized.type });
-  if (error) throw new Error(explain(error.message));
+  await uploadToStorageWithProgress(bucket, path, optimized, {
+    cacheControl: "31536000",
+    upsert: false,
+    contentType: optimized.type,
+    label: file.name,
+    mapError: explain,
+  });
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
@@ -188,10 +192,13 @@ export async function uploadBrochurePdf(
   const body = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   const file = new Blob([body], { type: "application/pdf" });
   const path = `brochure/${newStorageId()}.pdf`;
-  const { error } = await supabase.storage
-    .from(SITE_ASSETS_BUCKET)
-    .upload(path, file, { cacheControl: "300", upsert: false, contentType: "application/pdf" });
-  if (error) throw new Error(explain(error.message));
+  await uploadToStorageWithProgress(SITE_ASSETS_BUCKET, path, file, {
+    cacheControl: "300",
+    upsert: false,
+    contentType: "application/pdf",
+    label: downloadName,
+    mapError: explain,
+  });
   const bucket = supabase.storage.from(SITE_ASSETS_BUCKET);
   const url = bucket.getPublicUrl(path).data.publicUrl;
   // A distinct filename keeps the browser download name friendly.
@@ -268,10 +275,12 @@ export async function uploadDocument(
   } catch (error) {
     console.warn("B2 document upload failed; using Supabase Storage.", error);
   }
-  const { error } = await supabase.storage
-    .from(DOCUMENT_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (error) throw new Error(explain(error.message));
+  await uploadToStorageWithProgress(DOCUMENT_BUCKET, path, file, {
+    contentType: file.type,
+    upsert: false,
+    label: file.name,
+    mapError: explain,
+  });
   return path;
 }
 

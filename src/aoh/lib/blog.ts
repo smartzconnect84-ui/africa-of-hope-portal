@@ -1,5 +1,6 @@
 import { supabase } from "../integrations/supabase/client.ts";
 import { mapBlogRow, type BlogPost, type BlogRow, type BlogStatus } from "./blogPublic.ts";
+import { uploadToStorageWithProgress } from "./uploadProgress";
 
 export type { BlogPost, BlogStatus };
 
@@ -257,11 +258,12 @@ export function createBlogApi(client: BlogApiClient, now: () => number = Date.no
       if (!COVER_IMAGE_TYPES.includes(file.type)) throw new Error("Cover images must be JPEG, PNG, WEBP or GIF.");
       if (file.size > MAX_COVER_BYTES) throw new Error("Cover images must be 5 MB or smaller.");
       const path = `${slugify(slug)}/${now()}.${extensionOf(file)}`;
-      const { error } = await client.storage.from(BLOG_COVER_BUCKET).upload(path, file, {
+      await uploadToStorageWithProgress(BLOG_COVER_BUCKET, path, file, {
         contentType: file.type,
         upsert: true,
+        label: file.name,
+        mapError: (message) => explainBlogError({ message }) ?? message,
       });
-      if (error) throw new Error(explainBlogError(error) ?? error.message);
       const { data } = client.storage.from(BLOG_COVER_BUCKET).getPublicUrl(path);
       return { url: data.publicUrl, path };
     },

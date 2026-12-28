@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { usePermissions } from "@/aoh/hooks/usePermission";
+import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import {
   academicApi,
   MAX_TRAINING_MATERIAL_BYTES,
@@ -374,6 +375,7 @@ export default function LessonBuilder() {
 
   // Materials
   const [uploading, setUploading] = useState<{ current: number; total: number; name: string } | null>(null);
+  const uploadPercent = useUploadPercent();
   const [materialBusyId, setMaterialBusyId] = useState<string | null>(null);
   const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [materialEdit, setMaterialEdit] = useState<MaterialEditState>({ title: "", description: "", captions_url: "", flipbook: false });
@@ -1537,7 +1539,7 @@ export default function LessonBuilder() {
                                 className={cn("mt-3 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 px-4 py-6 text-center transition hover:border-emerald-500 hover:bg-emerald-50", uploading && "pointer-events-none opacity-60")}
                               >
                                 {uploading ? <Loader2 className="h-7 w-7 animate-spin text-emerald-700" /> : <UploadCloud className="h-7 w-7 text-emerald-700" />}
-                                <p className="mt-2 text-sm font-bold text-emerald-950">{uploading ? `Uploading ${uploading.current} of ${uploading.total}: ${uploading.name}` : "Click to upload or drop files here"}</p>
+                                <p className="mt-2 text-sm font-bold text-emerald-950">{uploading ? `Uploading ${uploading.current} of ${uploading.total} (${uploadPercent ?? 0}%): ${uploading.name}` : "Click to upload or drop files here"}</p>
                                 <p className="mt-0.5 text-xs text-slate-500">Upload several files at once. Uploads start as drafts so you can check them before students see them.</p>
                               </div>
                               <Button type="button" variant="outline" size="sm" className="mt-2 w-full border-emerald-300 text-emerald-900 hover:bg-emerald-50" disabled={Boolean(uploading)} onClick={() => setActivityEditor({ open: true, material: null })}>

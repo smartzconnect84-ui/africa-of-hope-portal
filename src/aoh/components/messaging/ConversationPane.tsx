@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { clearChatBackground, loadDmBackground, setChatBackground } from "@/aoh/lib/chatBackground";
 import UserAvatar from "@/aoh/components/UserAvatar";
 import { cn } from "@/aoh/lib/utils";
+import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import { formatLastSeen, getLastSeen } from "@/aoh/lib/presence";
 import { displayRole } from "@/aoh/lib/roleDisplay";
 import {
@@ -671,6 +672,7 @@ function BackgroundMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const uploadPercent = useUploadPercent();
   const target = { kind: conversation.kind, peerId: conversation.peerId, groupId: conversation.groupId };
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -718,7 +720,7 @@ function BackgroundMenu({
               {conversation.kind === "group" ? "Everyone in this group will see the new background." : "Both of you will see the new background."}
             </p>
             <label className={cn("flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#075e54] px-3 font-semibold text-white hover:bg-[#054d45]", busy && "pointer-events-none opacity-60")}>
-              <ImagePlus className="h-4 w-4" /> {busy ? "Uploading…" : "Upload a photo"}
+              <ImagePlus className="h-4 w-4" /> {busy ? `Uploading ${uploadPercent ?? 0}%` : "Upload a photo"}
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const input = e.currentTarget; const f = input.files?.[0]; input.value = ""; void upload(f); }} />
             </label>
             {hasBackground && (

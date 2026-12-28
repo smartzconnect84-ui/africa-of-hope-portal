@@ -2,6 +2,7 @@ import { supabase } from "@/aoh/integrations/supabase/client";
 import { kvLoad, kvSave } from "@/aoh/lib/portalKv";
 import { uploadGroupBackground } from "@/aoh/lib/chat";
 import { imageToJpegFile } from "@/aoh/lib/imageResize";
+import { uploadToStorageWithProgress } from "@/aoh/lib/uploadProgress";
 
 interface Target {
   kind: "dm" | "group";
@@ -21,8 +22,7 @@ export async function setChatBackground(target: Target, meId: string, file: File
   if (target.kind === "group" && target.groupId) return uploadGroupBackground(target.groupId, small);
   if (!target.peerId) throw new Error("Open a chat first.");
   const path = `${meId}/chat-bg-dm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const { error } = await supabase.storage.from("site-assets").upload(path, small, { contentType: "image/jpeg", cacheControl: "3600" });
-  if (error) throw error;
+  await uploadToStorageWithProgress("site-assets", path, small, { contentType: "image/jpeg", cacheControl: "3600", label: file.name });
   const url = supabase.storage.from("site-assets").getPublicUrl(path).data?.publicUrl;
   if (!url) throw new Error("Could not get the background link.");
   const saved = await kvSave(dmBackgroundKey(meId, target.peerId), url);

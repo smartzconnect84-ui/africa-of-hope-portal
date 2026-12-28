@@ -261,6 +261,7 @@ export default function PublicNav({ links, programs, onHomeTop, maxDirect = 5, c
                           src={programImage(p)}
                           alt=""
                           loading="lazy"
+                          decoding="async"
                           className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-emerald-900/10"
                         />
                         <span className="min-w-0">

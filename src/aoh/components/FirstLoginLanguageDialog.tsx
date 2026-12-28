@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Globe } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 import { Button } from "@/aoh/components/ui/button";
 import {
   Dialog,
@@ -87,33 +87,29 @@ export default function FirstLoginLanguageDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div
-          role="radiogroup"
-          aria-label="Choose your language"
-          className="grid max-h-[48dvh] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3"
-        >
-          {TRANSLATE_LANGUAGES.map((language) => {
-            const active = selected === language.code;
-            return (
-              <button
-                key={language.code}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setSelected(language.code)}
-                onDoubleClick={() => apply(language.code)}
-                className={cn(
-                  "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition",
-                  active
-                    ? "border-emerald-700 bg-emerald-50 font-semibold text-emerald-900"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40",
-                )}
-              >
-                <span className="min-w-0 flex-1 truncate">{language.label}</span>
-                {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />}
-              </button>
-            );
-          })}
+        <div className="space-y-1.5">
+          <label htmlFor="first-login-language" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Language
+          </label>
+          <div className="relative">
+            <select
+              id="first-login-language"
+              value={selected}
+              onChange={(event) => setSelected(event.target.value)}
+              aria-label="Choose your language"
+              className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-4 pr-10 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+            >
+              {TRANSLATE_LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+          </div>
         </div>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">

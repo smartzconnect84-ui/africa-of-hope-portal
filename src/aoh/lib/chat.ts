@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { blobEnabled, isBlobPath, putBlob, signedBlobUrl } from "./blobStore";
+import { uploadToStorageWithProgress } from "./uploadProgress";
 
 /**
  * Chat data layer: 1:1 messages (direct_messages) and group chat
@@ -682,12 +683,12 @@ export async function uploadGroupPhoto(groupId: string, file: File): Promise<str
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const userId = (await supabase.auth.getUser()).data.user?.id ?? "anon";
   const fullPath = `${userId}/group-${groupId}-${unique}-${safeName}`;
-  const { error } = await supabase.storage.from("avatars").upload(fullPath, file, {
+  await uploadToStorageWithProgress("avatars", fullPath, file, {
     cacheControl: "3600",
     upsert: false,
     contentType: file.type || undefined,
+    label: file.name,
   });
-  if (error) throw error;
   const { data } = supabase.storage.from("avatars").getPublicUrl(fullPath);
   const url = data?.publicUrl;
   if (!url) throw new Error("Could not get photo URL.");
@@ -704,12 +705,12 @@ export async function uploadGroupBackground(groupId: string, file: File): Promis
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const userId = (await supabase.auth.getUser()).data.user?.id ?? "anon";
   const fullPath = `${userId}/chat-bg-${groupId}-${unique}-${safeName}`;
-  const { error } = await supabase.storage.from("site-assets").upload(fullPath, file, {
+  await uploadToStorageWithProgress("site-assets", fullPath, file, {
     cacheControl: "3600",
     upsert: false,
     contentType: file.type || undefined,
+    label: file.name,
   });
-  if (error) throw error;
   const { data } = supabase.storage.from("site-assets").getPublicUrl(fullPath);
   const url = data?.publicUrl;
   if (!url) throw new Error("Could not get background URL.");
@@ -760,12 +761,12 @@ export async function uploadChatFile(input: {
   } catch (error) {
     console.warn("B2 chat upload failed; using Supabase Storage.", error);
   }
-  const { error } = await supabase.storage.from(BUCKET).upload(path, input.file, {
+  await uploadToStorageWithProgress(BUCKET, path, input.file, {
     cacheControl: "3600",
     upsert: false,
     contentType,
+    label: input.fileName,
   });
-  if (error) throw error;
   return { path, name: safeName };
 }
 

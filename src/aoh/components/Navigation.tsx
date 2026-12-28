@@ -631,6 +631,16 @@ export default function Navigation({
           </span>
           {reloading ? "Reloading…" : "Reload live data"}
         </button>
+        <button
+          type="button"
+          onClick={logout}
+          className="mt-1 hidden min-h-[40px] w-full items-center gap-1.5 rounded-full border border-rose-200/80 bg-white/80 px-2.5 py-1.5 text-[13px] font-medium leading-snug text-rose-700 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 lg:flex"
+        >
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-rose-900/10">
+            <LogOut className="h-[20px] w-[20px] shrink-0" />
+          </span>
+          Sign out
+        </button>
       </div>
     </nav>
   );
@@ -638,7 +648,7 @@ export default function Navigation({
   return (
     <div className="min-h-[100dvh] bg-[#f6f8f7] text-slate-900">
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-800 bg-black/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md print:hidden">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:gap-2 sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] lg:gap-3 lg:pl-[max(1.25rem,env(safe-area-inset-left))] lg:pr-[max(1.25rem,env(safe-area-inset-right))]">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-2 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:gap-3 sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] lg:gap-4 lg:pl-[max(1.25rem,env(safe-area-inset-left))] lg:pr-[max(1.25rem,env(safe-area-inset-right))]">
           <button
             ref={menuButtonRef}
             type="button"
@@ -652,7 +662,7 @@ export default function Navigation({
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="flex min-w-0 flex-1 items-center lg:flex-none">
+          <div className="flex min-w-0 shrink-0 items-center">
             <BrandLockup
               logoUrl={state.websiteSettings.logos?.portal || state.websiteSettings.logoUrl}
               academyName={state.websiteSettings.academyName || state.settings.academyName}
@@ -666,9 +676,9 @@ export default function Navigation({
             />
           </div>
 
-          {renderSearch("ml-auto hidden min-w-0 shrink-0 md:block", "right-0 w-[min(22rem,calc(100vw-2rem))]", "h-10 w-40 lg:w-56 xl:w-60")}
+          {renderSearch("mx-auto hidden w-full max-w-[22rem] min-w-0 md:block", "left-0 right-0 w-full", "h-10 w-full")}
 
-          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 lg:ml-2 lg:gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-between gap-2 md:flex-none md:justify-end md:gap-3 lg:gap-4">
             <button
               type="button"
               onClick={() => setMobileSearchOpen((open) => !open)}
@@ -676,7 +686,7 @@ export default function Navigation({
               aria-expanded={mobileSearchOpen}
               aria-controls="portal-mobile-search"
               className={cn(
-                "grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 md:hidden",
+                "grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 md:hidden",
                 mobileSearchOpen && "bg-white/15",
               )}
             >
@@ -684,7 +694,7 @@ export default function Navigation({
             </button>
             <PortalInbox />
             <div className="shrink-0 text-white"><KnockNotificationBell /></div>
-            <LanguageSwitcher tone="dark" className="hidden h-10 shrink-0 items-center sm:flex sm:h-11" />
+            <LanguageSwitcher tone="dark" className="hidden shrink-0 items-center sm:flex" />
             {onExitToPublic && (
               <button
                 type="button"
@@ -701,7 +711,7 @@ export default function Navigation({
               title="My profile"
               aria-label="Open my profile"
               className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-auto sm:justify-start sm:gap-2 sm:rounded-xl sm:px-2",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-0 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-auto sm:justify-start sm:gap-2 sm:px-2",
                 view === "profile" && "bg-white/10",
               )}
             >
@@ -718,14 +728,6 @@ export default function Navigation({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={logout}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 max-[359px]:hidden"
-              aria-label="Sign out"
-            >
-              <LogOut className="h-5 w-5" />
-            </button>
           </div>
         </div>
         {mobileSearchOpen && (
@@ -772,42 +774,44 @@ export default function Navigation({
             aria-label="Portal navigation"
             className="aoh-drawer absolute inset-y-0 left-0 flex max-h-[100dvh] w-[min(19rem,92vw)] flex-col overflow-hidden rounded-r-3xl border-r-[3px] border-[#D4AF37] bg-gradient-to-b from-white via-emerald-50/40 to-amber-50/50 shadow-2xl shadow-emerald-950/30 dark:from-slate-950 dark:via-emerald-950/40 dark:to-slate-950"
           >
-            <div className="flex shrink-0 items-start gap-2.5 border-b border-white/10 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 px-3 py-3 text-white shadow-md shadow-emerald-950/20">
-              <UserAvatar
-                noProfile
-                user={currentUser ?? { name: "Guest" }}
-                className="h-11 w-11 shrink-0 text-sm ring-2 ring-white/25"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{currentUser?.name ?? "Portal member"}</p>
-                <p className="truncate text-[11px] text-white/70">
-                  {currentUser?.title ?? (currentUser ? displayRole(currentUser.role) : "")}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => go("profile")}
-                    className="inline-flex h-8 items-center rounded-lg bg-white px-3 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
-                  >
-                    My profile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setDrawer(false); logout(); }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Sign out
-                  </button>
+            <div className="shrink-0 border-b border-white/10 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 px-3 py-3 text-white shadow-md shadow-emerald-950/20">
+              <div className="flex items-start gap-2.5">
+                <UserAvatar
+                  noProfile
+                  user={currentUser ?? { name: "Guest" }}
+                  className="h-11 w-11 shrink-0 text-sm ring-2 ring-white/25"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{currentUser?.name ?? "Portal member"}</p>
+                  <p className="truncate text-[11px] text-white/70">
+                    {currentUser?.title ?? (currentUser ? displayRole(currentUser.role) : "")}
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawer(false)}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                  aria-label="Close navigation"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setDrawer(false)}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-amber-300/70"
-                aria-label="Close navigation"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="mt-3 flex flex-nowrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => go("profile")}
+                  className="inline-flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-white px-3 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                >
+                  My profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setDrawer(false); logout(); }}
+                  className="inline-flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                >
+                  Sign out
+                </button>
+              </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col">{sidebar}</div>
           </div>

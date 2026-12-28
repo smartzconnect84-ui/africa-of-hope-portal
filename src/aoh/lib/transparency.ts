@@ -2,6 +2,7 @@ import { supabase } from '@/aoh/integrations/supabase/client';
 import { validateFile, MAX_DOCUMENT_BYTES } from './storage';
 import { newUuid } from './ids';
 import { blobEnabled, deleteBlob, isBlobPath, putBlob, signedBlobUrl } from './blobStore';
+import { uploadToStorageWithProgress } from './uploadProgress';
 
 export const REPORT_CATEGORIES = ['Registration papers', 'Audited accounts', 'Annual reports'] as const;
 export type ReportCategory = typeof REPORT_CATEGORIES[number];
@@ -44,8 +45,7 @@ export async function createReport(input: ReportInput, file: File): Promise<void
     console.warn('B2 report upload failed; using Supabase Storage.', error);
   }
   if (!storedInB2) {
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { contentType: 'application/pdf', upsert: false });
-    if (uploadError) throw new Error(uploadError.message);
+    await uploadToStorageWithProgress(bucket, path, file, { contentType: 'application/pdf', upsert: false, label: file.name });
   }
   const { error } = await supabase.from('transparency_reports').insert({ ...input, id, file_path: filePath, published: false });
   if (error) {

@@ -8,6 +8,7 @@ import {
   FileDown,
   FileText,
   Film,
+  Loader2,
   Pencil,
   PlayCircle,
   LineChart,
@@ -43,6 +44,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from "@/aoh/components/ui/label";
 import { cn } from "@/aoh/lib/utils";
 import { EmptyState, panelClass, SectionHeader, StatCard } from "./Navigation";
+import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import EnquiryInbox from "./portal/EnquiryInbox";
 import OneSignalAdminPanel from "./admin/OneSignalAdminPanel";
 import EngagementInbox from "./portal/EngagementInbox";
@@ -101,6 +103,7 @@ function exportPdf(filename: string, title: string, rows: Record<string, unknown
 }
 
 export default function OperationsHub({ personalOnly = false }: { personalOnly?: boolean }) {
+  const uploadPercent = useUploadPercent();
   const { state, currentUser } = useApp();
   const permissions = usePermissions();
   const [selectedTab, setTab] = useState<HubTab>("resources");
@@ -237,7 +240,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
               <Button variant="outline" disabled={loading || !!loadError || !resourceRows.length} onClick={() => exportRows("my-files.csv", resourceRows)}>CSV</Button>
               <Button variant="outline" disabled={loading || !!loadError || !resourceRows.length} onClick={() => exportPdf("my-files.pdf", "My private file register", resourceRows)}>PDF</Button>
               <select value={category} onChange={(event) => setCategory(event.target.value as DocumentCategory)} className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" aria-label="Resource category">{DOCUMENT_CATEGORIES.map((item) => <option key={item}>{item}</option>)}</select>
-              <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-emerald-800 px-3 text-sm font-medium text-white hover:bg-emerald-700", (!canManageResources || busy) && "pointer-events-none opacity-50")}><Upload data-icon="inline-start" />{busy ? "Working…" : "Upload"}<input type="file" className="sr-only" accept={DOCUMENT_TYPES.join(",")} onChange={handleUpload} disabled={!canManageResources || busy} /></label>
+              <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-emerald-800 px-3 text-sm font-medium text-white hover:bg-emerald-700", (!canManageResources || busy) && "pointer-events-none opacity-50")}>{busy ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Uploading {uploadPercent ?? 0}%</> : <><Upload data-icon="inline-start" />Upload</>}<input type="file" className="sr-only" accept={DOCUMENT_TYPES.join(",")} onChange={handleUpload} disabled={!canManageResources || busy} /></label>
             </div>
           </div>
           <div className="relative mt-5"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources" className="pl-9" /></div>

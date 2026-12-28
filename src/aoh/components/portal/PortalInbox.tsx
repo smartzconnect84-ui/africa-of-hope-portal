@@ -52,7 +52,7 @@ export default function PortalInbox() {
         aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
         aria-expanded={open}
         title="Messages"
-        className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11"
+        className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11"
       >
         <MessageCircle className="h-5 w-5" />
         {unread > 0 && (

@@ -142,7 +142,7 @@ export function LanguageSwitcher({ tone = "light", className }: { tone?: "light"
         aria-label={`Language / Lugha / Langue — ${current.label}`}
         title={current.label}
         className={cn(
-          "flex h-9 min-h-9 min-w-9 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 sm:h-10 sm:min-h-10 sm:min-w-10 sm:px-2.5",
+          "flex h-10 min-h-10 min-w-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 sm:h-11 sm:min-h-11 sm:min-w-11 sm:px-3",
           tone === "dark"
             ? "bg-white/10 text-white hover:bg-white/15"
             : "bg-slate-900/[0.04] text-slate-700 hover:bg-slate-900/[0.08]",

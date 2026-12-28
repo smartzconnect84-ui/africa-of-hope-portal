@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { EmptyState, SectionHeader, panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
 import PromotionCreative from "./PromotionCreative";
+import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import {
   addPromotionCategory, createPromotion, deletePromotion, deletePromotionCategory, duplicatePromotion,
   FREQUENCY_OPTIONS, listAllPromotions, listPromotionActivity, listPromotionCategories, loadPromotionStats,
@@ -77,6 +78,7 @@ const phaseTone: Record<string, string> = {
 function ImageField({ label, value, onChange, onError, folder }: { label: string; value: string; onChange: (url: string) => void; onError: (msg: string) => void; folder: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const uploadPercent = useUploadPercent();
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
@@ -97,7 +99,7 @@ function ImageField({ label, value, onChange, onError, folder }: { label: string
         <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={`Paste a URL or upload an image for ${folder}`} />
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload
+          {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {uploadPercent ?? 0}%</> : <><Upload className="h-4 w-4" /> Upload</>}
         </Button>
       </div>
       {value ? <img src={value} alt="Preview" className="mt-2 h-20 w-full rounded-lg border object-cover" loading="lazy" /> : null}
