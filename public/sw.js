@@ -331,7 +331,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/assets/")) {
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/assets-")) {
     // Vite emits content-hashed filenames, so these are safe to keep forever.
     event.respondWith(cacheFirstAsset(request));
     return;

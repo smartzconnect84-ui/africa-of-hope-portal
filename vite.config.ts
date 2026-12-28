@@ -35,6 +35,10 @@ function reresolveImportersOnDelete(): Plugin {
 }
 
 export default defineConfig({
+  // Set by scripts/build-sites.mjs to a new folder for each production build.
+  build: {
+    assetsDir: process.env.AOH_ASSET_DIR || "assets",
+  },
   plugins: [
     // Order is load-bearing: tanstackStart() MUST precede viteReact().
     // @tanstack/react-start (1.168 and the 1.169 line on Vite 8) bundles its

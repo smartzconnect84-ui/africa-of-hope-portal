@@ -74,8 +74,15 @@ const NOT_FOUND_HTML = `<!doctype html>
 function withHeaders(response, url) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
-  if (url.pathname.startsWith("/assets/")) {
-    headers.set("cache-control", "public, max-age=31536000, immutable");
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/assets-")) {
+    // Never cache a miss. A 404 stored as immutable stays in the browser for a
+    // year, so a page that loads while a new build is still propagating keeps
+    // failing on files that exist seconds later (blank site after a deploy).
+    headers.set(
+      "cache-control",
+      response.ok ? "public, max-age=31536000, immutable" : "no-store, max-age=0",
+    );
+    if (!response.ok) headers.set("cdn-cache-control", "no-store");
   }
   return new Response(response.body, {
     status: response.status,

@@ -20,10 +20,19 @@ const root = process.cwd();
 const assetsDir = path.join(root, "sites/assets");
 const clientDir = path.join(root, "dist/client");
 
+// A new folder for every build. Asset filenames can stay the same when only
+// the worker changes, so a browser that cached a 404 during a rollout would
+// keep a blank page. A fresh folder path makes every browser fetch new files.
+const assetDir = process.env.AOH_ASSET_DIR || `assets-${Date.now().toString(36)}`;
+
 if (!process.argv.includes("--skip-vite")) {
   // Remove old hashed files so stale chunks from earlier builds never deploy.
   await rm(clientDir, { recursive: true, force: true });
-  execFileSync("npx", ["vite", "build"], { stdio: "inherit", cwd: root });
+  execFileSync("npx", ["vite", "build"], {
+    stdio: "inherit",
+    cwd: root,
+    env: { ...process.env, AOH_ASSET_DIR: assetDir },
+  });
 }
 
 // Speed: preloads emitted with fetchPriority="low" make the app's own script
@@ -32,10 +41,10 @@ if (!process.argv.includes("--skip-vite")) {
 const builtIndex = path.join(clientDir, "index.html");
 let indexSource = await readFile(builtIndex, "utf8");
 indexSource = indexSource.replace(/\s(?:fetchPriority|fetchpriority)="low"/g, "");
-const builtAssets = await readdir(path.join(clientDir, "assets")).catch(() => []);
+const builtAssets = await readdir(path.join(clientDir, assetDir)).catch(() => []);
 const earlyChunks = builtAssets.filter((name) => /^(entry|PublicMarketingSite)-[^/]+\.js$/.test(name));
 for (const name of earlyChunks) {
-  const href = `/assets/${name}`;
+  const href = `/${assetDir}/${name}`;
   if (!indexSource.includes(href)) {
     indexSource = indexSource.replace("</head>", `<link rel="modulepreload" href="${href}"/></head>`);
   }
@@ -104,5 +113,6 @@ const manifest = {
 };
 await writeFile(path.join(root, "deploy.json"), JSON.stringify(manifest, null, 2) + "\n");
 
+console.log(`[sites] assets: ${assetDir}`);
 console.log(`[sites] index.html ${(size / 1024).toFixed(1)} kB`);
 console.log(`[sites] manifest: ${path.join(root, "deploy.json")}`);
