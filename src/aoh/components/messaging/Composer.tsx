@@ -536,7 +536,7 @@ export default function Composer({
       )}
 
       <div className="flex items-end gap-1 sm:gap-1.5">
-        <TranslateMenu align="left" className="[&>button]:h-10 [&>button]:w-10" />
+        <TranslateMenu align="left" placement="above" className="[&>button]:h-10 [&>button]:w-10" />
         <button
           type="button"
           onClick={() => {

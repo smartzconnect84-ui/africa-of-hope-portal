@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Languages } from "lucide-react";
 import { TRANSLATE_LANGUAGES, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
 import { useLocale } from "@/aoh/lib/locale";
@@ -12,14 +12,19 @@ import { cn } from "@/aoh/lib/utils";
  */
 export default function TranslateMenu({
   align = "right",
+  placement = "below",
   className,
 }: {
   align?: "left" | "right";
+  placement?: "above" | "below";
   className?: string;
 }) {
   const pref = useTranslatePref();
   const { setLang } = useLocale();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -30,6 +35,42 @@ export default function TranslateMenu({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // Keep the menu inside the visible screen for both the header button and the
+  // composer button on small phones, opening above the composer when needed.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+    const update = () => {
+      const button = buttonRef.current;
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(288, vw - 24);
+      const height = panelRef.current?.offsetHeight ?? 220;
+      let left = align === "right" ? rect.right - width : rect.left;
+      left = Math.max(12, Math.min(left, vw - width - 12));
+      let top: number;
+      if (placement === "above") {
+        top = rect.top - height - 8;
+        if (top < 8) top = Math.min(rect.bottom + 8, vh - height - 8);
+      } else {
+        top = rect.bottom + 8;
+        if (top + height > vh - 8) top = Math.max(8, rect.top - height - 8);
+      }
+      setPosition({ top: Math.max(8, top), left, width });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [open, align, placement]);
+
   const choose = (code: string) => {
     setTranslatePref({ target: code });
     setLang(code === "sw" ? "sw" : code === "fr" ? "fr" : "en");
@@ -38,6 +79,7 @@ export default function TranslateMenu({
   return (
     <div className={cn("relative shrink-0", className)}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Chat language and translation"
@@ -60,10 +102,13 @@ export default function TranslateMenu({
             onClick={() => setOpen(false)}
           />
           <div
-            className={cn(
-              "absolute top-10 z-40 w-[min(18rem,calc(100vw-1.5rem))] space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-xl",
-              align === "right" ? "right-0" : "left-0",
-            )}
+            ref={panelRef}
+            className="fixed z-40 max-h-[calc(100dvh-1rem)] space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-xl"
+            style={
+              position
+                ? { top: position.top, left: position.left, width: position.width }
+                : { top: 0, left: 0, width: "min(18rem, calc(100vw - 1.5rem))", visibility: "hidden" }
+            }
           >
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-slate-500">My language</span>
