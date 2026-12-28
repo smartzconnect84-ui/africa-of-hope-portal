@@ -4,14 +4,19 @@ import {
   Bookmark,
   BookmarkCheck,
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   ExternalLink,
   Images,
   ListTree,
   Loader2,
   Maximize,
   Minimize,
+  RefreshCw,
+  Search,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -29,6 +34,12 @@ interface RawOutlineItem {
   items?: RawOutlineItem[];
 }
 
+interface SearchHit {
+  page: number;
+  snippet: string;
+  count: number;
+}
+
 export interface FlipbookViewerProps {
   src: string;
   title: string;
@@ -36,14 +47,16 @@ export interface FlipbookViewerProps {
   bookmarks?: number[];
   onPageChange?: (pageIndex: number) => void;
   onBookmarksChange?: (bookmarks: number[]) => void;
-  onComplete?: () => void;
+  onRefreshUrl?: () => Promise<string>;
   className?: string;
 }
 
 /**
- * Digital textbook/manual reader. The original PDF stays untouched: pages are
- * rendered with PDF.js, with turn animation, thumbnails, TOC, zoom, bookmarks,
- * touch navigation and full-screen reading.
+ * PDF reader powered by Mozilla PDF.js. Pages are drawn inside the app with
+ * page navigation, thumbnails, PDF outline, in-document text search, zoom,
+ * fit-width/fit-page, bookmarks, touch controls, full-screen reading and
+ * persisted reading position. Only the current page and nearby thumbnails are
+ * rendered, so large documents load progressively.
  */
 export default function FlipbookViewer({
   src,
@@ -52,7 +65,7 @@ export default function FlipbookViewer({
   bookmarks = [],
   onPageChange,
   onBookmarksChange,
-  onComplete,
+  onRefreshUrl,
   className,
 }: FlipbookViewerProps) {
   const shellRef = useRef<HTMLDivElement>(null);
@@ -60,17 +73,22 @@ export default function FlipbookViewer({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const completedRef = useRef(false);
+  const pageRef = useRef(Math.max(0, initialPage));
   const maxVisitedRef = useRef(0);
+  const textCacheRef = useRef<Map<number, string>>(new Map());
+  const searchTokenRef = useRef(0);
 
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(Math.max(0, initialPage));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
   const [rendering, setRendering] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [fitMode, setFitMode] = useState<"width" | "page">("width");
   const [stageWidth, setStageWidth] = useState(720);
+  const [stageHeight, setStageHeight] = useState(640);
   const [panel, setPanel] = useState<"none" | "toc" | "thumbs">("none");
   const [outline, setOutline] = useState<OutlineEntry[]>([]);
   const [fullscreen, setFullscreen] = useState(false);
@@ -78,19 +96,32 @@ export default function FlipbookViewer({
   const [direction, setDirection] = useState<"next" | "prev" | "none">("none");
   const [turnKey, setTurnKey] = useState(0);
   const [resumeNotice, setResumeNotice] = useState("");
-  const [pageInput, setPageInput] = useState("1");
+  const [pageInput, setPageInput] = useState(String(Math.max(0, initialPage) + 1));
+  const [retrySrc, setRetrySrc] = useState<string | null>(null);
+  const [loadNonce, setLoadNonce] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [searchIndex, setSearchIndex] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const [searchProgress, setSearchProgress] = useState(0);
+
   const initialPageRef = useRef(initialPage);
-  initialPageRef.current = initialPage;
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  initialPageRef.current = Math.max(0, initialPage);
   const onPageChangeRef = useRef(onPageChange);
   onPageChangeRef.current = onPageChange;
 
-  // Track the reader width so pages fit the screen like a real book.
+  // Track the reader width/height so pages fit the screen like a real book.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const update = () => setStageWidth(Math.max(240, el.clientWidth - 28));
+    const update = () => {
+      setStageWidth(Math.max(240, el.clientWidth - 28));
+      setStageHeight(Math.max(260, el.clientHeight - 24));
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -107,16 +138,27 @@ export default function FlipbookViewer({
   useEffect(() => {
     let active = true;
     let loadingTask: { destroy?: () => void } | null = null;
+    const activeSrc = retrySrc ?? src;
+    const isRetry = Boolean(retrySrc) || loadNonce > 0;
+    const requestedStart = isRetry ? pageRef.current : initialPageRef.current;
+
+    searchTokenRef.current += 1;
     setDoc(null);
     setNumPages(0);
     setError("");
+    setPageError("");
     setLoading(true);
     setOutline([]);
     setZoom(1);
+    setFitMode("width");
     setPanel("none");
     setResumeNotice("");
-    completedRef.current = false;
-    maxVisitedRef.current = 0;
+    setSearching(false);
+    setSearchResults([]);
+    setSubmittedQuery("");
+    setSearchIndex(0);
+    setSearchOpen(false);
+    textCacheRef.current = new Map();
     setMaxVisited(0);
 
     (async () => {
@@ -124,14 +166,15 @@ export default function FlipbookViewer({
         const pdfjs = await import("pdfjs-dist");
         const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
         pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-        const task = pdfjs.getDocument({ url: src });
+        const task = pdfjs.getDocument({ url: activeSrc });
         loadingTask = task as unknown as { destroy?: () => void };
         const loaded = await task.promise;
         if (!active) return;
         setDoc(loaded);
         setNumPages(loaded.numPages);
 
-        const start = Math.max(0, Math.min(loaded.numPages - 1, initialPageRef.current));
+        const start = Math.max(0, Math.min(loaded.numPages - 1, requestedStart));
+        pageRef.current = start;
         if (start > 0) {
           setResumeNotice(`Resumed at page ${start + 1}`);
           window.setTimeout(() => setResumeNotice(""), 4500);
@@ -175,7 +218,7 @@ export default function FlipbookViewer({
         if (!active) return;
         const name = err instanceof Error ? err.name : "";
         if (name === "AbortException") return;
-        setError("The digital manual could not be opened in flipbook mode. Use Open PDF below, or check your connection.");
+        setError("This PDF could not be opened. The file may be damaged or the secure link may have expired.");
       } finally {
         if (active) setLoading(false);
       }
@@ -186,13 +229,14 @@ export default function FlipbookViewer({
       renderTaskRef.current?.cancel();
       try { loadingTask?.destroy?.(); } catch { /* ignore */ }
     };
-  }, [src]);
+  }, [src, retrySrc, loadNonce]);
 
   // Render the current page.
   useEffect(() => {
     if (!doc || !numPages) return;
     let cancelled = false;
     setRendering(true);
+    setPageError("");
     const targetPage = Math.max(0, Math.min(numPages - 1, page));
     (async () => {
       try {
@@ -201,7 +245,8 @@ export default function FlipbookViewer({
         const canvas = canvasRef.current;
         if (!canvas) return;
         const base = pdfPage.getViewport({ scale: 1 });
-        const fitScale = stageWidth / base.width;
+        const widthScale = stageWidth / base.width;
+        const fitScale = fitMode === "page" ? Math.min(widthScale, stageHeight / base.height) : widthScale;
         const cssScale = Math.max(0.1, fitScale * zoom);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const viewport = pdfPage.getViewport({ scale: cssScale * dpr });
@@ -220,51 +265,142 @@ export default function FlipbookViewer({
         if (cancelled) return;
         const name = err instanceof Error ? err.name : "";
         if (name !== "RenderingCancelledException" && name !== "AbortException") {
-          setError("This page could not be drawn. Try zooming out or open the PDF directly.");
+          setPageError("This page could not be drawn. Try refreshing access, zooming out or downloading the PDF.");
         }
         setRendering(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [doc, numPages, page, zoom, stageWidth]);
+  }, [doc, numPages, page, zoom, fitMode, stageWidth, stageHeight]);
 
   useEffect(() => {
     setPageInput(String(page + 1));
   }, [page]);
 
-  const completeIfNeeded = useCallback((index: number) => {
-    if (index === numPages - 1 && !completedRef.current) {
-      completedRef.current = true;
-      onCompleteRef.current?.();
-    }
-  }, [numPages]);
-
   const goToPage = useCallback((next: number, dir?: "next" | "prev") => {
     if (!numPages) return;
     const clamped = Math.max(0, Math.min(numPages - 1, next));
-    if (clamped === page) return;
-    setDirection(dir ?? (clamped > page ? "next" : "prev"));
+    if (clamped === pageRef.current) return;
+    setDirection(dir ?? (clamped > pageRef.current ? "next" : "prev"));
     setTurnKey((k) => k + 1);
+    pageRef.current = clamped;
     setPage(clamped);
     onPageChangeRef.current?.(clamped);
     if (clamped > maxVisitedRef.current) {
       maxVisitedRef.current = clamped;
       setMaxVisited(clamped);
     }
-    completeIfNeeded(clamped);
-  }, [completeIfNeeded, numPages, page]);
+  }, [numPages]);
 
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goToPage(page + 1, "next"); }
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goToPage(page - 1, "prev"); }
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goToPage(pageRef.current + 1, "next"); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goToPage(pageRef.current - 1, "prev"); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goToPage, page]);
+  }, [goToPage]);
+
+  const cancelSearch = useCallback(() => {
+    searchTokenRef.current += 1;
+    setSearching(false);
+  }, []);
+
+  const runSearch = useCallback(async (raw: string) => {
+    const query = raw.trim();
+    setSubmittedQuery(query);
+    searchTokenRef.current += 1;
+    const token = searchTokenRef.current;
+    if (!query) {
+      setSearchResults([]);
+      setSearchIndex(0);
+      setSearching(false);
+      return;
+    }
+    if (!doc || !numPages) return;
+    setSearching(true);
+    setSearchResults([]);
+    setSearchIndex(0);
+    setSearchProgress(0);
+    const needle = query.toLowerCase();
+    const found: SearchHit[] = [];
+    try {
+      for (let i = 0; i < numPages; i++) {
+        if (token !== searchTokenRef.current) return;
+        let text = textCacheRef.current.get(i);
+        if (text === undefined) {
+          const pdfPage = await doc.getPage(i + 1);
+          const content = await pdfPage.getTextContent();
+          text = content.items
+            .map((item) => ("str" in item ? item.str : ""))
+            .join(" ")
+            .replace(/\s+/g, " ")
+            .trim();
+          textCacheRef.current.set(i, text);
+        }
+        const haystack = text.toLowerCase();
+        let index = haystack.indexOf(needle);
+        if (index !== -1) {
+          let matches = 0;
+          let snippet = "";
+          while (index !== -1 && matches < 20) {
+            if (!snippet) {
+              const from = Math.max(0, index - 45);
+              const to = Math.min(text.length, index + query.length + 75);
+              snippet = `${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`;
+            }
+            matches += 1;
+            index = haystack.indexOf(needle, index + Math.max(1, needle.length));
+          }
+          found.push({ page: i, snippet, count: matches });
+          if (token === searchTokenRef.current) setSearchResults([...found]);
+        }
+        if (token === searchTokenRef.current) setSearchProgress(i + 1);
+        if (i % 4 === 3) await new Promise((resolve) => window.setTimeout(resolve, 0));
+      }
+      if (token !== searchTokenRef.current) return;
+      setSearchResults(found);
+      if (found.length) {
+        const atOrAfter = found.findIndex((hit) => hit.page >= pageRef.current);
+        const target = atOrAfter >= 0 ? atOrAfter : 0;
+        setSearchIndex(target);
+        goToPage(found[target].page, found[target].page > pageRef.current ? "next" : "prev");
+      }
+    } catch {
+      if (token === searchTokenRef.current) setSearchResults([]);
+    } finally {
+      if (token === searchTokenRef.current) setSearching(false);
+    }
+  }, [doc, numPages, goToPage]);
+
+  const jumpToResult = (nextIndex: number) => {
+    if (!searchResults.length) return;
+    const bounded = ((nextIndex % searchResults.length) + searchResults.length) % searchResults.length;
+    setSearchIndex(bounded);
+    const hit = searchResults[bounded];
+    goToPage(hit.page, hit.page >= pageRef.current ? "next" : "prev");
+  };
+
+  const refreshAccess = async () => {
+    setRefreshing(true);
+    setError("");
+    try {
+      if (onRefreshUrl) {
+        const refreshed = await onRefreshUrl();
+        if (refreshed) { setRetrySrc(refreshed); setLoadNonce((n) => n + 1); }
+        else setLoadNonce((n) => n + 1);
+      } else {
+        setLoadNonce((n) => n + 1);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not refresh the secure PDF link. Try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const readingPercent = numPages ? Math.round(((maxVisited + 1) / numPages) * 100) : 0;
   const bookmarked = bookmarks.includes(page);
@@ -298,10 +434,14 @@ export default function FlipbookViewer({
     return (
       <div className={cn("rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center", className)}>
         <BookOpen className="mx-auto h-8 w-8 text-amber-700" />
-        <p className="mt-2 text-sm font-semibold text-amber-950">{error}</p>
-        <a href={src} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
-          <ExternalLink className="h-4 w-4" /> Open PDF
-        </a>
+        <p className="mx-auto mt-2 max-w-md text-sm font-semibold text-amber-950">{error}</p>
+        <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-amber-900/75">This PDF is private and opens through a short-lived secure link. Refreshing access keeps your saved page.</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => void refreshAccess()} disabled={refreshing} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:opacity-60">
+            <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} /> Refresh secure link
+          </button>
+          <button type="button" onClick={() => setLoadNonce((n) => n + 1)} className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-bold text-amber-950 transition hover:bg-amber-100">Try again</button>
+        </div>
       </div>
     );
   }
@@ -313,12 +453,12 @@ export default function FlipbookViewer({
       data-aoh-flipbook
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-amber-900/10 bg-gradient-to-r from-emerald-950 to-emerald-900 px-3 py-2 text-white">
+      <div className="flex flex-wrap items-center gap-1 border-b border-amber-900/10 bg-gradient-to-r from-emerald-950 to-emerald-900 px-2.5 py-2 text-white sm:gap-1.5 sm:px-3">
         <div className="mr-auto flex min-w-0 items-center gap-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-emerald-950"><BookOpen className="h-4 w-4" /></span>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{title}</p>
-            <p className="text-[11px] text-emerald-100/75">Digital manual · Page {numPages ? page + 1 : 0} of {numPages || "…"}</p>
+            <p className="text-[11px] text-emerald-100/75">PDF · Page {numPages ? page + 1 : 0} of {numPages || "…"}</p>
           </div>
         </div>
         <button type="button" onClick={() => setPanel((p) => (p === "toc" ? "none" : "toc"))} aria-pressed={panel === "toc"} title="Contents" aria-label="Table of contents" className={cn("rounded-lg p-2 transition hover:bg-white/10", panel === "toc" ? "bg-amber-400 text-emerald-950" : "text-white/85")}>
@@ -327,18 +467,78 @@ export default function FlipbookViewer({
         <button type="button" onClick={() => setPanel((p) => (p === "thumbs" ? "none" : "thumbs"))} aria-pressed={panel === "thumbs"} title="Page thumbnails" aria-label="Page thumbnails" className={cn("rounded-lg p-2 transition hover:bg-white/10", panel === "thumbs" ? "bg-amber-400 text-emerald-950" : "text-white/85")}>
           <Images className="h-4 w-4" />
         </button>
+        <button type="button" onClick={() => { const open = !searchOpen; setSearchOpen(open); if (!open) cancelSearch(); }} aria-pressed={searchOpen} title="Search in PDF" aria-label="Search in PDF" className={cn("rounded-lg p-2 transition hover:bg-white/10", searchOpen ? "bg-amber-400 text-emerald-950" : "text-white/85")}>
+          <Search className="h-4 w-4" />
+        </button>
         <button type="button" onClick={toggleBookmark} aria-pressed={bookmarked} title={bookmarked ? "Remove bookmark" : "Bookmark this page"} aria-label={bookmarked ? "Remove bookmark" : "Bookmark this page"} className={cn("rounded-lg p-2 transition hover:bg-white/10", bookmarked ? "text-amber-300" : "text-white/85")}>
           {bookmarked ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
         </button>
         <span className="mx-0.5 h-5 w-px bg-white/15" aria-hidden="true" />
         <button type="button" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="Zoom out" title="Zoom out" className="rounded-lg p-2 text-white/85 transition hover:bg-white/10"><ZoomOut className="h-4 w-4" /></button>
-        <span className="w-11 text-center font-mono text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+        <span className="w-10 text-center font-mono text-[11px] tabular-nums">{Math.round(zoom * 100)}%</span>
         <button type="button" onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in" title="Zoom in" className="rounded-lg p-2 text-white/85 transition hover:bg-white/10"><ZoomIn className="h-4 w-4" /></button>
-        <button type="button" onClick={() => setZoom(1)} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-white/85 transition hover:bg-white/10">Fit</button>
+        <button type="button" onClick={() => { setFitMode("width"); setZoom(1); }} aria-pressed={fitMode === "width" && zoom === 1} title="Fit PDF page to width" className={cn("rounded-lg px-2 py-1.5 text-[11px] font-semibold transition hover:bg-white/10", fitMode === "width" && zoom === 1 ? "bg-white/20 text-white" : "text-white/85")}>Fit width</button>
+        <button type="button" onClick={() => { setFitMode("page"); setZoom(1); }} aria-pressed={fitMode === "page" && zoom === 1} title="Fit whole PDF page" className={cn("rounded-lg px-2 py-1.5 text-[11px] font-semibold transition hover:bg-white/10", fitMode === "page" && zoom === 1 ? "bg-white/20 text-white" : "text-white/85")}>Fit page</button>
         <button type="button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? "Exit full-screen" : "Full-screen"} title={fullscreen ? "Exit full-screen" : "Full-screen"} className="rounded-lg p-2 text-white/85 transition hover:bg-white/10">
           {fullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
         </button>
       </div>
+
+      {searchOpen && (
+        <div className="border-b border-amber-900/10 bg-[#fffdf8] px-3 py-2.5">
+          <form
+            className="flex flex-wrap items-center gap-1.5"
+            onSubmit={(e) => { e.preventDefault(); void runSearch(searchQuery); }}
+          >
+            <div className="relative min-w-[140px] flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                aria-label="Search inside PDF"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search inside this PDF…"
+                className="h-9 w-full rounded-lg border border-amber-900/15 bg-white pl-8 pr-2.5 text-xs text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              />
+            </div>
+            <button type="submit" disabled={searching || !searchQuery.trim()} className="h-9 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white transition hover:bg-emerald-800 disabled:opacity-50">
+              {searching ? "Searching…" : "Search"}
+            </button>
+            <button type="button" onClick={() => jumpToResult(searchIndex - 1)} disabled={!searchResults.length} aria-label="Previous search match" title="Previous page with a match" className="rounded-lg border border-amber-900/15 p-2 text-slate-700 transition hover:bg-emerald-50 disabled:opacity-35">
+              <ChevronUp className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => jumpToResult(searchIndex + 1)} disabled={!searchResults.length} aria-label="Next search match" title="Next page with a match" className="rounded-lg border border-amber-900/15 p-2 text-slate-700 transition hover:bg-emerald-50 disabled:opacity-35">
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => { setSearchOpen(false); cancelSearch(); }} aria-label="Close PDF search" className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100">
+              <X className="h-4 w-4" />
+            </button>
+          </form>
+          <p className="mt-1.5 text-[11px] font-medium text-slate-500" role="status">
+            {searching && <span>Searching page {searchProgress} of {numPages}… </span>}
+            {!searching && submittedQuery && searchResults.length === 0 && <span>No matches for “{submittedQuery}” in this PDF.</span>}
+            {!searching && searchResults.length > 0 && <span>{searchResults.length} page{searchResults.length === 1 ? "" : "s"} with matches · showing result {searchIndex + 1} of {searchResults.length} (page {searchResults[searchIndex]?.page + 1})</span>}
+            {!submittedQuery && <span>Search scans the real text layer of every page.</span>}
+          </p>
+          {searchResults.length > 0 && (
+            <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto" aria-label="PDF search results">
+              {searchResults.map((hit, index) => (
+                <li key={`${hit.page}-${index}`}>
+                  <button
+                    type="button"
+                    onClick={() => { setSearchIndex(index); goToPage(hit.page, hit.page >= pageRef.current ? "next" : "prev"); }}
+                    className={cn("flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] leading-4 transition", index === searchIndex ? "bg-emerald-100 text-emerald-950" : "text-slate-600 hover:bg-emerald-50")}
+                  >
+                    <span className="shrink-0 font-mono font-bold text-emerald-800">p.{hit.page + 1}</span>
+                    <span className="min-w-0 flex-1 break-words">{hit.snippet}</span>
+                    <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-900">{hit.count}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Reading progress */}
       <div className="h-1.5 w-full bg-amber-900/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingPercent} aria-label="Reading progress">
@@ -397,19 +597,19 @@ export default function FlipbookViewer({
             const t = e.changedTouches[0];
             const dx = t.clientX - start.x;
             const dy = t.clientY - start.y;
-            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) goToPage(page + (dx < 0 ? 1 : -1), dx < 0 ? "next" : "prev");
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) goToPage(pageRef.current + (dx < 0 ? 1 : -1), dx < 0 ? "next" : "prev");
           }}
         >
           {(loading || !doc) && (
             <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 text-emerald-900">
               <Loader2 className="h-8 w-8 animate-spin" />
-              <p className="text-xs font-semibold">Opening digital manual…</p>
+              <p className="text-xs font-semibold">Opening PDF…</p>
             </div>
           )}
 
           {doc && (
             <div className="relative flex w-full justify-center">
-              <button type="button" onClick={() => goToPage(page - 1, "prev")} disabled={page <= 0} aria-label="Previous page" className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-emerald-900 shadow-lg ring-1 ring-amber-900/10 transition hover:bg-emerald-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:-left-1">
+              <button type="button" onClick={() => goToPage(pageRef.current - 1, "prev")} disabled={page <= 0} aria-label="Previous page" className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-emerald-900 shadow-lg ring-1 ring-amber-900/10 transition hover:bg-emerald-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:-left-1">
                 <ChevronLeft className="h-5 w-5" />
               </button>
 
@@ -429,12 +629,11 @@ export default function FlipbookViewer({
                   </div>
                 )}
                 <span className="pointer-events-none absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 font-mono text-[10px] text-white">{page + 1}</span>
-                {/* Page-edge shading for the paper feel */}
                 <span className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/10 to-transparent" aria-hidden="true" />
                 <span className="pointer-events-none absolute inset-y-0 right-0 w-2 bg-gradient-to-l from-black/10 to-transparent" aria-hidden="true" />
               </div>
 
-              <button type="button" onClick={() => goToPage(page + 1, "next")} disabled={page >= numPages - 1} aria-label="Next page" className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-emerald-900 shadow-lg ring-1 ring-amber-900/10 transition hover:bg-emerald-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:-right-1">
+              <button type="button" onClick={() => goToPage(pageRef.current + 1, "next")} disabled={page >= numPages - 1} aria-label="Next page" className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-emerald-900 shadow-lg ring-1 ring-amber-900/10 transition hover:bg-emerald-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:-right-1">
                 <ChevronRight className="h-5 w-5" />
               </button>
             </div>
@@ -443,8 +642,8 @@ export default function FlipbookViewer({
           {resumeNotice && (
             <span className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-emerald-900 px-3 py-1 text-xs font-semibold text-amber-200 shadow-lg">{resumeNotice}</span>
           )}
-          {error && doc && (
-            <p role="alert" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-xl bg-rose-900/90 px-3 py-1.5 text-xs text-white">{error}</p>
+          {pageError && (
+            <p role="alert" className="absolute bottom-3 left-1/2 w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-rose-900/90 px-3 py-1.5 text-center text-xs text-white">{pageError}</p>
           )}
         </div>
 
@@ -456,7 +655,7 @@ export default function FlipbookViewer({
             </div>
             <div className="space-y-2">
               {Array.from({ length: numPages }, (_, i) => (
-                <PageThumbnail key={i} doc={doc} pageIndex={i} active={i === page} nearby={Math.abs(i - page) <= 14 || bookmarks.includes(i)} onSelect={() => goToPage(i)} />
+                <PageThumbnail key={i} doc={doc} pageIndex={i} active={i === page} nearby={Math.abs(i - page) <= 6 || bookmarks.includes(i)} onSelect={() => goToPage(i)} />
               ))}
             </div>
           </aside>
@@ -465,7 +664,7 @@ export default function FlipbookViewer({
 
       {/* Bottom navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-900/10 bg-[#fffdf8] px-3 py-2">
-        <button type="button" onClick={() => goToPage(page - 1, "prev")} disabled={page <= 0 || !doc} className="inline-flex items-center gap-1 rounded-xl border border-amber-900/15 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40">
+        <button type="button" onClick={() => goToPage(pageRef.current - 1, "prev")} disabled={page <= 0 || !doc} className="inline-flex items-center gap-1 rounded-xl border border-amber-900/15 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-40">
           <ChevronLeft className="h-4 w-4" /> Previous page
         </button>
         <form
@@ -493,10 +692,13 @@ export default function FlipbookViewer({
           of {numPages || "…"} · {readingPercent}% read
         </form>
         <div className="flex items-center gap-2">
-          <a href={src} target="_blank" rel="noopener noreferrer" className="hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 sm:inline-flex" title="Open original PDF">
+          <button type="button" onClick={() => void refreshAccess()} disabled={refreshing} title="Refresh secure link" aria-label="Refresh secure link" className="hidden rounded-xl p-2 text-emerald-800 transition hover:bg-emerald-50 sm:inline-flex disabled:opacity-40">
+            <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+          </button>
+          <a href={src} target="_blank" rel="noopener noreferrer" className="hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 md:inline-flex" title="Open original PDF in a new tab">
             <ExternalLink className="h-3.5 w-3.5" /> Open PDF
           </a>
-          <button type="button" onClick={() => goToPage(page + 1, "next")} disabled={page >= numPages - 1 || !doc} className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-800 disabled:opacity-40">
+          <button type="button" onClick={() => goToPage(pageRef.current + 1, "next")} disabled={page >= numPages - 1 || !doc} className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-800 disabled:opacity-40">
             Next page <ChevronRight className="h-4 w-4" />
           </button>
         </div>

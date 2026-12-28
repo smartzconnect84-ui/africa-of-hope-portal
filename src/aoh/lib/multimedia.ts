@@ -1,7 +1,20 @@
 import type { LearningUnit, LessonType, TrainingMaterial } from "./academics";
 import type { LearningMemory } from "./learningMemory";
 
-export type MediaKind = "video" | "image" | "audio" | "document" | "flipbook" | "epub" | "interactive" | "link" | "unsupported";
+export type MediaKind = "video" | "image" | "audio" | "document" | "flipbook" | "epub" | "word" | "presentation" | "interactive" | "link" | "unsupported";
+
+export type DocumentFormat = "pdf" | "epub" | "pptx" | "docx" | "spreadsheet" | "legacy-office" | "csv" | "text" | "unsupported";
+
+/** Reading position saved for one attached resource. */
+export interface MaterialReaderState {
+  currentPage?: number;
+  bookmarks?: number[];
+  epubCfi?: string;
+  epubProgress?: number;
+  slideIndex?: number;
+  imageIndex?: number;
+  positionSeconds?: number;
+}
 
 export interface ViewerState {
   notes?: string;
@@ -13,6 +26,12 @@ export interface ViewerState {
   epubCfi?: string;
   /** Completion percentage of the e-book, 0–100. */
   epubProgress?: number;
+  /** Last presentation slide (0-based). */
+  slideIndex?: number;
+  /** Last video/audio playback position in seconds. */
+  positionSeconds?: number;
+  /** Per-material reading positions so a lesson with several books keeps each one. */
+  byMaterial?: Record<string, MaterialReaderState>;
 }
 
 export const LESSON_TYPE_LABEL: Record<LessonType, string> = {
@@ -71,10 +90,12 @@ export function embedUrl(url?: string | null): string | null {
 }
 
 const OFFICE_EXT = new Set(["doc", "docx", "xls", "xlsx", "ppt", "pptx"]);
+const SPREADSHEET_EXT = new Set(["xls", "xlsx"]);
+const LEGACY_OFFICE_EXT = new Set(["doc", "ppt"]);
+const TEXT_EXT = new Set(["txt", "csv", "md", "vtt", "json"]);
 const IMAGE_EXT = new Set(["jpg", "jpeg", "png", "webp", "gif", "svg", "bmp", "avif"]);
 const VIDEO_EXT = new Set(["mp4", "webm", "mov", "m4v", "ogv"]);
 const AUDIO_EXT = new Set(["mp3", "wav", "ogg", "m4a", "aac", "flac", "opus"]);
-const TEXT_EXT = new Set(["txt", "csv", "md", "vtt", "json"]);
 const EPUB_EXT = new Set(["epub"]);
 
 export function isEpubMaterial(mat: TrainingMaterial): boolean {
@@ -95,6 +116,35 @@ export function isPdfMaterial(mat: TrainingMaterial): boolean {
   const type = (mat.material_type ?? "").toLowerCase();
   const ext = extensionOf(mat.file_name ?? mat.file_path ?? mat.external_url);
   return mime === "application/pdf" || ext === "pdf" || type.includes("pdf");
+}
+
+export function isWordMaterial(mat: TrainingMaterial): boolean {
+  const mime = (mat.mime_type ?? "").toLowerCase();
+  const type = (mat.material_type ?? "").toLowerCase();
+  const ext = extensionOf(mat.file_name ?? mat.file_path ?? mat.external_url);
+  return mime.includes("wordprocessingml") || ext === "docx" || type === "word";
+}
+
+export function isPresentationMaterial(mat: TrainingMaterial): boolean {
+  const mime = (mat.mime_type ?? "").toLowerCase();
+  const type = (mat.material_type ?? "").toLowerCase();
+  const ext = extensionOf(mat.file_name ?? mat.file_path ?? mat.external_url);
+  return mime.includes("presentationml") || ext === "pptx" || type === "presentation" || type === "pptx";
+}
+
+/** Identifies the built-in reader that should open a document. */
+export function documentFormat(mime?: string | null, fileName?: string | null, src?: string | null): DocumentFormat {
+  const lowerMime = (mime ?? "").toLowerCase();
+  const ext = extensionOf(fileName) || extensionOf(src);
+  if (lowerMime === "application/pdf" || lowerMime.includes("pdf") || ext === "pdf") return "pdf";
+  if (lowerMime === "application/epub+zip" || lowerMime.includes("epub") || EPUB_EXT.has(ext)) return "epub";
+  if (lowerMime.includes("presentationml") || ext === "pptx") return "pptx";
+  if (lowerMime.includes("wordprocessingml") || ext === "docx") return "docx";
+  if (lowerMime.includes("spreadsheet") || lowerMime.includes("ms-excel") || lowerMime === "text/csv" || ext === "csv") return "csv";
+  if (SPREADSHEET_EXT.has(ext)) return "spreadsheet";
+  if (lowerMime === "application/msword" || lowerMime === "application/vnd.ms-powerpoint" || LEGACY_OFFICE_EXT.has(ext)) return "legacy-office";
+  if (lowerMime.startsWith("text/") || (TEXT_EXT.has(ext) && ext !== "csv")) return "text";
+  return "unsupported";
 }
 
 export function preferFlipbook(mat: TrainingMaterial, lessonType?: LessonType | null): boolean {
@@ -119,6 +169,8 @@ export function materialKind(mat: TrainingMaterial, lessonType?: LessonType | nu
   if (mime.startsWith("audio/") || AUDIO_EXT.has(ext) || type.includes("audio")) return "audio";
   if (mime.startsWith("image/") || IMAGE_EXT.has(ext) || type.includes("image") || type.includes("photo")) return "image";
   if (isPdfMaterial(mat)) return preferFlipbook(mat, lessonType) ? "flipbook" : "document";
+  if (isPresentationMaterial(mat) || mime.includes("presentationml") || type === "presentation" || type === "pptx") return "presentation";
+  if (isWordMaterial(mat) || mime.includes("wordprocessingml") || type === "word") return "word";
   if (mime === "text/csv" || ext === "csv" || mime === "text/plain" || TEXT_EXT.has(ext)) return "document";
   if (OFFICE_EXT.has(ext) || /word|excel|powerpoint|spreadsheet|presentation|officedocument|msword|ms-excel|ms-powerpoint/.test(mime) || type.includes("document") || type.includes("office")) return "document";
   if (!mat.file_path && url) return "link";
@@ -132,6 +184,8 @@ export function materialTypeForUpload(mime: string, name: string): string {
   if (kind === "image") return "image";
   if (kind === "flipbook") return "flipbook";
   if (kind === "epub") return "epub";
+  if (kind === "word") return "word";
+  if (kind === "presentation") return "presentation";
   if (kind === "interactive") return "interactive";
   if (kind === "link") return "link";
   if (mime === "application/pdf" || extensionOf(name) === "pdf") return "pdf";
@@ -147,6 +201,8 @@ export function materialIconLabel(kind: MediaKind): string {
     document: "Document",
     flipbook: "Digital manual",
     epub: "E-book",
+    word: "Word document",
+    presentation: "Presentation",
     interactive: "Interactive activity",
     link: "Web link",
     unsupported: "File",
@@ -228,7 +284,7 @@ export function resolveLessonType(unit: LearningUnit, materials: TrainingMateria
   if (kinds.includes("video")) return "video";
   if (kinds.includes("audio")) return "audio";
   if (kinds.includes("image")) return "image";
-  if (kinds.includes("document")) return "document";
+  if (kinds.includes("document") || kinds.includes("word") || kinds.includes("presentation")) return "document";
   if ((unit.content_body ?? "").trim()) return "text";
   return "mixed";
 }

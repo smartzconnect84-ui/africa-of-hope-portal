@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Download, ExternalLink, FileText, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/aoh/components/ui/dialog";
-import { Button } from "@/aoh/components/ui/button";
+import DocumentViewer from "@/aoh/components/lms/DocumentViewer";
+import { documentFormat } from "@/aoh/lib/multimedia";
 
 /** Guesses a MIME type from a file name or path. Falls back to empty string. */
 function guessMime(value: string): string {
@@ -24,11 +25,20 @@ function guessMime(value: string): string {
     m4v: "video/mp4",
     ogv: "video/ogg",
     pdf: "application/pdf",
+    epub: "application/epub+zip",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    doc: "application/msword",
+    ppt: "application/vnd.ms-powerpoint",
+    xls: "application/vnd.ms-excel",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    csv: "text/csv",
+    txt: "text/plain",
   };
   return map[ext] ?? "";
 }
 
-/** In-app preview for any uploaded file. Renders images, audio, video and PDFs inline; other types fall back to a download link. */
+/** In-app preview for any uploaded file. Renders media inline and opens documents in the unified reader. */
 export default function ResourcePreviewDialog({
   open,
   onOpenChange,
@@ -84,11 +94,11 @@ export default function ResourcePreviewDialog({
   const isImage = resolvedMime.startsWith("image/");
   const isAudio = resolvedMime.startsWith("audio/");
   const isVideo = resolvedMime.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|3gp)(\?|#|$)/i.test(fileName || title);
-  const isPdf = resolvedMime === "application/pdf" || /\.pdf(\?|#|$)/i.test(fileName || title);
+  const docFormat = documentFormat(resolvedMime, fileName || title, url);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-h-[94vh] max-w-[min(64rem,calc(100%-1rem))] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="break-words pr-8">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
@@ -119,14 +129,14 @@ export default function ResourcePreviewDialog({
                 aria-label={title}
                 className="max-h-[70vh] w-full rounded-lg bg-black"
               />
-            ) : isPdf ? (
-              <iframe title={title} src={url} className="h-[70vh] w-full rounded-lg border border-slate-200" />
             ) : (
-              <Button asChild className="bg-emerald-700 hover:bg-emerald-800">
-                <a href={url} target="_blank" rel="noopener noreferrer" download>
-                  <Download className="mr-1.5 h-4 w-4" /> Download {title}
-                </a>
-              </Button>
+              <DocumentViewer
+                src={url}
+                title={title}
+                mime={resolvedMime || undefined}
+                fileName={fileName || title}
+                downloadUrl={url}
+              />
             )}
             <div className="flex justify-end">
               <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">

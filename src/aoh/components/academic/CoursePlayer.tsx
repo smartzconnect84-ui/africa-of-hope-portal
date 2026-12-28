@@ -17,7 +17,10 @@ import {
   ListVideo,
   Loader2,
   Lock,
+  PanelRight,
   PlayCircle,
+  Presentation,
+  Settings,
   Sparkles,
   StickyNote,
   Target,
@@ -60,6 +63,8 @@ const KIND_ICON: Record<MediaKind, typeof PlayCircle> = {
   document: FileText,
   flipbook: BookOpen,
   epub: BookOpen,
+  word: FileText,
+  presentation: Presentation,
   interactive: Sparkles,
   link: FileText,
   unsupported: FileText,
@@ -196,21 +201,30 @@ export default function CoursePlayer() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [notesDraft, setNotesDraft] = useState("");
   const [lowData, setLowData] = useState(() => { try { return localStorage.getItem(LOW_DATA_KEY) === "1"; } catch { return false; } });
+  const [detailsOpen, setDetailsOpen] = useState(() => { try { return window.innerWidth >= 1280; } catch { return true; } });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const lastCohortKey = currentUser ? `aoh-course-player-last-cohort:${currentUser.id}` : "";
+  const rememberCohort = useCallback((id: string) => {
+    if (!lastCohortKey || !id) return;
+    try { localStorage.setItem(lastCohortKey, id); } catch { /* storage unavailable */ }
+  }, [lastCohortKey]);
 
   const memory = useLearningMemory(currentUser?.id);
   const memoryRowsRef = useRef<LearningMemory[]>([]);
   memoryRowsRef.current = memory.rows;
   const restoredUser = useRef<string | null>(null);
+  const restoreTargetRef = useRef<string | null>(null);
+  const allowOpenStampRef = useRef(false);
   const recordedInProgress = useRef<Set<string>>(new Set());
   const notesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resume = useCallback((row: LearningMemory) => {
     const unit = units.find((u) => u.id === row.unit_id);
     if (!unit) { toast.error("This lesson is no longer available to your account."); return; }
-    if (unit.cohort_id) setCohortId(unit.cohort_id);
+    if (unit.cohort_id) { setCohortId(unit.cohort_id); rememberCohort(unit.cohort_id); }
     setActiveUnitId(unit.id);
     setOutlineOpen(false);
-  }, [units]);
+  }, [units, rememberCohort]);
 
   // Load approved lessons, their multimedia attachments and the student's progress.
   useEffect(() => {
@@ -242,27 +256,6 @@ export default function CoursePlayer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  // Restore the last opened lesson once per signed-in account.
-  useEffect(() => {
-    const userKey = currentUser?.id ?? "anon";
-    if (!memory.ready || loading || restoredUser.current === userKey) return;
-    restoredUser.current = userKey;
-    let requested = "";
-    try {
-      const entry = JSON.parse(sessionStorage.getItem("aoh-resume-lesson") || "null");
-      if (entry?.userId === currentUser?.id) requested = entry.unitId;
-      sessionStorage.removeItem("aoh-resume-lesson");
-    } catch { /* browser storage unavailable */ }
-    const row = requested
-      ? memory.rows.find((r) => r.unit_id === requested)
-      : [...memory.rows]
-        .filter((r) => r.last_opened_at && units.some((u) => u.id === r.unit_id))
-        .sort((a, b) => (b.last_opened_at || "").localeCompare(a.last_opened_at || ""))[0];
-    if (row) resume(row);
-    // Restore once per account, not after every autosave.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [memory.ready, loading, currentUser?.id]);
-
   useEffect(() => { try { localStorage.setItem(LOW_DATA_KEY, lowData ? "1" : "0"); } catch { /* storage unavailable */ } }, [lowData]);
 
   const availableCohorts = useMemo(() => {
@@ -274,6 +267,14 @@ export default function CoursePlayer() {
       return a.name.localeCompare(b.name);
     });
   }, [state.cohorts, isStudent, currentUser?.cohortIds, units]);
+
+  // Restore the last opened course when the student returns, unless a lesson resume already chose one.
+  useEffect(() => {
+    if (cohortId || !lastCohortKey || availableCohorts.length === 0) return;
+    let saved = "";
+    try { saved = localStorage.getItem(lastCohortKey) || ""; } catch { /* ignore */ }
+    if (saved && availableCohorts.some((c) => c.id === saved)) setCohortId(saved);
+  }, [availableCohorts, cohortId, lastCohortKey]);
 
   const selectedCohort = availableCohorts.find((c) => c.id === cohortId) ?? availableCohorts[0] ?? null;
   const effectiveCohortId = selectedCohort?.id ?? "";
@@ -314,8 +315,50 @@ export default function CoursePlayer() {
   const active = activeEntry?.leaf.unit ?? null;
   const activeIndex = active ? withLocks.findIndex((entry) => entry.leaf.unit.id === active.id) : -1;
   const activeRoot = activeEntry ? tree.find((node) => node.unit.id === activeEntry.leaf.rootId) : undefined;
+  const currentChapter = active ? (units.find((u) => u.id === active.parent_id && u.id !== activeRoot?.unit.id) ?? activeRoot?.unit ?? null) : null;
+
+  // Restore the last opened lesson once per signed-in account, after the course
+  // tree and cloud memory are both available. Do not write a "last opened"
+  // timestamp for the default lesson while the saved lesson is still loading.
+  useEffect(() => {
+    const userKey = currentUser?.id ?? "anon";
+    if (!memory.ready || loading || restoredUser.current === userKey) return;
+    restoredUser.current = userKey;
+    let requested = "";
+    try {
+      const entry = JSON.parse(sessionStorage.getItem("aoh-resume-lesson") || "null");
+      if (entry?.userId === currentUser?.id) requested = entry.unitId;
+      sessionStorage.removeItem("aoh-resume-lesson");
+    } catch { /* browser storage unavailable */ }
+    const row = requested
+      ? memory.rows.find((r) => r.unit_id === requested)
+      : [...memory.rows]
+        .filter((r) => r.last_opened_at && units.some((u) => u.id === r.unit_id))
+        .sort((a, b) => (b.last_opened_at || "").localeCompare(a.last_opened_at || ""))[0];
+    const selectable = row ? withLocks.some((entry) => entry.leaf.unit.id === row.unit_id && !entry.locked) : false;
+    if (row && selectable) {
+      restoreTargetRef.current = row.unit_id;
+      allowOpenStampRef.current = false;
+      resume(row);
+      return;
+    }
+    restoreTargetRef.current = null;
+    allowOpenStampRef.current = true;
+    // Restore once per account, not after every autosave.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memory.ready, loading, currentUser?.id]);
+
+  // Enable last-opened stamps only after the restored lesson is on screen.
+  useEffect(() => {
+    if (restoreTargetRef.current && active?.id === restoreTargetRef.current) {
+      restoreTargetRef.current = null;
+      allowOpenStampRef.current = true;
+    }
+  }, [active?.id]);
 
   useEffect(() => {
+    // A saved lesson restore is queued; do not replace it with the default lesson.
+    if (restoreTargetRef.current) return;
     if (active && active.id !== activeUnitId) setActiveUnitId(active.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
@@ -332,9 +375,9 @@ export default function CoursePlayer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, activeMaterialKey, memory.ready]);
 
-  // Save last-opened time when a lesson is opened.
+  // Save last-opened time when a lesson is opened, after restore has settled.
   useEffect(() => {
-    if (!active || !memory.ready || !restoredUser.current) return;
+    if (!active || !memory.ready || !restoredUser.current || !allowOpenStampRef.current) return;
     memory.save(active, { last_opened_at: new Date().toISOString() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, memory.ready]);
@@ -382,33 +425,54 @@ export default function CoursePlayer() {
     }
   }, [isStudent, busyUnitId, currentUser?.id]);
 
-  const handleMediaComplete = useCallback(() => {
-    if (!isStudent || !active || completedIds.has(active.id) || cohortEnded) return;
-    void markComplete(active, true);
-  }, [isStudent, active, completedIds, cohortEnded, markComplete]);
-
   const savedPosition = active ? memory.rows.find((r) => r.unit_id === active.id) : undefined;
 
-  const updateViewerState = useCallback((patch: Partial<ViewerState>) => {
+  const updateViewerState = useCallback((patch: Partial<ViewerState>, materialId?: string) => {
     if (!active) return;
     const latest = memoryRowsRef.current.find((r) => r.unit_id === active.id);
-    memory.save(active, { viewer_state: { ...readViewerState(latest), ...patch } });
+    const latestState = readViewerState(latest);
+    const nextViewerState: Record<string, unknown> = { ...latestState, ...patch };
+    if (materialId) {
+      const previousByMaterial = (latestState.byMaterial ?? {}) as Record<string, Record<string, unknown>>;
+      nextViewerState.byMaterial = {
+        ...previousByMaterial,
+        [materialId]: { ...(previousByMaterial[materialId] ?? {}), ...patch },
+      };
+    }
+    memory.save(active, {
+      viewer_state: nextViewerState,
+      ...(materialId ? { resource_id: materialId } : {}),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
 
   const savePosition = useCallback((seconds: number, materialId?: string) => {
     if (!active) return;
+    const targetId = materialId ?? activeMaterialId ?? null;
+    const position = Math.max(0, seconds);
+    const latest = memoryRowsRef.current.find((r) => r.unit_id === active.id);
+    const latestState = readViewerState(latest);
+    const previousByMaterial = (latestState.byMaterial ?? {}) as Record<string, Record<string, unknown>>;
+    const nextByMaterial = targetId
+      ? { ...previousByMaterial, [targetId]: { ...(previousByMaterial[targetId] ?? {}), positionSeconds: position } }
+      : previousByMaterial;
     memory.save(active, {
-      resource_id: materialId ?? activeMaterialId ?? null,
-      position_seconds: Math.max(0, seconds),
+      resource_id: targetId,
+      position_seconds: position,
       last_opened_at: new Date().toISOString(),
+      ...(targetId ? { viewer_state: { ...latestState, positionSeconds: position, byMaterial: nextByMaterial } } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, activeMaterialId]);
 
   const selectMaterial = (id: string) => {
     setActiveMaterialId(id);
-    if (active) memory.save(active, { resource_id: id, position_seconds: 0, last_opened_at: new Date().toISOString() });
+    if (!active) return;
+    const latest = memoryRowsRef.current.find((r) => r.unit_id === active.id);
+    const latestState = readViewerState(latest);
+    const byMaterial = (latestState.byMaterial ?? {}) as Record<string, Record<string, unknown>>;
+    const savedSeconds = typeof byMaterial[id]?.positionSeconds === "number" ? byMaterial[id].positionSeconds as number : 0;
+    memory.save(active, { resource_id: id, position_seconds: savedSeconds, last_opened_at: new Date().toISOString() });
   };
 
   const selectLesson = (unitId: string) => {
@@ -459,6 +523,7 @@ export default function CoursePlayer() {
       value={effectiveCohortId}
       onValueChange={(v) => {
         setCohortId(v);
+        rememberCohort(v);
         setActiveUnitId("");
         setActiveMaterialId(null);
         setOutlineOpen(false);
@@ -503,7 +568,7 @@ export default function CoursePlayer() {
         )}
       </section>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[290px_minmax(0,1fr)_320px]">
+      <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4", detailsOpen ? "xl:grid-cols-[290px_minmax(0,1fr)_320px]" : "xl:grid-cols-[290px_minmax(0,1fr)]")}>
         {/* LEFT: course outline */}
         <aside className={cn(panelClass, "h-fit min-w-0 p-4 xl:sticky xl:top-4 xl:block", !outlineOpen && "hidden")} aria-label="Course navigation">
           <div className="flex items-center justify-between gap-2">
@@ -541,9 +606,83 @@ export default function CoursePlayer() {
           </nav>
         </aside>
 
-        {/* CENTRE: multimedia viewer */}
+        {/* CENTRE: professional reader */}
         <main className="min-w-0">
-          <div className={cn(panelClass, "min-w-0 p-4 sm:p-6")}>
+          {/* Reader toolbar: course, module/chapter/lesson, progress, bookmarks and reading settings */}
+          <div className="relative z-30 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-900/15 bg-gradient-to-r from-emerald-950 to-emerald-900 px-3 py-2.5 text-white shadow-lg sm:px-4" data-aoh-reader-toolbar>
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">{selectedProgram?.title ?? "AFRICA OF HOPE"}</p>
+              <p className="truncate text-sm font-bold">{active ? (currentChapter?.title ?? active.title) : (selectedCohort?.name ?? "Choose a course")}</p>
+              {active && (
+                <p className="truncate text-[11px] text-emerald-100/75">
+                  {activeRoot && currentChapter && activeRoot.unit.id !== currentChapter.id ? `${activeRoot.unit.title} · ` : ""}{active.title}
+                </p>
+              )}
+            </div>
+            {active && (
+              <div className="flex items-center gap-1.5">
+                <div className="hidden min-w-[118px] sm:block">
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-emerald-100/80"><span>Course progress</span><span>{coursePercent}%</span></div>
+                  <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all" style={{ width: `${coursePercent}%` }} /></div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => memory.save(active, { bookmarked: !savedPosition?.bookmarked })}
+                  disabled={!memory.ready}
+                  aria-pressed={!!savedPosition?.bookmarked}
+                  aria-label={savedPosition?.bookmarked ? "Remove lesson bookmark" : "Bookmark lesson"}
+                  title={savedPosition?.bookmarked ? "Remove lesson bookmark" : "Bookmark lesson"}
+                  className={cn("rounded-lg p-2 transition hover:bg-white/10 disabled:opacity-40", savedPosition?.bookmarked ? "text-amber-300" : "text-white/85")}
+                >
+                  <Bookmark className={cn("h-4 w-4", savedPosition?.bookmarked && "fill-current")} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((open) => !open)}
+                  aria-expanded={settingsOpen}
+                  aria-label="Reading settings"
+                  title="Reading settings"
+                  className={cn("rounded-lg p-2 transition hover:bg-white/10", settingsOpen ? "bg-amber-400 text-emerald-950" : "text-white/85")}
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+            {settingsOpen && (
+              <>
+                <button type="button" aria-label="Close reading settings" className="fixed inset-0 z-20 cursor-default" onClick={() => setSettingsOpen(false)} />
+                <div className="absolute right-2 top-[calc(100%+0.45rem)] z-40 w-64 rounded-2xl border border-emerald-900/15 bg-white p-3 text-slate-800 shadow-2xl">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-900">Reading settings</p>
+                    <button type="button" onClick={() => setSettingsOpen(false)} className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100">Close</button>
+                  </div>
+                  <div className="mt-2.5 space-y-2">
+                    <button
+                      type="button"
+                      aria-pressed={lowData}
+                      onClick={() => setLowData((value) => !value)}
+                      className={cn("flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition", lowData ? "border-amber-300 bg-amber-50 text-amber-950" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-200")}
+                    >
+                      <span className="flex items-center gap-2"><WifiOff className="h-4 w-4" /> Low-data mode</span>
+                      <span>{lowData ? "On" : "Off"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={detailsOpen}
+                      onClick={() => setDetailsOpen((value) => !value)}
+                      className={cn("flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition", detailsOpen ? "border-emerald-300 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-200")}
+                    >
+                      <span className="flex items-center gap-2"><PanelRight className="h-4 w-4" /> Lesson details panel</span>
+                      <span>{detailsOpen ? "Shown" : "Hidden"}</span>
+                    </button>
+                  </div>
+                  <p className="mt-2.5 text-[11px] leading-4 text-slate-500">PDF zoom, EPUB text and themes, DOCX text size and presentation controls are inside each reader.</p>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className={cn(panelClass, "min-w-0 p-3 sm:p-6")}>
             {!active ? (
               <EmptyState
                 icon={tree.length ? Lock : PlayCircle}
@@ -583,7 +722,6 @@ export default function CoursePlayer() {
                       memory={savedPosition ?? null}
                       onViewerStateChange={updateViewerState}
                       onSavePosition={savePosition}
-                      onComplete={handleMediaComplete}
                       lowData={lowData}
                     />
                   ) : (
@@ -630,7 +768,7 @@ export default function CoursePlayer() {
         </main>
 
         {/* RIGHT: lesson details, resources, notes, progress */}
-        <aside className={cn(panelClass, "h-fit min-w-0 space-y-5 p-4 xl:sticky xl:top-4")} aria-label="Lesson details">
+        <aside className={cn(panelClass, "h-fit min-w-0 space-y-5 p-4 xl:sticky xl:top-4", !detailsOpen && "hidden")} aria-label="Lesson details">
           {!active ? (
             <p className="text-sm text-slate-500">Lesson details, resources, notes and progress will appear here.</p>
           ) : (
@@ -731,14 +869,14 @@ export default function CoursePlayer() {
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-700 transition-all" style={{ width: `${coursePercent}%` }} /></div>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3 w-full"
-                  disabled={!memory.ready}
-                  aria-pressed={!!savedPosition?.bookmarked}
-                  onClick={() => memory.save(active, { bookmarked: !savedPosition?.bookmarked })}
-                >
+                                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 hidden w-full xl:inline-flex"
+                    disabled={!memory.ready}
+                    aria-pressed={!!savedPosition?.bookmarked}
+                    onClick={() => memory.save(active, { bookmarked: !savedPosition?.bookmarked })}
+                  >
                   <Bookmark className={cn("mr-1.5 h-4 w-4", savedPosition?.bookmarked && "fill-amber-400 text-amber-700")} />
                   {savedPosition?.bookmarked ? "Bookmarked" : "Bookmark lesson"}
                 </Button>

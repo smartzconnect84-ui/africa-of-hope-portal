@@ -80,6 +80,7 @@ export interface SelfPacedProgress {
   status: "not_started" | "in_progress" | "completed";
   completedAt: string | null;
   score: number | null;
+  readerState: Record<string, unknown>;
 }
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
@@ -177,6 +178,7 @@ function mapProgress(r: Record<string, unknown>): SelfPacedProgress {
     status: (r.status as SelfPacedProgress["status"]) ?? "not_started",
     completedAt: r.completed_at ? str(r.completed_at) : null,
     score: r.score == null ? null : Number(r.score),
+    readerState: r.reader_state && typeof r.reader_state === "object" && !Array.isArray(r.reader_state) ? (r.reader_state as Record<string, unknown>) : {},
   };
 }
 
@@ -352,6 +354,14 @@ export async function updateResource(id: string, patch: { title?: string; url?: 
 }
 
 export async function deleteResource(id: string): Promise<void> {
+  // Remove a private uploaded file before deleting the row that grants access to it.
+  try {
+    const { data } = await supabase.from("self_paced_resources").select("url").eq("id", id).maybeSingle();
+    const path = data && typeof (data as { url?: unknown }).url === "string" ? String((data as { url: string }).url) : "";
+    if (path && !/^https?:\/\//i.test(path) && !path.startsWith("blob:")) {
+      await supabase.storage.from("training-materials").remove([path]);
+    }
+  } catch { /* best effort; the row is still removed below */ }
   await deleteRowById("self_paced_resources", id);
 }
 
@@ -478,6 +488,74 @@ export async function listProgress(userId: string, weekIds: string[]): Promise<S
     .in("week_id", weekIds);
   if (error) throw error;
   return (data ?? []).map((r) => mapProgress(r as Record<string, unknown>));
+}
+
+export async function listAllProgress(userId: string): Promise<SelfPacedProgress[]> {
+  const { data, error } = await supabase
+    .from("self_paced_progress")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((r) => mapProgress(r as Record<string, unknown>));
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** Merge two reader-state snapshots without letting an older tab overwrite newer positions. */
+function mergeReaderState(current: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...current };
+  const currentResources = asRecord(current.resources);
+  const incomingResources = asRecord(incoming.resources);
+  const resources: Record<string, unknown> = { ...currentResources };
+  for (const [id, value] of Object.entries(incomingResources)) {
+    const previous = asRecord(currentResources[id]);
+    const next = asRecord(value);
+    const previousAt = typeof previous.updatedAt === "string" ? previous.updatedAt : "";
+    const nextAt = typeof next.updatedAt === "string" ? next.updatedAt : "";
+    if (!currentResources[id]) resources[id] = next;
+    else if (nextAt >= previousAt) resources[id] = { ...previous, ...next };
+  }
+  merged.resources = resources;
+  const currentAt = typeof current.updatedAt === "string" ? current.updatedAt : "";
+  const incomingAt = typeof incoming.updatedAt === "string" ? incoming.updatedAt : "";
+  if (!currentAt || incomingAt >= currentAt) {
+    for (const key of ["programId", "lastWeekId", "lastResourceId", "lastLessonId", "updatedAt"]) {
+      if (incoming[key] !== undefined) merged[key] = incoming[key];
+    }
+  }
+  return merged;
+}
+
+/**
+ * Persists a self-paced reader snapshot. Creates the week's progress row on demand,
+ * keeps an existing completed status, and merges newer remote state so stale tabs
+ * cannot erase later reading positions.
+ */
+export async function saveSelfPacedReaderState(userId: string, weekId: string, state: Record<string, unknown>): Promise<void> {
+  const { data, error } = await supabase
+    .from("self_paced_progress")
+    .select("id, reader_state, status")
+    .eq("user_id", userId)
+    .eq("week_id", weekId)
+    .maybeSingle();
+  if (error) throw error;
+  const existing = data as { id: string; reader_state?: unknown; status?: string } | null;
+  const merged = existing?.reader_state ? mergeReaderState(asRecord(existing.reader_state), state) : state;
+  if (existing) {
+    const { error: updateError } = await supabase
+      .from("self_paced_progress")
+      .update({ reader_state: merged })
+      .eq("id", existing.id);
+    if (updateError) throw updateError;
+  } else {
+    const { error: insertError } = await supabase
+      .from("self_paced_progress")
+      .insert({ user_id: userId, week_id: weekId, status: "in_progress", reader_state: merged });
+    if (insertError) throw insertError;
+  }
 }
 
 export async function upsertProgress(userId: string, weekId: string, status: SelfPacedProgress["status"], score?: number): Promise<void> {

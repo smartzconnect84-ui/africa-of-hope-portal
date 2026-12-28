@@ -441,30 +441,85 @@ export interface MyCourseStatus {
 
 export const MAX_TRAINING_MATERIAL_BYTES = 100 * 1024 * 1024;
 
+/** Canonical MIME type per allowed extension (the browser-reported type is checked against it). */
+export const TRAINING_MATERIAL_EXTENSION_MIME: Record<string, string> = {
+  pdf: "application/pdf", epub: "application/epub+zip",
+  txt: "text/plain", md: "text/plain", csv: "text/csv", vtt: "text/vtt", json: "text/plain", zip: "application/zip",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+  svg: "image/svg+xml", heic: "image/heic", avif: "image/avif",
+  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg",
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac",
+  flac: "audio/flac", opus: "audio/opus", weba: "audio/webm",
+  doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
+
+export const SUPPORTED_TRAINING_MATERIAL_EXTENSIONS = new Set(Object.keys(TRAINING_MATERIAL_EXTENSION_MIME));
+
+/** MIME aliases browsers and operating systems commonly report for the same format. */
+const MIME_ALIASES: Record<string, string> = {
+  "application/x-zip-compressed": "application/zip",
+  "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg", "image/heif": "image/heic",
+  "audio/x-m4a": "audio/mp4", "audio/mp3": "audio/mpeg", "audio/x-wav": "audio/wav", "audio/wave": "audio/wav",
+  "audio/x-aac": "audio/aac", "audio/x-flac": "audio/flac", "audio/x-opus+ogg": "audio/opus",
+  "video/x-m4v": "video/mp4", "video/quicktime": "video/quicktime",
+  "application/x-pdf": "application/pdf", "application/x-epub+zip": "application/epub+zip",
+  "text/x-markdown": "text/plain", "application/json": "text/plain",
+  "application/vnd.ms-office": "",
+};
+
+/** Browser quirks where a legitimate file may report a related desktop type. */
+const MIME_COMPATIBILITY: Record<string, Set<string>> = {
+  csv: new Set(["text/csv", "application/csv", "text/plain", "application/vnd.ms-excel"]),
+  txt: new Set(["text/plain", "application/octet-stream"]),
+  md: new Set(["text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"]),
+  json: new Set(["text/plain", "application/json", "application/octet-stream"]),
+  m4a: new Set(["audio/mp4", "audio/x-m4a", "audio/m4a"]),
+  aac: new Set(["audio/aac", "audio/x-aac", "audio/mp4"]),
+  m4v: new Set(["video/mp4", "video/x-m4v"]),
+  docx: new Set(["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip"]),
+  pptx: new Set(["application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip"]),
+  xlsx: new Set(["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/zip"]),
+  epub: new Set(["application/epub+zip", "application/zip"]),
+  doc: new Set(["application/msword", "application/vnd.ms-office"]),
+  ppt: new Set(["application/vnd.ms-powerpoint", "application/vnd.ms-office"]),
+  xls: new Set(["application/vnd.ms-excel", "application/vnd.ms-office"]),
+};
+
 export const SUPPORTED_TRAINING_MATERIAL_MIME_TYPES = new Set([
-  "application/pdf", "application/epub+zip", "text/plain", "text/csv", "text/vtt", "application/zip", "application/x-zip-compressed",
-  "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "image/heic",
-  "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a", "audio/webm",
-  "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ...Object.values(TRAINING_MATERIAL_EXTENSION_MIME),
+  ...Object.entries(MIME_ALIASES).filter(([, canonical]) => canonical).map(([alias]) => alias),
+  "text/markdown", "application/json", "application/octet-stream",
 ]);
 
 /** Browsers often leave File.type empty for CSV, VTT and Office files. */
 export function inferMimeFromName(name: string): string {
-  const ext = name.toLowerCase().split(".").pop() ?? "";
-  const map: Record<string, string> = {
-    pdf: "application/pdf", epub: "application/epub+zip", txt: "text/plain", csv: "text/csv", vtt: "text/vtt",
-    mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime",
-    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
-    mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4",
-    doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    zip: "application/zip",
-  };
-  return map[ext] ?? "application/octet-stream";
+  const ext = (name.split(/[?#]/)[0].split(".").pop() ?? "").toLowerCase();
+  return TRAINING_MATERIAL_EXTENSION_MIME[ext] ?? "application/octet-stream";
+}
+
+/**
+ * Validates both the file extension and the declared MIME type before upload.
+ * Returns the canonical MIME type to store, or a user-facing error string.
+ */
+export function validateTrainingMaterialFile(file: File): { mime: string; ext: string } | string {
+  const cleanName = file.name.split(/[\\/]/).pop() ?? file.name;
+  const ext = cleanName.includes(".") ? (cleanName.split(".").pop() ?? "").toLowerCase() : "";
+  if (!ext || !SUPPORTED_TRAINING_MATERIAL_EXTENSIONS.has(ext)) {
+    return `"${file.name}" has an unsupported file extension${ext ? ` (.${ext})` : ""}. Use PDF, EPUB, DOCX, PPTX, Office, TXT/CSV, VTT, ZIP, image, audio or video files.`;
+  }
+  const canonical = TRAINING_MATERIAL_EXTENSION_MIME[ext];
+  const declaredRaw = (file.type || "").trim().toLowerCase();
+  if (declaredRaw && declaredRaw !== "application/octet-stream") {
+    const aliased = MIME_ALIASES[declaredRaw] ?? declaredRaw;
+    const compatible = MIME_COMPATIBILITY[ext];
+    const matches = aliased === canonical || declaredRaw === canonical || (compatible ? compatible.has(declaredRaw) || compatible.has(aliased) : false);
+    if (!matches) {
+      return `"${file.name}" reports a file type (${declaredRaw}) that does not match its .${ext} extension.`;
+    }
+  }
+  return { mime: canonical, ext };
 }
 
 export function safeTrainingMaterialName(name: string): string {
@@ -477,7 +532,7 @@ export function trainingMaterialPath(scopeId: string, uploaderId: string, name: 
   return `${scopeId}/${uploaderId}/${timestamp}-${safeTrainingMaterialName(name)}`;
 }
 
-export const TRAINING_MATERIAL_ACCEPT = ".pdf,.epub,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.vtt,.zip,image/*,audio/*,video/*";
+export const TRAINING_MATERIAL_ACCEPT = ".pdf,.epub,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.csv,.vtt,.zip,.mp4,.m4v,.webm,.mov,.ogv,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.jpg,.jpeg,.png,.webp,.gif,.svg,.heic,.avif,image/*,audio/*,video/*";
 
 export function createAcademicApi(client: AcademicApiClient, now: () => number = Date.now) {
   async function rows<T>(table: string, query?: (request: AcademicRowsQuery) => AcademicRowsQuery): Promise<T[]> {
@@ -497,8 +552,9 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     tooLargeMessage: string,
   ): Promise<{ path: string; mime: string }> {
     if (file.size > MAX_TRAINING_MATERIAL_BYTES) throw new Error(tooLargeMessage);
-    const mime = file.type || inferMimeFromName(file.name);
-    if (!SUPPORTED_TRAINING_MATERIAL_MIME_TYPES.has(mime)) throw new Error("This file format is not supported. Use PDF, Office, image, audio, video, text, CSV, captions or ZIP files.");
+    const validation = validateTrainingMaterialFile(file);
+    if (typeof validation === "string") throw new Error(validation);
+    const mime = validation.mime;
     const path = trainingMaterialPath(scopeId, uploaderId, file.name, now());
     // Assignments and training manuals go to Backblaze B2 when the Worker is
     // available. Supabase Storage is the fallback so an upload never stops.

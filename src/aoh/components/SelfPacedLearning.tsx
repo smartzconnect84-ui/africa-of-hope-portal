@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, ExternalLink, GraduationCap, Link2, Pencil, PlayCircle, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, CheckCircle2, ExternalLink, Eye, GraduationCap, Link2, Pencil, PlayCircle, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { uploadDocument, documentUrl, DOCUMENT_TYPES, isVideoFile } from "@/aoh/lib/storage";
+import { academicApi, inferMimeFromName, TRAINING_MATERIAL_ACCEPT, validateTrainingMaterialFile, type TrainingMaterial } from "@/aoh/lib/academics";
+import { materialKind, type ViewerState } from "@/aoh/lib/multimedia";
+import type { LearningMemory } from "@/aoh/lib/learningMemory";
 import {
   approveParticipation,
   computeWeekCompletion,
@@ -15,9 +18,11 @@ import {
   deleteLesson,
   deleteResource,
   listActivities,
+  listAllProgress,
   listLessons,
   listParticipations,
   listResources,
+  saveSelfPacedReaderState,
   updateActivity,
   updateLesson,
   updateResource,
@@ -45,6 +50,7 @@ import { panelClass, SectionHeader, EmptyState } from "./Navigation";
 import { toast } from "sonner";
 import VideoPlayerDialog from "./VideoPlayerDialog";
 import LessonContent from "./lms/LessonContent";
+import MultimediaViewer from "./lms/MultimediaViewer";
 
 const isInstructor = (role: string | null | undefined) =>
   role === "Teacher-Instructor" || role === "Instructor" || role === "School Admin" || role === "Super Admin" || role === "Director of Education"
@@ -93,8 +99,15 @@ export default function SelfPacedLearning() {
   const [newResourceTitle, setNewResourceTitle] = useState("");
   const [newResourceUrl, setNewResourceUrl] = useState("");
   const [newResourceType, setNewResourceType] = useState<SelfPacedResource["resourceType"]>("link");
-  // in-app link viewer
-  const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  // unified reader dialog for self-paced resources and lesson materials
+  interface ViewerResource { id: string; title: string; url: string; resourceType: string; weekId: string; }
+  const [viewerResource, setViewerResource] = useState<ViewerResource | null>(null);
+  const [readerStates, setReaderStates] = useState<Record<string, Record<string, unknown>>>({});
+  const readerStatesRef = useRef<Record<string, Record<string, unknown>>>(readerStates);
+  readerStatesRef.current = readerStates;
+  const saveChainsRef = useRef<Record<string, Promise<void>>>({});
+  const [newResourceFile, setNewResourceFile] = useState<File | null>(null);
+  const [resourceUploading, setResourceUploading] = useState(false);
 
   const instructor = isInstructor(currentUser?.role);
 
@@ -113,15 +126,95 @@ export default function SelfPacedLearning() {
   const completedWeeks = weeks.filter((w) => (progress[w.id] ?? "") === "completed").length;
   const overallPercent = weeks.length > 0 ? Math.round((completedWeeks / weeks.length) * 100) : 0;
 
+  const readerResources = (state: Record<string, unknown> | undefined): Record<string, Record<string, unknown>> => {
+    const resources = state && typeof state.resources === "object" && !Array.isArray(state.resources) ? state.resources as Record<string, unknown> : {};
+    const clean: Record<string, Record<string, unknown>> = {};
+    for (const [id, value] of Object.entries(resources)) {
+      if (value && typeof value === "object" && !Array.isArray(value)) clean[id] = value as Record<string, unknown>;
+    }
+    return clean;
+  };
+
+  const persistReaderState = (weekId: string, updater: (previous: Record<string, unknown>) => Record<string, unknown>) => {
+    if (!currentUser) return;
+    const next = updater(readerStatesRef.current[weekId] ?? {});
+    const nextAll = { ...readerStatesRef.current, [weekId]: next };
+    readerStatesRef.current = nextAll;
+    setReaderStates(nextAll);
+    const userId = currentUser.id;
+    const chain = saveChainsRef.current[weekId] ?? Promise.resolve();
+    saveChainsRef.current[weekId] = chain.then(async () => {
+      try {
+        await saveSelfPacedReaderState(userId, weekId, next);
+      } catch (err) {
+        console.warn("Self-paced reading position was not saved.", err);
+      }
+    });
+  };
+
+  const mergeProgressRows = (rows: { weekId: string; status: string; readerState?: Record<string, unknown> }[]) => {
+    const statusMap: Record<string, string> = {};
+    const stateMap: Record<string, Record<string, unknown>> = {};
+    for (const row of rows) {
+      statusMap[row.weekId] = row.status;
+      if (row.readerState && Object.keys(row.readerState).length) stateMap[row.weekId] = row.readerState;
+    }
+    if (Object.keys(statusMap).length) setProgress((prev) => ({ ...prev, ...statusMap }));
+    if (Object.keys(stateMap).length) {
+      const nextAll = { ...readerStatesRef.current, ...stateMap };
+      readerStatesRef.current = nextAll;
+      setReaderStates(nextAll);
+    }
+  };
+
+  const preferredWeekForProgram = (programId: string): string | undefined => {
+    let bestWeekId = "";
+    let bestAt = "";
+    for (const [weekId, state] of Object.entries(readerStatesRef.current)) {
+      if (state.programId !== programId) continue;
+      const lastWeek = typeof state.lastWeekId === "string" ? state.lastWeekId : weekId;
+      const at = typeof state.updatedAt === "string" ? state.updatedAt : "";
+      if (!bestWeekId || at > bestAt) { bestWeekId = lastWeek; bestAt = at; }
+    }
+    if (bestWeekId) return bestWeekId;
+    try {
+      const local = JSON.parse(localStorage.getItem(`aoh-self-paced-last:${currentUser?.id ?? ""}`) || "null") as { programId?: string; weekId?: string } | null;
+      return local?.programId === programId ? local.weekId : undefined;
+    } catch { return undefined; }
+  };
+
   useEffect(() => {
     if (!currentUser) { setLoading(false); return; }
     let active = true;
-    const loader = isInstructor(currentUser.role) ? listParticipations() : listParticipations(currentUser.id);
-    void loader
-      .then((items) => { if (active) setParticipations(items); })
+    const staff = isInstructor(currentUser.role);
+    const loader = staff ? listParticipations() : listParticipations(currentUser.id);
+    const progressLoader = staff ? Promise.resolve([]) : listAllProgress(currentUser.id).catch(() => []);
+    void Promise.all([loader, progressLoader])
+      .then(([items, rows]) => {
+        if (!active) return;
+        setParticipations(items);
+        mergeProgressRows(rows);
+        if (!staff) {
+          const activeParts = items.filter((p) => p.status === "active");
+          if (activeParts.length) {
+            let local: { programId?: string; weekId?: string } | null = null;
+            try { local = JSON.parse(localStorage.getItem(`aoh-self-paced-last:${currentUser.id}`) || "null") as { programId?: string; weekId?: string } | null; } catch { /* ignore */ }
+            const latest = [...rows]
+              .filter((p) => p.readerState && typeof p.readerState.updatedAt === "string")
+              .sort((a, b) => String((b.readerState as { updatedAt?: string }).updatedAt).localeCompare(String((a.readerState as { updatedAt?: string }).updatedAt)))[0];
+            const latestState = (latest?.readerState ?? {}) as Record<string, unknown>;
+            const preferredProgram = typeof latestState.programId === "string" ? latestState.programId : local?.programId ?? "";
+            const programId = activeParts.some((p) => p.programId === preferredProgram) ? preferredProgram : activeParts[0].programId;
+            const preferredWeek = typeof latestState.lastWeekId === "string" ? latestState.lastWeekId : local?.weekId;
+            setSelectedProgramId(programId);
+            void loadWeeks(programId, preferredWeek);
+          }
+        }
+      })
       .catch(() => { /* ignore */ })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
   const eligiblePrograms = useMemo(() => {
@@ -150,18 +243,19 @@ export default function SelfPacedLearning() {
     }
   }
 
-  // Load weeks for a program
-  async function loadWeeks(programId: string) {
+  // Load weeks for a program and reopen the last week the student was reading.
+  async function loadWeeks(programId: string, preferredWeekId?: string) {
     setBusy(true);
     try {
       const ws = await listWeeks(programId);
       setWeeks(ws);
       if (ws.length > 0) {
         const prog = currentUser ? await listProgress(currentUser.id, ws.map((w) => w.id)) : [];
-        const m: Record<string, string> = {};
-        for (const p of prog) m[p.weekId] = p.status;
-        setProgress((prev) => ({ ...prev, ...m }));
-        await selectWeek(ws[0]);
+        mergeProgressRows(prog);
+        const activeId = activeWeek && ws.some((w) => w.id === activeWeek.id) ? activeWeek.id : "";
+        const wanted = preferredWeekId && ws.some((w) => w.id === preferredWeekId) ? preferredWeekId : activeId;
+        const target = (wanted ? ws.find((w) => w.id === wanted) : undefined) ?? ws[0];
+        await selectWeek(target);
       } else {
         setActiveWeek(null);
         setLessons([]);
@@ -188,9 +282,10 @@ export default function SelfPacedLearning() {
       setLessons(ls);
       setActivities(acts);
       setResources(res);
-      const m: Record<string, string> = {};
-      for (const p of prog) m[p.weekId] = p.status;
-      setProgress((prev) => ({ ...prev, ...m }));
+      mergeProgressRows(prog);
+      if (currentUser && currentUser.role === "Student") {
+        try { localStorage.setItem(`aoh-self-paced-last:${currentUser.id}`, JSON.stringify({ programId: w.programId, weekId: w.id })); } catch { /* ignore */ }
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not load week.");
     } finally {
@@ -288,20 +383,112 @@ export default function SelfPacedLearning() {
   }
 
   async function handleCreateResource(weekId: string) {
-    if (!currentUser || !newResourceTitle.trim() || !newResourceUrl.trim()) return;
+    if (!currentUser || !newResourceTitle.trim() || (!newResourceFile && !newResourceUrl.trim())) return;
     setBusy(true);
+    setResourceUploading(Boolean(newResourceFile));
+    let uploadedPath: string | null = null;
     try {
-      await createResource({ weekId, title: newResourceTitle.trim(), url: newResourceUrl.trim(), resourceType: newResourceType, createdBy: currentUser.id });
+      let url = newResourceUrl.trim();
+      let resourceType = newResourceType;
+      if (newResourceFile) {
+        const valid = validateTrainingMaterialFile(newResourceFile);
+        if (typeof valid === "string") throw new Error(valid);
+        const uploaded = await academicApi.uploadMaterial(newResourceFile, weekId, currentUser.id);
+        uploadedPath = uploaded.path;
+        url = uploaded.path;
+        const kind = materialKind({ mime_type: uploaded.mime, material_type: "", file_name: newResourceFile.name } as TrainingMaterial);
+        resourceType = kind === "video" || kind === "audio" || kind === "image" ? "media" : "document";
+      }
+      await createResource({ weekId, title: newResourceTitle.trim(), url, resourceType, createdBy: currentUser.id });
       setNewResourceTitle("");
       setNewResourceUrl("");
+      setNewResourceFile(null);
       const res = await listResources(weekId);
       setResources(res);
-      toast.success("Resource added.");
+      toast.success(newResourceFile ? "Resource uploaded and published." : "Resource added.");
     } catch (e) {
+      if (uploadedPath) void academicApi.deleteMaterialUpload(uploadedPath).catch(() => undefined);
       toast.error(e instanceof Error ? e.message : "Could not add resource.");
     } finally {
+      setResourceUploading(false);
       setBusy(false);
     }
+  }
+
+  function openResource(resource: { id: string; title: string; url: string; resourceType: string; weekId: string }) {
+    setViewerResource(resource);
+    const now = new Date().toISOString();
+    persistReaderState(resource.weekId, (previous) => ({
+      ...previous,
+      programId: activeWeek?.programId ?? selectedProgramId,
+      lastWeekId: resource.weekId,
+      lastResourceId: resource.id,
+      updatedAt: now,
+    }));
+  }
+
+  function openLessonResource(lesson: SelfPacedLesson, url: string, index: number) {
+    if (!activeWeek) return;
+    const multiple = lesson.resourceUrls.length > 1;
+    openResource({
+      id: `lesson:${lesson.id}:${index}`,
+      title: `${lesson.title}${multiple ? ` — Resource ${index + 1}` : ""}`,
+      url,
+      resourceType: "document",
+      weekId: activeWeek.id,
+    });
+  }
+
+  function selfPacedMaterial(): TrainingMaterial | null {
+    if (!viewerResource) return null;
+    const isExternal = /^https?:\/\//i.test(viewerResource.url);
+    let fileName = viewerResource.url.split(/[?#]/)[0].split("/").pop() || viewerResource.title;
+    try { fileName = decodeURIComponent(fileName); } catch { /* keep raw name */ }
+    const mime = inferMimeFromName(fileName);
+    const canonical = mime === "application/octet-stream" ? null : mime;
+    let materialType = viewerResource.resourceType;
+    if (viewerResource.resourceType === "link" && canonical) {
+      materialType = canonical.startsWith("video/") || canonical.startsWith("audio/") || canonical.startsWith("image/") ? "media" : "document";
+    }
+    return {
+      id: viewerResource.id,
+      program_id: activeWeek?.programId ?? selectedProgramId,
+      cohort_id: null,
+      learning_unit_id: null,
+      created_by: currentUser?.id ?? "",
+      title: viewerResource.title,
+      description: "",
+      material_type: materialType,
+      file_path: isExternal ? null : viewerResource.url,
+      external_url: isExternal ? viewerResource.url : null,
+      mime_type: canonical,
+      status: "approved",
+      created_at: "",
+      file_name: fileName,
+      file_size: null,
+      sort_order: 0,
+      captions_url: null,
+      metadata: {},
+    } satisfies TrainingMaterial;
+  }
+
+  function handleSelfPacedViewerState(patch: Partial<ViewerState>, materialId?: string) {
+    if (!viewerResource || !currentUser) return;
+    const targetId = materialId ?? viewerResource.id;
+    const weekId = viewerResource.weekId;
+    const now = new Date().toISOString();
+    persistReaderState(weekId, (previous) => {
+      const resources = readerResources(previous);
+      const old = resources[targetId] ?? {};
+      return {
+        ...previous,
+        programId: activeWeek?.programId ?? selectedProgramId,
+        lastWeekId: weekId,
+        lastResourceId: viewerResource.id,
+        updatedAt: now,
+        resources: { ...resources, [targetId]: { ...old, ...patch, updatedAt: now } },
+      };
+    });
   }
 
   async function handleDeleteWeek(w: SelfPacedWeek, programId: string) {
@@ -486,6 +673,21 @@ export default function SelfPacedLearning() {
 
   const myParticipations = participations.filter((p) => p.userId === currentUser?.id);
   const pendingApprovals = participations.filter((p) => p.status === "pending_approval");
+  const viewerMaterial = selfPacedMaterial();
+  const viewerState = viewerResource ? (readerResources(readerStates[viewerResource.weekId])[viewerResource.id] ?? {}) : {};
+  const viewerMemory: LearningMemory | null = viewerResource && viewerMaterial && currentUser ? {
+    user_id: currentUser.id,
+    unit_id: viewerResource.weekId,
+    program_id: activeWeek?.programId ?? selectedProgramId,
+    lesson_title: viewerResource.title,
+    bookmarked: false,
+    last_opened_at: null,
+    resource_id: viewerResource.id,
+    position_seconds: typeof viewerState.positionSeconds === "number" ? viewerState.positionSeconds : 0,
+    scroll_top: 0,
+    updated_at: typeof viewerState.updatedAt === "string" ? viewerState.updatedAt : "",
+    viewer_state: { ...viewerState, byMaterial: { [viewerResource.id]: viewerState } },
+  } : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -550,7 +752,7 @@ export default function SelfPacedLearning() {
                           {currentWeek && selectedProgramId === p.programId ? ` · Current: Week ${currentWeek.weekNumber}` : ""}
                         </p>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => { setSelectedProgramId(p.programId); void loadWeeks(p.programId); }}>
+                      <Button size="sm" variant="outline" onClick={() => { setSelectedProgramId(p.programId); void loadWeeks(p.programId, preferredWeekForProgram(p.programId)); }}>
                         Open
                       </Button>
                     </div>
@@ -607,7 +809,7 @@ export default function SelfPacedLearning() {
                             {l.resourceUrls.length > 0 && (
                               <div className="mt-2 flex flex-wrap gap-2">
                                 {l.resourceUrls.map((u, i) => (
-                                  <button key={i} type="button" onClick={() => setViewerUrl(u)} className="text-xs text-emerald-700 underline hover:text-emerald-900">Resource {i + 1}</button>
+                                  <button key={i} type="button" onClick={() => openLessonResource(l, u, i)} className="text-xs font-semibold text-emerald-700 underline hover:text-emerald-900">Resource {i + 1}</button>
                                 ))}
                               </div>
                             )}
@@ -627,7 +829,7 @@ export default function SelfPacedLearning() {
                                 <p className="text-sm font-medium text-slate-800 truncate">{r.title}</p>
                                 <p className="text-[10px] uppercase text-slate-500">{r.resourceType}{instructor ? (r.published ? " · LIVE" : " · DRAFT") : ""}</p>
                               </div>
-                              <Button size="sm" variant="outline" onClick={() => setViewerUrl(r.url)}>
+                              <Button size="sm" variant="outline" onClick={() => openResource({ id: r.id, title: r.title, url: r.url, resourceType: r.resourceType, weekId: r.weekId })}>
                                 <ExternalLink className="mr-1 h-3.5 w-3.5" /> Open
                               </Button>
                             </div>
@@ -866,10 +1068,28 @@ export default function SelfPacedLearning() {
                             <option value="document">Document</option>
                           </select>
                         </div>
-                        <Input className="mt-2 text-xs" placeholder="https://... or storage URL" value={newResourceUrl} onChange={(e) => setNewResourceUrl(e.target.value)} />
-                        <Button size="sm" className="mt-2 bg-emerald-700" disabled={busy || !newResourceTitle.trim() || !newResourceUrl.trim()} onClick={() => void handleCreateResource(activeWeek.id)}>
-                          <Link2 className="mr-1 h-3.5 w-3.5" /> Add resource
+                        <label className="mt-2 flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2 text-xs font-semibold text-emerald-900 transition hover:border-emerald-500 hover:bg-emerald-50">
+                          <span className="inline-flex min-w-0 items-center gap-1.5"><Upload className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{newResourceFile ? newResourceFile.name : "Upload PDF, EPUB, DOCX, PPTX, video, audio or image"}</span></span>
+                          <input
+                            type="file"
+                            accept={TRAINING_MATERIAL_ACCEPT}
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] ?? null;
+                              setNewResourceFile(file);
+                              if (file && !newResourceTitle.trim()) setNewResourceTitle(file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || file.name);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {newResourceFile && (
+                          <button type="button" onClick={() => setNewResourceFile(null)} className="mt-1 text-[11px] font-semibold text-rose-600 hover:underline">Remove selected file</button>
+                        )}
+                        <Input className="mt-2 text-xs" placeholder="…or paste a link (https://...)" value={newResourceUrl} onChange={(e) => { setNewResourceUrl(e.target.value); if (e.target.value) setNewResourceFile(null); }} disabled={Boolean(newResourceFile)} />
+                        <Button size="sm" className="mt-2 bg-emerald-700" disabled={busy || resourceUploading || !newResourceTitle.trim() || (!newResourceFile && !newResourceUrl.trim())} onClick={() => void handleCreateResource(activeWeek.id)}>
+                          {resourceUploading ? <Upload className="mr-1 h-3.5 w-3.5 animate-bounce" /> : <Link2 className="mr-1 h-3.5 w-3.5" />} {resourceUploading ? "Uploading…" : newResourceFile ? "Upload & publish" : "Add resource"}
                         </Button>
+                        <p className="mt-1.5 text-[11px] leading-4 text-slate-500">Uploaded files stay private and open in the unified reader for students. Extensions and MIME types are validated before upload.</p>
 
                         {resources.length > 0 && (
                           <div className="mt-3 space-y-2">
@@ -880,6 +1100,9 @@ export default function SelfPacedLearning() {
                                   <p className="text-[10px] text-slate-500">{r.resourceType}{r.published ? " · LIVE" : " · DRAFT"}</p>
                                 </div>
                                 <div className="flex gap-1">
+                                  <Button size="sm" variant="ghost" className="h-6 px-1 text-[10px]" aria-label={`Preview ${r.title}`} title="Preview as a student" onClick={() => openResource({ id: r.id, title: r.title, url: r.url, resourceType: r.resourceType, weekId: r.weekId })} disabled={busy}>
+                                    <Eye className="h-3 w-3" />
+                                  </Button>
                                   <Button size="sm" variant="ghost" className="h-6 px-1 text-[10px]" onClick={() => void togglePublishedResource(r)} disabled={busy}>
                                     {r.published ? "Unpublish" : "Publish"}
                                   </Button>
@@ -1002,20 +1225,20 @@ export default function SelfPacedLearning() {
         </section>
       )}
 
-    <Dialog open={!!viewerUrl} onOpenChange={(o) => { if (!o) setViewerUrl(null); }}>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader><DialogTitle>Resource viewer</DialogTitle></DialogHeader>
-        {viewerUrl && (
-          <div className="space-y-2">
-            <div className="flex justify-end">
-              <a href={viewerUrl} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 underline">Open in new tab</a>
-            </div>
-            {isVideoFile(viewerUrl) ? (
-              <video controls playsInline preload="metadata" src={viewerUrl} className="max-h-[70vh] w-full rounded-lg bg-black" />
-            ) : (
-              <iframe src={viewerUrl} title="resource" className="h-[70vh] w-full rounded-lg border border-slate-200" />
-            )}
-          </div>
+    <Dialog open={!!viewerResource} onOpenChange={(open) => { if (!open) setViewerResource(null); }}>
+      <DialogContent className="max-h-[95vh] w-[calc(100vw-1rem)] max-w-[min(66rem,calc(100vw-1rem))] overflow-y-auto p-3 sm:p-5">
+        <DialogHeader><DialogTitle className="break-words pr-8 text-left">{viewerResource?.title ?? "Resource viewer"}</DialogTitle></DialogHeader>
+        {viewerResource && viewerMaterial && viewerMemory && (
+          <MultimediaViewer
+            key={viewerMaterial.id}
+            title={viewerResource.title}
+            materials={[viewerMaterial]}
+            memory={viewerMemory}
+            onViewerStateChange={handleSelfPacedViewerState}
+            onSavePosition={(seconds, materialId) => handleSelfPacedViewerState({ positionSeconds: Math.max(0, seconds) }, materialId)}
+            studentMode={currentUser?.role === "Student"}
+            className="min-w-0"
+          />
         )}
       </DialogContent>
     </Dialog>

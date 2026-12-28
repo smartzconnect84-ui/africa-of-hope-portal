@@ -37,6 +37,7 @@ import {
   Pencil,
   PlayCircle,
   Plus,
+  Presentation,
   RefreshCw,
   Send,
   Sparkles,
@@ -48,10 +49,9 @@ import { useApp } from "@/aoh/context/AppContext";
 import { usePermissions } from "@/aoh/hooks/usePermission";
 import {
   academicApi,
-  inferMimeFromName,
   MAX_TRAINING_MATERIAL_BYTES,
-  SUPPORTED_TRAINING_MATERIAL_MIME_TYPES,
   TRAINING_MATERIAL_ACCEPT,
+  validateTrainingMaterialFile,
   type ApprovalItem,
   type ApprovalStatus,
   type LearningUnit,
@@ -128,6 +128,8 @@ const KIND_ICON: Record<MediaKind, typeof PlayCircle> = {
   document: FileText,
   flipbook: BookOpen,
   epub: BookOpen,
+  word: FileText,
+  presentation: Presentation,
   interactive: Sparkles,
   link: FileText,
   unsupported: FileText,
@@ -823,11 +825,11 @@ export default function LessonBuilder() {
 
   // ---- Resource actions -----------------------------------------------------
 
-  const validateUpload = (file: File): { mime: string } | string => {
-    const mime = file.type || inferMimeFromName(file.name);
-    if (!SUPPORTED_TRAINING_MATERIAL_MIME_TYPES.has(mime)) return `"${file.name}" is not a supported format.`;
+  const validateUpload = (file: File): { mime: string; ext?: string } | string => {
+    const valid = validateTrainingMaterialFile(file);
+    if (typeof valid === "string") return valid;
     if (file.size > MAX_TRAINING_MATERIAL_BYTES) return `"${file.name}" is larger than 100 MB.`;
-    return { mime };
+    return valid;
   };
 
   const uploadFiles = async (fileList: FileList | File[]) => {
@@ -1500,7 +1502,7 @@ export default function LessonBuilder() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-900"><UploadCloud className="h-4 w-4" /> Multimedia resources</h3>
-                          <p className="mt-0.5 text-xs text-slate-500">Videos (MP4/WebM), images (JPG/PNG/WEBP/GIF), PDF manuals, EPUB e-books, Word/Excel/PowerPoint, TXT/CSV and audio (MP3/WAV/OGG). Up to 100 MB each. You can also build an interactive activity.</p>
+                          <p className="mt-0.5 text-xs text-slate-500">PDF manuals, EPUB e-books, Word (DOC/DOCX), PowerPoint (PPT/PPTX), Excel, TXT/CSV/VTT, images (JPG/PNG/WEBP/GIF/AVIF/HEIC), audio (MP3/WAV/OGG/M4A/AAC/FLAC) and video (MP4/WEBM/MOV/M4V/OGV). Every upload is checked for a valid extension and matching MIME type. Up to 100 MB each. You can also build an interactive activity.</p>
                         </div>
                         <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">{selectedActiveMaterials.length} resource{selectedActiveMaterials.length === 1 ? "" : "s"}</span>
                       </div>
