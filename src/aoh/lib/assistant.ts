@@ -48,12 +48,16 @@ export function plainMaterialText(text: string): string {
   out = out.replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "").replace(/[ \t]+#{1,6}[ \t]*$/gm, "");
   out = out.replace(/^[ \t]{0,3}(?:>[ \t]?)+/gm, "");
   out = out.replace(/^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm, "");
-  // Drop emphasis and strikethrough markers while keeping the text.
-  out = out.replace(/~~([^~\n]+)~~/g, "$1");
-  out = out.replace(/___([^_\n]+)___/g, "$1").replace(/\*\*\*([^*\n]+)\*\*\*/g, "$1");
-  out = out.replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/__([^_\n]+)__/g, "$1");
-  out = out.replace(/(^|[\s([{"'])\*([^*\n]+)\*(?=$|[\s)\]},.!?;:"'])/gm, "$1$2");
-  out = out.replace(/(^|[\s([{"'])_([^_\n]+)_(?=$|[\s)\]},.!?;:"'])/gm, "$1$2");
+  // Drop emphasis and strikethrough markers, repeating for nested formatting.
+  let previous = "";
+  for (let pass = 0; pass < 20 && out !== previous; pass += 1) {
+    previous = out;
+    out = out.replace(/~~([^~\n]+)~~/g, "$1");
+    out = out.replace(/___(?=\S)([^\n]*?\S)___/g, "$1").replace(/\*\*\*(?=\S)([^\n]*?\S)\*\*\*/g, "$1");
+    out = out.replace(/__(?=\S)([^\n]*?\S)__/g, "$1").replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "$1");
+    out = out.replace(/(^|[\s([{"'])\*([^*\n]+)\*(?=$|[\s)\]},.!?;:"'])/gm, "$1$2");
+    out = out.replace(/(^|[\s([{"'])_([^_\n]+)_(?=$|[\s)\]},.!?;:"'])/gm, "$1$2");
+  }
   out = out.replace(/`([^`\n]+)`/g, "$1");
   // Use plain dashes for Markdown bullets.
   out = out.replace(/^[ \t]{0,3}[*+][ \t]+/gm, "- ");
