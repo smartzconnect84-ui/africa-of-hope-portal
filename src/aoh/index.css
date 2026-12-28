@@ -1076,13 +1076,74 @@ img, video, svg { max-width: 100%; }
 .aoh-table-scroll table { min-width: 560px; }
 @media (max-width: 767px) {
   .portal-content { max-width: 100%; }
-  .aoh-table-scroll table { min-width: 620px; }
+  .aoh-table-scroll table { min-width: 0; }
   /* Portal pages on phones: long words, e-mails and labels wrap instead of
-     widening the page; wide tables keep scrolling inside their own card. */
-  .portal-main :is(h1, h2, h3, td, th, dd, dt) { overflow-wrap: anywhere; }
+     widening the page. Tables are fitted to the screen instead of scrolling
+     sideways inside their cards. */
+  .portal-main :is(h1, h2, h3, p, li, dd, dt, td, th, label) { overflow-wrap: anywhere; }
   .portal-main :is(pre, code) { white-space: pre-wrap; overflow-wrap: anywhere; }
   .portal-main :is(img, video, iframe) { max-width: 100%; }
   .portal-main :is(.overflow-x-auto) { max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .portal-main table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed;
+  }
+  .portal-main th,
+  .portal-main td {
+    padding-left: 0.4rem !important;
+    padding-right: 0.4rem !important;
+  }
+  /* Tables tagged by Navigation show each row as a labelled card on phones. */
+  .portal-main table[data-aoh-cards] {
+    display: block;
+    table-layout: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .portal-main table[data-aoh-cards] thead { display: none; }
+  .portal-main table[data-aoh-cards] tbody { display: block; width: 100%; }
+  .portal-main table[data-aoh-cards] tbody tr {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.65rem;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid rgb(226 232 240);
+    border-radius: 0.85rem;
+    background: transparent;
+  }
+  .portal-main table[data-aoh-cards] tbody tr:last-child { margin-bottom: 0; }
+  .portal-main table[data-aoh-cards] td {
+    display: block;
+    width: 100%;
+    padding: 0.4rem 0 !important;
+    border: 0;
+    border-bottom: 1px solid rgb(241 245 249);
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .portal-main table[data-aoh-cards] td:last-child { border-bottom: 0; }
+  .portal-main table[data-aoh-cards] td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.12rem;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(100 116 139);
+  }
+  .portal-main table[data-aoh-cards] td[data-label=""]::before { display: none; }
+  .portal-main table[data-aoh-cards] td[colspan] { text-align: center !important; border-bottom: 0; }
+  .portal-main table[data-aoh-cards] tbody tr:has(td[colspan]) {
+    border: 0;
+    padding: 0;
+  }
+  .portal-main td :is(button, a) { white-space: normal; }
+  .portal-main :is(input, select, textarea) { max-width: 100%; }
+  .portal-main [role="tablist"] { max-width: 100%; }
 }
 
 /* Global 15% module text uplift: every portal + public module reads larger.

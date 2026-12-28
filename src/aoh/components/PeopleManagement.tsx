@@ -172,13 +172,13 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
   return (
     <div className="space-y-4">
       <div className={cn(panelClass, "p-4")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="relative min-w-0 flex-1 basis-full sm:min-w-[220px] sm:basis-auto">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search staff by name or email" className="pl-9" />
           </div>
           <Select value={role} onValueChange={(v) => setRole(v as "All" | Role)}>
-            <SelectTrigger className="w-44" data-component-id="people-filter-role">
+            <SelectTrigger className="w-full sm:w-44" data-component-id="people-filter-role">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -191,14 +191,14 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
             </SelectContent>
           </Select>
           {canManage && (
-            <Button onClick={() => setAddOpen(true)} className="bg-emerald-700 hover:bg-emerald-800" data-component-id="people-add-staff">
+            <Button onClick={() => setAddOpen(true)} className="w-full bg-emerald-700 hover:bg-emerald-800 sm:w-auto" data-component-id="people-add-staff">
               <Plus className="mr-1.5 h-4 w-4" /> Add staff member
             </Button>
           )}
         </div>
       </div>
 
-      <div className={cn(panelClass, "overflow-hidden")}>
+      <div className={cn(panelClass, "hidden overflow-hidden md:block")}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
             <thead className="border-b border-slate-100 bg-slate-50/70">
@@ -289,6 +289,67 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
         </div>
       </div>
 
+      <div className="space-y-3 md:hidden">
+        {filtered.length === 0 && (
+          <div className={cn(panelClass, "p-4")}>
+            <EmptyState icon={Users} title="No staff match this filter" hint="Adjust the search or role filter." />
+          </div>
+        )}
+        {filtered.map((u) => {
+          const isSelf = u.id === currentUser?.id;
+          const isSuperAdminTarget = u.role === "Super Admin";
+          const lockedByRank = isSuperAdminTarget && !isSuperAdmin;
+          const rowSlug = slug(u.name);
+          return (
+            <article key={u.id} className={cn(panelClass, "min-w-0 p-3")}>
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-700 to-emerald-950 text-[11px] font-semibold text-amber-400">
+                  {initials(u.name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <button type="button" onClick={() => setViewUser(u)} title={`View ${u.name}'s profile`} className="flex min-w-0 items-center gap-1.5 text-left text-sm font-semibold text-slate-800 underline-offset-2 hover:text-emerald-800 hover:underline">
+                    <UserAvatar user={u} className="h-7 w-7 shrink-0 text-[10px]" />
+                    <span className="min-w-0 break-words">{u.name}</span>
+                  </button>
+                  <p className="break-all font-mono text-[10px] text-emerald-800">ID: {accountId(u)}</p>
+                  {u.title && <p className="text-[11px] text-slate-500">{u.title}</p>}
+                  <p className="mt-1 break-all text-xs text-slate-600">{u.email}</p>
+                  <p className="text-[11px] text-slate-400">{u.phone}</p>
+                </div>
+                <div className="shrink-0">{statusBadge(u.status)}</div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+                {canManage && !isSelf && !lockedByRank ? (
+                  <>
+                    <Select value={u.role} onValueChange={(v) => run(u.id, "update", { role: v })}>
+                      <SelectTrigger className="h-9 w-full" data-component-id={`people-edit-role-${rowSlug}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roleOptions.map((r) => (
+                          <SelectItem key={r} value={r}>
+                            {displayRole(r)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <StaffActions
+                      user={u}
+                      busy={busyId === u.id}
+                      rowSlug={rowSlug}
+                      onSuspend={() => run(u.id, "update", { status: u.status === "Active" ? "Suspended" : "Active" })}
+                      onResetEmail={() => run(u.id, "reset_password", { mode: "email" })}
+                    />
+                  </>
+                ) : (
+                  <span className="text-xs text-slate-400">{isSelf ? "This is you" : "Locked"}</span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
       {canManage && <AddStaffDialog open={addOpen} onOpenChange={setAddOpen} isSuperAdmin={isSuperAdmin} />}
       <UserProfileDialog user={viewUser} online={viewUser ? isOnline(viewUser.id) : false} onClose={() => setViewUser(null)} onMessage={(v) => { setViewUser(null); openMessengerChat({ peerId: v.id }); }} />
     </div>
@@ -309,7 +370,7 @@ function StaffActions({
   onResetEmail: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <CongratulationsAction user={user} />
       <Button
         size="sm"
@@ -521,13 +582,13 @@ function StudentsTab() {
   return (
     <div className="space-y-4">
       <div className={cn(panelClass, "p-4")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="relative min-w-0 flex-1 basis-full sm:min-w-[220px] sm:basis-auto">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" className="pl-9" />
           </div>
           <Select value={program} onValueChange={setProgram}>
-            <SelectTrigger className="w-48" data-component-id="students-filter-program">
+            <SelectTrigger className="w-full sm:w-48" data-component-id="students-filter-program">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -540,7 +601,7 @@ function StudentsTab() {
             </SelectContent>
           </Select>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="w-40" data-component-id="students-filter-status">
+            <SelectTrigger className="w-full sm:w-40" data-component-id="students-filter-status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -554,7 +615,7 @@ function StudentsTab() {
         </div>
       </div>
 
-      <div className={cn(panelClass, "overflow-hidden")}>
+      <div className={cn(panelClass, "hidden overflow-hidden md:block")}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px]">
             <thead className="border-b border-slate-100 bg-slate-50/70">
@@ -635,6 +696,65 @@ function StudentsTab() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="space-y-3 md:hidden">
+        {filtered.length === 0 && (
+          <div className={cn(panelClass, "p-4")}>
+            <EmptyState icon={Users} title="No students match this filter" hint="Adjust the search or filters." />
+          </div>
+        )}
+        {filtered.map((u) => {
+          const rowSlug = slug(u.name);
+          return (
+            <article key={u.id} className={cn(panelClass, "min-w-0 p-3")}>
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-700 to-emerald-950 text-[11px] font-semibold text-amber-400">
+                  {initials(u.name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <button type="button" onClick={() => setViewUser(u)} title={`View ${u.name}'s profile`} className="flex min-w-0 items-center gap-1.5 text-left text-sm font-semibold text-slate-800 underline-offset-2 hover:text-emerald-800 hover:underline">
+                    <UserAvatar user={u} className="h-7 w-7 shrink-0 text-[10px]" />
+                    <span className="min-w-0 break-words">{u.name}</span>
+                  </button>
+                  <p className="break-all font-mono text-[10px] text-emerald-800">ID: {accountId(u)}</p>
+                  <p className="mt-1 break-all text-xs text-slate-600">
+                    {u.programIds.map((p) => state.programs.find((x) => x.id === p)?.title).filter(Boolean).join(", ") || "No programme yet"}
+                  </p>
+                  <p className="mt-0.5 break-all text-[11px] text-slate-400">{u.email}</p>
+                </div>
+                <div className="shrink-0">{statusBadge(u.status)}</div>
+              </div>
+              {canManage && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+                  <CongratulationsAction user={u} />
+                  <Button size="sm" variant="outline" className="h-9" onClick={() => setAssignFor(u)} data-component-id={`students-cohort-${rowSlug}`}>
+                    Assign
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-9"
+                    onClick={async () => { const error = await toggleStudentStatus(u.id); if (error) toast.error(error); else toast.success(`${u.name} status updated`); }}
+                    data-component-id={u.status === "Active" ? `students-suspend-${rowSlug}` : `students-reactivate-${rowSlug}`}
+                  >
+                    {u.status === "Active" ? "Suspend" : "Reinstate"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-9"
+                    onClick={() => adminUsers("reset_password", { user_id: u.id, mode: "email" })}
+                    aria-label={`Email a password reset link to ${u.name}`}
+                    data-component-id={`students-reset-${rowSlug}`}
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
 
       {assignFor && <AssignDialog user={assignFor} onOpenChange={(o) => !o && setAssignFor(null)} />}
@@ -776,16 +896,16 @@ function ApplicantsTab() {
             {pending.map((u) => {
               const rowSlug = slug(u.name);
               return (
-                <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-800 text-xs font-semibold text-amber-400">
+                <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-800 text-xs font-semibold text-amber-400">
                       {initials(u.name)}
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-800"><UserAvatar user={u} className="h-7 w-7 text-[10px]" /><button type="button" onClick={() => setViewUser(u)} title={`View ${u.name}'s profile`} className="underline-offset-2 hover:text-emerald-800 hover:underline">{u.name}</button> {hasPass(u) ? <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">Entrance passed</span> : <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">No entrance pass</span>}</p>
-                      <p className="flex items-center gap-2 text-[11px] text-slate-500">
-                        <Mail className="h-3 w-3" /> {u.email}
-                        <Phone className="h-3 w-3" /> {u.phone}
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 break-all text-[11px] text-slate-500">
+                        <Mail className="h-3 w-3 shrink-0" /> {u.email}
+                        <Phone className="h-3 w-3 shrink-0" /> {u.phone}
                       </p>
                     </div>
                   </div>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/aoh/lib/utils";
 import { formatVoiceTime, previewLabel, stickerMessage, useVoiceRecorder, type Message, type NewPollInput } from "@/aoh/lib/messaging";
+import TranslateMenu from "./TranslateMenu";
 
 const STICKERS = [
   "🎉", "👏", "❤️", "😂", "🔥", "👍", "🙏", "🎓", "📚", "💡", "🚀", "🌟",
@@ -534,7 +535,8 @@ export default function Composer({
         </>
       )}
 
-      <div className="flex items-end gap-1.5">
+      <div className="flex items-end gap-1 sm:gap-1.5">
+        <TranslateMenu align="left" className="[&>button]:h-10 [&>button]:w-10" />
         <button
           type="button"
           onClick={() => {
@@ -545,7 +547,7 @@ export default function Composer({
           }}
           aria-label="Emoji"
           aria-expanded={emojiOpen}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5"
+          className="hidden h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/5 min-[360px]:grid"
         >
           <Smile className="h-5 w-5" />
         </button>
@@ -584,7 +586,7 @@ export default function Composer({
           disabled={disabled || uploading}
           placeholder={editing ? "Edit the message…" : "Type a message"}
           aria-label="Message"
-          className="max-h-32 min-h-[40px] flex-1 resize-none rounded-xl border border-transparent bg-white px-3 py-2.5 text-[13.5px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#25d366]/50 focus:ring-2 focus:ring-[#25d366]/20 disabled:opacity-70"
+          className="max-h-32 min-h-[44px] flex-1 resize-none rounded-xl border border-transparent bg-white px-3 py-2.5 text-[13.5px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#25d366]/50 focus:ring-2 focus:ring-[#25d366]/20 disabled:opacity-70"
         />
 
         {value.trim() || pending ? (

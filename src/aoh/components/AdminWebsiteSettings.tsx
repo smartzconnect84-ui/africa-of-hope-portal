@@ -273,7 +273,7 @@ export default function AdminWebsiteSettings() {
         </div>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-[#f2ebd6] p-1.5 overscroll-x-contain lg:flex-wrap lg:overflow-visible">
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-[#f2ebd6] p-1.5">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;

@@ -221,7 +221,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
         <StatCard icon={Users} label="People" value={state.users.length} hint="Portal directory" tone="slate" />
         <StatCard icon={Activity} label="Cohorts" value={state.cohorts.length} hint="Active learning groups" tone="rose" />
       </div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-1" role="tablist" aria-label="Operations modules">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Operations modules">
         {visibleTabs.map(({ key, label, icon: Icon }) => (
           <Button key={key} type="button" role="tab" aria-selected={tab === key} variant={tab === key ? "default" : "outline"} className="shrink-0" onClick={() => setTab(key)}>
             <Icon data-icon="inline-start" />{label}

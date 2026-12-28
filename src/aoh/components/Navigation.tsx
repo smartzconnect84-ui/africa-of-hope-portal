@@ -259,6 +259,7 @@ export default function Navigation({
   });
   const activeNavKey = NAV_PARENT_VIEW[view] ?? view;
   const [drawer, setDrawer] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
@@ -343,6 +344,42 @@ export default function Navigation({
     if (headerRef.current) observer.observe(headerRef.current);
     return () => observer.disconnect();
   }, []);
+
+  // Tag every portal table with its column names so phones can show each row
+  // as a card with clear labels instead of a sideways-scrolling table.
+  useEffect(() => {
+    const labelTables = () => {
+      document.querySelectorAll<HTMLTableElement>(".portal-main table").forEach((table) => {
+        const headers = Array.from(table.querySelectorAll("thead th")).map((th) => (th.textContent ?? "").replace(/\s+/g, " ").trim());
+        if (headers.length === 0) return;
+        if (table.getAttribute("data-aoh-cards") !== "true") table.setAttribute("data-aoh-cards", "true");
+        table.querySelectorAll("tbody tr").forEach((row) => {
+          Array.from(row.children).forEach((cell) => {
+            if (cell.tagName !== "TD") return;
+            const td = cell as HTMLTableCellElement;
+            const span = Number(td.getAttribute("colspan") ?? "1");
+            const label = span > 1 ? "" : (headers[td.cellIndex] ?? "");
+            if (td.getAttribute("data-label") !== label) td.setAttribute("data-label", label);
+          });
+        });
+      });
+    };
+    let raf = 0;
+    const schedule = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        labelTables();
+      });
+    };
+    schedule();
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
   const { t } = useLocale();
 
   const { setHidden: hideAssistant } = useAssistantVisibility();
@@ -356,6 +393,7 @@ export default function Navigation({
   const go = (v: string) => {
     onNavigate(v);
     setDrawer(false);
+    setMobileSearchOpen(false);
     setQuery("");
   };
 
@@ -402,20 +440,45 @@ export default function Navigation({
     return [...modules, ...people];
   }, [query, state.users, views, viewByKey, ctx]);
 
-  // Ctrl/Cmd+K or "/" focuses whichever search box is visible.
+  // Ctrl/Cmd+K or "/" focuses whichever search box is visible. On phones the
+  // top-bar search panel opens first if it is closed.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement | null)?.isContentEditable;
       if (!((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing))) return;
       const box = Array.from(document.querySelectorAll<HTMLInputElement>("[data-portal-search]")).find((el) => el.offsetParent !== null);
-      if (!box) return;
-      e.preventDefault();
-      box.focus();
+      if (box) {
+        e.preventDefault();
+        box.focus();
+        return;
+      }
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        e.preventDefault();
+        setMobileSearchOpen(true);
+        window.setTimeout(() => {
+          document.querySelector<HTMLInputElement>("#portal-mobile-search [data-portal-search]")?.focus();
+        }, 60);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // The mobile top-bar search panel takes focus when it opens and closes on Escape.
+  useEffect(() => {
+    if (!mobileSearchOpen) return;
+    const field = document.querySelector<HTMLInputElement>("#portal-mobile-search [data-portal-search]");
+    field?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileSearchOpen(false);
+        setQuery("");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileSearchOpen]);
 
   const renderSearch = (wrap: string, panel: string, input: string) => (
     <div className={cn("relative", wrap)}>
@@ -509,8 +572,7 @@ export default function Navigation({
       className={cn("flex h-full min-h-0 flex-1 touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain px-2 pb-2 pt-2.5 [-webkit-overflow-scrolling:touch] [scrollbar-color:rgba(148,163,184,.45)_transparent] [scrollbar-width:thin]", palette.shell)}
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
-      {renderSearch("mx-1 mb-1 md:hidden", "left-0 right-0", "h-10 w-full")}
-      <p className="mx-1 mb-1 flex items-center gap-2 rounded-xl bg-transparent px-3 py-2 text-[13px] font-bold uppercase tracking-[0.14em] text-white shadow-sm shadow-black/20">
+      <p className="mx-1 mb-1 hidden items-center gap-2 rounded-xl bg-transparent px-3 py-2 text-[13px] font-bold uppercase tracking-[0.14em] text-white shadow-sm shadow-black/20 lg:flex">
         <Sparkles className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
         <span className="truncate">{sidebarGroupLabel(ctx.role)}</span>
       </p>
@@ -580,7 +642,7 @@ export default function Navigation({
           <button
             ref={menuButtonRef}
             type="button"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 lg:hidden"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 lg:hidden"
             onClick={() => setDrawer(true)}
             aria-label="Open navigation"
             aria-haspopup="dialog"
@@ -598,7 +660,7 @@ export default function Navigation({
               tagline={state.websiteSettings.tagline || "Institutional Training Academy"}
               tone="dark"
               size="md"
-              logoClassName="h-9 w-auto max-w-[64px] sm:h-10 sm:max-w-[110px] md:h-11 md:max-w-[150px] lg:h-12 lg:max-w-[180px] xl:h-[52px] xl:max-w-[200px]"
+              logoClassName="h-8 w-auto max-w-[48px] sm:h-10 sm:max-w-[110px] md:h-11 md:max-w-[150px] lg:h-12 lg:max-w-[180px] xl:h-[52px] xl:max-w-[200px]"
               nameClassName="hidden max-w-[150px] lg:block xl:max-w-[190px]"
               taglineClassName="hidden xl:block"
             />
@@ -607,6 +669,19 @@ export default function Navigation({
           {renderSearch("ml-auto hidden min-w-0 shrink-0 md:block", "right-0 w-[min(22rem,calc(100vw-2rem))]", "h-10 w-40 lg:w-56 xl:w-60")}
 
           <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 lg:ml-2 lg:gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((open) => !open)}
+              aria-label={mobileSearchOpen ? "Close search" : "Search modules and people"}
+              aria-expanded={mobileSearchOpen}
+              aria-controls="portal-mobile-search"
+              className={cn(
+                "grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 md:hidden",
+                mobileSearchOpen && "bg-white/15",
+              )}
+            >
+              {mobileSearchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </button>
             <PortalInbox />
             <div className="shrink-0 text-white"><KnockNotificationBell /></div>
             <LanguageSwitcher tone="dark" className="hidden h-10 shrink-0 items-center sm:flex sm:h-11" />
@@ -626,7 +701,7 @@ export default function Navigation({
               title="My profile"
               aria-label="Open my profile"
               className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-auto sm:justify-start sm:gap-2 sm:rounded-xl sm:px-2",
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0 text-left transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-auto sm:justify-start sm:gap-2 sm:rounded-xl sm:px-2",
                 view === "profile" && "bg-white/10",
               )}
             >
@@ -646,13 +721,18 @@ export default function Navigation({
             <button
               type="button"
               onClick={logout}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 max-[319px]:hidden"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 sm:h-11 sm:w-11 max-[359px]:hidden"
               aria-label="Sign out"
             >
               <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>
+        {mobileSearchOpen && (
+          <div id="portal-mobile-search" className="border-t border-white/10 px-3 pb-3 pt-2 md:hidden">
+            {renderSearch("w-full", "left-0 right-0 w-full", "h-11 w-full")}
+          </div>
+        )}
         {banner}
       </header>
 
@@ -692,51 +772,43 @@ export default function Navigation({
             aria-label="Portal navigation"
             className="aoh-drawer absolute inset-y-0 left-0 flex max-h-[100dvh] w-[min(19rem,92vw)] flex-col overflow-hidden rounded-r-3xl border-r-[3px] border-[#D4AF37] bg-gradient-to-b from-white via-emerald-50/40 to-amber-50/50 shadow-2xl shadow-emerald-950/30 dark:from-slate-950 dark:via-emerald-950/40 dark:to-slate-950"
           >
-            <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-white/10 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 px-2.5 py-2 shadow-md shadow-emerald-950/20 sm:gap-2 sm:p-3">
-              <div className="flex min-w-0 flex-1 items-center overflow-hidden">
-                <BrandLockup
-                  logoUrl={state.websiteSettings.logos?.portal || state.websiteSettings.logoUrl}
-                  academyName={state.websiteSettings.academyName || state.settings.academyName}
-                  displayName="AOH-PORTAL"
-                  tone="dark"
-                  size="sm"
-                  showTagline={false}
-                  className="w-full min-w-0 max-w-full items-center gap-2 overflow-hidden"
-                  logoClassName="h-7 w-auto max-w-[64px] shrink-0 bg-transparent sm:h-8 sm:max-w-[96px]"
-                  nameClassName="min-w-0 flex-1 truncate whitespace-nowrap text-[9px] leading-none tracking-normal self-center min-[350px]:text-[12px] min-[350px]:tracking-[0.08em] sm:text-[13px] sm:tracking-[0.12em]"
-                />
+            <div className="flex shrink-0 items-start gap-2.5 border-b border-white/10 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 px-3 py-3 text-white shadow-md shadow-emerald-950/20">
+              <UserAvatar
+                noProfile
+                user={currentUser ?? { name: "Guest" }}
+                className="h-11 w-11 shrink-0 text-sm ring-2 ring-white/25"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{currentUser?.name ?? "Portal member"}</p>
+                <p className="truncate text-[11px] text-white/70">
+                  {currentUser?.title ?? (currentUser ? displayRole(currentUser.role) : "")}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => go("profile")}
+                    className="inline-flex h-8 items-center rounded-lg bg-white px-3 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                  >
+                    My profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setDrawer(false); logout(); }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sign out
+                  </button>
+                </div>
               </div>
-              <LanguageSwitcher tone="dark" className="shrink-0" />
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white outline-none transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-amber-300/70"
                 aria-label="Close navigation"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {currentUser && (
-              <div className="flex shrink-0 items-center gap-2.5 border-b border-slate-200/80 bg-white/80 px-3 py-2.5">
-                <UserAvatar noProfile user={currentUser} className="h-9 w-9 text-xs" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">{currentUser.name}</p>
-                  <p className="truncate text-[11px] text-slate-600">{currentUser.title ?? displayRole(currentUser.role)}</p>
-                </div>
-                <Button variant="outline" size="sm" className="h-9 shrink-0 px-3" onClick={() => go("profile")}>
-                  My profile
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => { setDrawer(false); logout(); }}
-                  className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 max-[319px]:grid"
-                  aria-label="Sign out"
-                  title="Sign out"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </div>
-            )}
             <div className="flex min-h-0 flex-1 flex-col">{sidebar}</div>
           </div>
         </div>

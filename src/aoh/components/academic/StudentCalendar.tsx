@@ -276,8 +276,8 @@ export default function StudentCalendar() {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-      <div className={cn(panelClass, "h-fit p-5")}>
+    <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+      <div className={cn(panelClass, "h-fit min-w-0 p-5")}>
         <SectionHeader title="Study calendar" subtitle="Classes, deadlines, releases, quizzes, term dates & reminders · local time" />
         <div className="mt-4 grid grid-cols-2 gap-2 text-center">
           <div className="rounded-xl bg-emerald-50 p-3"><p className="text-xl font-bold text-emerald-800">{upcoming.length}</p><p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Upcoming</p></div>
@@ -299,7 +299,7 @@ export default function StudentCalendar() {
             <Button type="submit" size="sm" className="w-full bg-emerald-700 hover:bg-emerald-800">Save reminder</Button>
           </form>
         )}
-        <Button variant="outline" className="mt-2 w-full" disabled={events.length === 0} onClick={downloadIcs}><Download className="mr-1.5 h-4 w-4" /> Download .ics (Outlook / Google)</Button>
+        <Button variant="outline" className="mt-2 h-auto min-h-9 w-full whitespace-normal py-2 text-center leading-tight" disabled={events.length === 0} onClick={downloadIcs}><Download className="mr-1.5 h-4 w-4 shrink-0" /> Download .ics (Outlook / Google)</Button>
         <div className="mt-4 grid grid-cols-2 gap-1.5">
           {KINDS.map((k) => (
             <button key={k} type="button" onClick={() => setFilter(filter === k ? "all" : k)} className={cn("flex items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[11px] font-medium transition-colors", filter === k ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
@@ -309,11 +309,11 @@ export default function StudentCalendar() {
         </div>
       </div>
 
-      <div className={cn(panelClass, "p-4 sm:p-5")}>
+      <div className={cn(panelClass, "min-w-0 p-4 sm:p-5")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-            <p className="min-w-[150px] text-center text-sm font-bold text-slate-900">{MONTH_NAMES[cursor.month]} {cursor.year}</p>
+            <p className="min-w-0 flex-1 text-center text-sm font-bold text-slate-900 sm:min-w-[150px] sm:flex-none">{MONTH_NAMES[cursor.month]} {cursor.year}</p>
             <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Next month" onClick={() => shiftMonth(1)}><ChevronRight className="h-4 w-4" /></Button>
             <Button size="sm" variant="ghost" className="h-8" onClick={goToday}>Today</Button>
           </div>
@@ -325,38 +325,36 @@ export default function StudentCalendar() {
 
         {view === "month" ? (
           <>
-            <div className="mt-3 overflow-x-auto">
-              <div className="min-w-[640px]">
-                <div className="grid grid-cols-7 gap-1">
-                  {DAY_NAMES.map((d) => <div key={d} className="px-1 pb-1 text-center text-[11px] font-bold uppercase tracking-wide text-slate-400">{d}</div>)}
-                  {cells.map((cell) => {
-                    const dayList = eventsByDay.get(cell.key) ?? [];
-                    const isToday = cell.key === todayStr;
-                    const isSelected = cell.key === selectedDay;
-                    return (
-                      <button
-                        key={cell.key}
-                        type="button"
-                        onClick={() => setSelectedDay(cell.key)}
-                        className={cn(
-                          "min-h-[78px] rounded-lg border p-1 text-left align-top transition-colors",
-                          cell.inMonth ? "bg-white" : "bg-slate-50/60",
-                          isSelected ? "border-emerald-500 ring-2 ring-emerald-200" : "border-slate-200 hover:border-emerald-300",
-                        )}
-                      >
-                        <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold", isToday ? "bg-emerald-700 text-white" : cell.inMonth ? "text-slate-700" : "text-slate-400")}>{cell.day}</span>
-                        <span className="mt-1 block space-y-0.5">
-                          {dayList.slice(0, 2).map((e) => (
-                            <span key={e.key} className={cn("flex items-center gap-1 truncate rounded px-1 py-0.5 text-[10px] font-medium", KIND_STYLE[e.kind])}>
-                              <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", KIND_DOT[e.kind])} /><span className="truncate">{e.title}</span>
-                            </span>
-                          ))}
-                          {dayList.length > 2 && <span className="block px-1 text-[10px] font-semibold text-slate-500">+{dayList.length - 2} more</span>}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="mt-3 min-w-0">
+              <div className="grid min-w-0 grid-cols-7 gap-0.5 sm:gap-1">
+                {DAY_NAMES.map((d) => <div key={d} className="min-w-0 truncate px-0.5 pb-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:px-1 sm:text-[11px]">{d}</div>)}
+                {cells.map((cell) => {
+                  const dayList = eventsByDay.get(cell.key) ?? [];
+                  const isToday = cell.key === todayStr;
+                  const isSelected = cell.key === selectedDay;
+                  return (
+                    <button
+                      key={cell.key}
+                      type="button"
+                      onClick={() => setSelectedDay(cell.key)}
+                      className={cn(
+                        "min-h-[58px] min-w-0 overflow-hidden rounded-lg border p-0.5 text-left align-top transition-colors sm:min-h-[78px] sm:p-1",
+                        cell.inMonth ? "bg-white" : "bg-slate-50/60",
+                        isSelected ? "border-emerald-500 ring-2 ring-emerald-200" : "border-slate-200 hover:border-emerald-300",
+                      )}
+                    >
+                      <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold sm:text-[11px]", isToday ? "bg-emerald-700 text-white" : cell.inMonth ? "text-slate-700" : "text-slate-400")}>{cell.day}</span>
+                      <span className="mt-0.5 block min-w-0 space-y-0.5 sm:mt-1">
+                        {dayList.slice(0, 2).map((e) => (
+                          <span key={e.key} className={cn("flex min-w-0 items-center gap-0.5 truncate rounded px-0.5 py-0.5 text-[9px] font-medium sm:gap-1 sm:px-1 sm:text-[10px]", KIND_STYLE[e.kind])}>
+                            <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", KIND_DOT[e.kind])} /><span className="min-w-0 truncate">{e.title}</span>
+                          </span>
+                        ))}
+                        {dayList.length > 2 && <span className="block truncate px-0.5 text-[9px] font-semibold text-slate-500 sm:px-1 sm:text-[10px]">+{dayList.length - 2} more</span>}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

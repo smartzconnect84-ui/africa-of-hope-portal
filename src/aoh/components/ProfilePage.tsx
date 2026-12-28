@@ -52,7 +52,7 @@ export default function ProfilePage() {
         <ProfileHeader user={currentUser} />
       </Reveal>
 
-      <div role="tablist" aria-label="Profile sections" className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 ring-1 ring-emerald-900/10">
+      <div role="tablist" aria-label="Profile sections" className="flex flex-wrap gap-1 rounded-xl bg-white p-1 ring-1 ring-emerald-900/10">
         {TABS.map(([key, label, Icon]) => (
           <button
             key={key}
@@ -61,11 +61,11 @@ export default function ProfilePage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              "inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition",
+              "inline-flex min-h-10 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition sm:basis-auto sm:gap-2 sm:px-4 sm:text-sm",
               tab === key ? "bg-emerald-700 text-white shadow-sm" : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-900",
             )}
           >
-            <Icon className="h-4 w-4" /> {label}
+            <Icon className="h-4 w-4 shrink-0" /> <span className="min-w-0 truncate">{label}</span>
           </button>
         ))}
       </div>

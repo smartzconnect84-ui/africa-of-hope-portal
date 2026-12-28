@@ -344,7 +344,7 @@ export default function MultimediaViewer({
   return (
     <div className={cn("space-y-3", className)}>
       {sorted.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Lesson resources">
+        <div className="flex flex-wrap gap-2 pb-1" role="tablist" aria-label="Lesson resources">
           {sorted.map((mat, index) => {
             const k = materialKind(mat, lessonType);
             const Icon = KIND_ICON[k];

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ImagePlus, Info, Languages, Pin, Search, Star, Trash2, Users, X } from "lucide-react";
+import { ArrowLeft, ImagePlus, Info, Pin, Search, Star, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { clearChatBackground, loadDmBackground, setChatBackground } from "@/aoh/lib/chatBackground";
-import { TRANSLATE_LANGUAGES, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
 import UserAvatar from "@/aoh/components/UserAvatar";
 import { cn } from "@/aoh/lib/utils";
 import { formatLastSeen, getLastSeen } from "@/aoh/lib/presence";
@@ -31,6 +30,7 @@ import {
 } from "@/aoh/lib/messaging";
 import MessageBubble, { type BubbleActions } from "./MessageBubble";
 import Composer from "./Composer";
+import TranslateMenu from "./TranslateMenu";
 import PollCard from "./PollCard";
 import type { User } from "@/aoh/types";
 
@@ -408,21 +408,21 @@ export default function ConversationPane({
 
   return (
     <section className="relative flex h-full min-w-0 flex-1 flex-col bg-[#efeae2]">
-      <header className="z-10 flex items-center gap-2 border-b border-black/5 bg-[#f0f2f5] px-2 py-2 sm:px-3">
+      <header className="z-10 flex items-center gap-1 border-b border-black/5 bg-[#f0f2f5] px-2 py-2 sm:gap-2 sm:px-3">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to chats"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-black/5 md:hidden"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-black/5 sm:h-9 sm:w-9 md:hidden"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <button type="button" onClick={onOpenInfo} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+        <button type="button" onClick={onOpenInfo} className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-2.5">
           <span className="relative shrink-0">
             <UserAvatar
               noStatus
               user={{ id: conversation.kind === "dm" ? conversation.peerId : undefined, name: conversation.name, avatarUrl: conversation.avatarUrl }}
-              className="h-10 w-10 text-[12px]"
+              className="h-9 w-9 text-[12px] sm:h-10 sm:w-10"
             />
             {conversation.kind === "dm" && online && (
               <span
@@ -442,29 +442,29 @@ export default function ConversationPane({
             </span>
           </span>
         </button>
-        <BackgroundMenu conversation={conversation} meId={meId} hasBackground={!!wallpaper} onChange={setBgOverride} />
         <div className="hidden sm:block">
-          <TranslateMenu />
+          <BackgroundMenu conversation={conversation} meId={meId} hasBackground={!!wallpaper} onChange={setBgOverride} />
         </div>
+        <TranslateMenu />
         <button
           type="button"
           onClick={() => setSearchOpen((open) => !open)}
           aria-label="Search this conversation"
           aria-pressed={searchOpen}
           className={cn(
-            "grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-black/5",
+            "grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-black/5 sm:h-9 sm:w-9",
             searchOpen && "bg-black/5",
           )}
         >
-          <Search className="h-[18px] w-[18px]" />
+          <Search className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
         </button>
         <button
           type="button"
           onClick={onOpenInfo}
           aria-label="Conversation info"
-          className="grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-black/5"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-black/5 sm:h-9 sm:w-9"
         >
-          <Info className="h-[18px] w-[18px]" />
+          <Info className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
         </button>
       </header>
 
@@ -655,50 +655,6 @@ export default function ConversationPane({
         error={localError ?? thread.error}
       />
     </section>
-  );
-}
-
-function TranslateMenu() {
-  const pref = useTranslatePref();
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Translate messages"
-        aria-expanded={open}
-        aria-pressed={pref.auto}
-        title="Translate messages"
-        className={cn("grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-black/5", pref.auto && "bg-emerald-100 text-emerald-800")}
-      >
-        <Languages className="h-[18px] w-[18px]" />
-      </button>
-      {open && (
-        <>
-          <button type="button" aria-label="Close translate menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-40 w-60 space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-xl">
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-500">Translate into</span>
-              <select
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
-                value={pref.target}
-                onChange={(e) => setTranslatePref({ target: e.currentTarget.value })}
-              >
-                {TRANSLATE_LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>{l.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-slate-700">
-              <input type="checkbox" checked={pref.auto} onChange={(e) => setTranslatePref({ auto: e.currentTarget.checked })} />
-              Translate incoming messages automatically
-            </label>
-            <p className="text-[11px] text-slate-500">Or open a message menu and choose Translate.</p>
-          </div>
-        </>
-      )}
-    </div>
   );
 }
 

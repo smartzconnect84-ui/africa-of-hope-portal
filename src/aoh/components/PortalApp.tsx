@@ -10,6 +10,7 @@ import PortalBulletinBanner from "./portal/PortalBulletinBanner";
 import PromotionSpotlight from "./promotions/PromotionSpotlight";
 import KnockProviderShell from "./notifications/KnockProviderShell";
 import PushPermissionPrompt from "./pwa/PushPermissionPrompt";
+import FirstLoginLanguageDialog, { hasChosenLanguage } from "./FirstLoginLanguageDialog";
 import { Button } from "@/aoh/components/ui/button";
 import { consumePendingPushView, resolvePushDestination } from "@/aoh/lib/androidPush";
 
@@ -52,6 +53,16 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
   // Back / Forward (browser, Android button, swipe) move between portal modules.
   useNavSlot("portalView", view, setView);
   const { ctx, views } = useVisiblePortalViews();
+  const [langPickerOpen, setLangPickerOpen] = useState(false);
+
+  // First sign-in: ask for the preferred language once per user on this device.
+  useEffect(() => {
+    if (!currentUser?.id || (currentUser.role === "Student" && currentUser.status !== "Active")) {
+      setLangPickerOpen(false);
+      return;
+    }
+    setLangPickerOpen(!hasChosenLanguage(currentUser.id));
+  }, [currentUser?.id, currentUser?.role, currentUser?.status]);
 
   // f123 — remember the last portal page across refresh.
   useEffect(() => {
@@ -146,6 +157,11 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
         </Suspense>
       </div>
     </Navigation>
+    <FirstLoginLanguageDialog
+      userId={currentUser.id}
+      open={langPickerOpen}
+      onClose={() => setLangPickerOpen(false)}
+    />
     <PromotionSpotlight surface="portal" role={currentUser.role} view={activeKey} />
     <PushPermissionPrompt />
     </KnockProviderShell>

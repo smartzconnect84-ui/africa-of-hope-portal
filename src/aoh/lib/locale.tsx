@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { cn } from "@/aoh/lib/utils";
+import { TRANSLATE_LANGUAGES, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
 
 export type SiteLang = "en" | "sw" | "fr";
 
@@ -73,22 +74,47 @@ export function useLocale(): LocaleValue {
   return useContext(LocaleContext);
 }
 
-const OPTIONS: { id: SiteLang; label: string; short: string }[] = [
-  { id: "en", label: "English", short: "EN" },
-  { id: "sw", label: "Kiswahili", short: "SW" },
-  { id: "fr", label: "Français", short: "FR" },
-];
+const SHORT_CODES: Record<string, string> = {
+  en: "EN",
+  fr: "FR",
+  es: "ES",
+  pt: "PT",
+  ar: "AR",
+  sw: "SW",
+  ha: "HA",
+  yo: "YO",
+  ig: "IG",
+  am: "AM",
+  zu: "ZU",
+  de: "DE",
+  "zh-CN": "ZH",
+  hi: "HI",
+};
+
+const OPTIONS: { id: string; label: string; short: string }[] = TRANSLATE_LANGUAGES.map((language) => ({
+  id: language.code,
+  label: language.label,
+  short: SHORT_CODES[language.code] ?? language.code.slice(0, 2).toUpperCase(),
+}));
 
 /**
  * Single globe-icon menu holding every language. Used on the public top-bar
  * and the portal top-bar on all screen sizes — the full list lives inside the
- * icon dropdown so it never crowds the header.
+ * icon dropdown so it never crowds the header. It also sets the language that
+ * incoming messages translate into.
  */
 export function LanguageSwitcher({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
-  const { lang, setLang } = useLocale();
+  const { setLang } = useLocale();
+  const pref = useTranslatePref();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const current = OPTIONS.find((o) => o.id === lang) ?? OPTIONS[0];
+  const current = OPTIONS.find((o) => o.id === pref.target) ?? OPTIONS[0];
+
+  const choose = (id: string) => {
+    setTranslatePref({ target: id });
+    setLang(id === "sw" ? "sw" : id === "fr" ? "fr" : "en");
+    setOpen(false);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -130,17 +156,17 @@ export function LanguageSwitcher({ tone = "light", className }: { tone?: "light"
         <div
           role="menu"
           aria-label="Choose language"
-          className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-2xl"
+          className="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,22rem)] w-52 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-2xl"
         >
           {OPTIONS.map((o) => {
-            const active = o.id === lang;
+            const active = o.id === pref.target;
             return (
               <button
                 key={o.id}
                 type="button"
                 role="menuitemradio"
                 aria-checked={active}
-                onClick={() => { setLang(o.id); setOpen(false); }}
+                onClick={() => choose(o.id)}
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-slate-50",
                   active && "bg-slate-900/[0.05] font-semibold",

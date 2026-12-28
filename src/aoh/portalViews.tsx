@@ -125,7 +125,7 @@ export interface PortalView {
 function HubTabs({ tabs, initial }: { tabs: { key: string; label: string }[]; initial?: string }) {
   const [active, setActive] = useState(initial ?? tabs[0]?.key);
   return (
-    <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Section">
+    <div className="mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Section">
       {tabs.map((t) => (
         <button
           key={t.key}
@@ -133,7 +133,7 @@ function HubTabs({ tabs, initial }: { tabs: { key: string; label: string }[]; in
           role="tab"
           aria-selected={active === t.key}
           onClick={() => setActive(t.key)}
-          className={active === t.key ? "h-10 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white" : "h-10 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-200"}
+          className={active === t.key ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}
         >
           {t.label}
         </button>
@@ -158,9 +158,9 @@ function AptitudeControlHub({ ctx }: { ctx: PortalViewContext }) {
   }
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Aptitude Control sections">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Aptitude Control sections">
         {([ ["control", "Aptitude Test Control"], ["test", "Test Preview"], ["prep", "Test Samples"] ] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={tab === k ? "h-10 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white" : "h-10 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-200"}>{label}</button>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={tab === k ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}>{label}</button>
         ))}
       </div>
       {tab === "control" ? <EntranceTestAdmin /> : tab === "test" ? <EntranceTest /> : <EntrancePrepPack />}
@@ -173,7 +173,7 @@ type HubTabDef = { key: string; label: string };
 function HubTabBar({ tabs, active, onChange, label }: { tabs: HubTabDef[]; active: string; onChange: (key: string) => void; label: string }) {
   if (tabs.length <= 1) return null;
   return (
-    <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap" role="tablist" aria-label={label}>
+    <div className="mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t.key}
@@ -181,7 +181,7 @@ function HubTabBar({ tabs, active, onChange, label }: { tabs: HubTabDef[]; activ
           role="tab"
           aria-selected={active === t.key}
           onClick={() => onChange(t.key)}
-          className={active === t.key ? "h-10 shrink-0 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white" : "h-10 shrink-0 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-200"}
+          className={active === t.key ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold leading-tight text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold leading-tight text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}
         >
           {t.label}
         </button>
@@ -236,9 +236,9 @@ function PeopleHub({ ctx }: { ctx: PortalViewContext }) {
   if (!ctx.isSuperAdmin) return <PeopleManagement />;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Staff and Students sections">
-        <button type="button" role="tab" aria-selected={tab === "directory"} onClick={() => setTab("directory")} className={tab === "directory" ? "h-10 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white" : "h-10 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-200"}>Directory</button>
-        <button type="button" role="tab" aria-selected={tab === "roles"} onClick={() => setTab("roles")} className={tab === "roles" ? "h-10 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white" : "h-10 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-200"}>Roles &amp; Permissions</button>
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Staff and Students sections">
+        <button type="button" role="tab" aria-selected={tab === "directory"} onClick={() => setTab("directory")} className={tab === "directory" ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}>Directory</button>
+        <button type="button" role="tab" aria-selected={tab === "roles"} onClick={() => setTab("roles")} className={tab === "roles" ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}>Roles &amp; Permissions</button>
       </div>
       {tab === "directory" ? <PeopleManagement /> : <RolesPermissions />}
     </div>

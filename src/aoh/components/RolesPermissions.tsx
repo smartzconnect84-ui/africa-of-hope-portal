@@ -246,6 +246,7 @@ export default function RolesPermissions() {
               key={role}
               variant="outline"
               size="sm"
+              className="h-auto min-h-9 max-w-full justify-start whitespace-normal break-words py-1.5 text-left leading-tight"
               onClick={() => resetRolePermissions(role)}
               data-component-id={`roles-reset-${role.toLowerCase().replace(/\s+/g, "-")}`}
             >
