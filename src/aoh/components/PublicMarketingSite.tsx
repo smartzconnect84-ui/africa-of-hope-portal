@@ -806,6 +806,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       <ProgramAnnouncementPopup
         programs={publicPrograms}
         paused={menu}
+        hidden={view.type === "blog" || view.type === "blogPost"}
         onExplore={() => { navigate("/programmes"); }}
         onApply={openApply}
       />

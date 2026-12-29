@@ -19,14 +19,25 @@ export function shouldCompress(file: File): boolean {
   return file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp";
 }
 
-export async function compressImage(file: File, opts?: { preserveTransparency?: boolean }): Promise<File> {
-  if (!shouldCompress(file)) return file;
-  const preserve = Boolean(opts?.preserveTransparency) || (file.type === "image/png" && hasTransparencyHint(file));
+export type CompressImageOptions = {
+  preserveTransparency?: boolean;
+  maxDimension?: number;
+  quality?: number;
+  preferWebp?: boolean;
+  /** Optimise even small files, e.g. blog covers that are heavy PNG posters. */
+  force?: boolean;
+};
+
+export async function compressImage(file: File, opts?: CompressImageOptions): Promise<File> {
+  if (!opts?.force && !shouldCompress(file)) return file;
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  const preserve = Boolean(opts?.preserveTransparency) || (!opts?.preferWebp && file.type === "image/png" && hasTransparencyHint(file));
   try {
     const bitmap = await createImageBitmap(file);
     const { width, height } = bitmap;
     // Logos and marks stay crisp at a smaller cap so text edges never blur.
-    const cap = preserve ? 1024 : MAX_DIMENSION;
+    const cap = preserve ? 1024 : (opts?.maxDimension ?? MAX_DIMENSION);
+    const quality = opts?.quality ?? QUALITY;
     const scale = Math.min(1, cap / Math.max(width, height));
     const w = Math.max(1, Math.round(width * scale));
     const h = Math.max(1, Math.round(height * scale));
@@ -49,14 +60,17 @@ export async function compressImage(file: File, opts?: { preserveTransparency?: 
 
     const outType = preserve
       ? (file.type === "image/webp" ? "image/webp" : "image/png")
-      : (file.type === "image/png" && hasTransparencyHint(file) ? "image/png" : "image/jpeg");
+      : opts?.preferWebp
+        ? "image/webp"
+        : (file.type === "image/png" && hasTransparencyHint(file) ? "image/png" : "image/jpeg");
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, outType, QUALITY),
+      canvas.toBlob(resolve, outType, quality),
     );
     if (!blob || blob.size >= file.size) return file;
-    const ext = outType === "image/png" ? "png" : outType === "image/webp" ? "webp" : "jpg";
+    const mime = blob.type || outType;
+    const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
     const base = file.name.replace(/\.[a-z0-9]+$/i, "") || "photo";
-    return new File([blob], `${base}-optimized.${ext}`, { type: outType });
+    return new File([blob], `${base}-optimized.${ext}`, { type: mime });
   } catch {
     return file;
   }

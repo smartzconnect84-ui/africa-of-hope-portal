@@ -16,6 +16,19 @@ const FILE_EXT = /\.[a-z0-9]{2,5}$/i;
 const BLOB_PREFIX = "/api/blob/";
 const MB = 1024 * 1024;
 
+// Canonical public origin and page copy used when sharing or indexing blog pages.
+// The SPA cannot set these before JavaScript runs, so preview crawlers need them in the HTML.
+const SITE_ORIGIN = "https://www.africaofhopelr.org";
+const SITE_NAME = "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES";
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-card.png`;
+const DEFAULT_OG_IMAGE_ALT =
+  "AFRICA OF HOPE School of Professional Studies — practical certificate programmes with verifiable certificates in Liberia";
+const BLOG_LIST_TITLE = `News and Insights | ${SITE_NAME}`;
+const BLOG_LIST_DESCRIPTION =
+  "Read news, learner guidance and practical education insights from AFRICA OF HOPE School of Professional Studies in Liberia.";
+const BLOG_POST_DESCRIPTION =
+  "Read the latest practical education news and guidance from AFRICA OF HOPE School of Professional Studies in Liberia.";
+
 // Old single-form links (shared in chats, posters and search results) go to the
 // canonical public page instead of the 404 page.
 const LEGACY_REDIRECTS = {
@@ -89,6 +102,115 @@ function withHeaders(response, url) {
     statusText: response.statusText,
     headers,
   });
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function setHeadTitle(html, title) {
+  const tag = `<title>${escapeHtml(title)}</title>`;
+  return /<title>[\s\S]*?<\/title>/i.test(html) ? html.replace(/<title>[\s\S]*?<\/title>/i, tag) : html.replace("</head>", `${tag}</head>`);
+}
+
+function setHeadMeta(html, attribute, key, content) {
+  const pattern = new RegExp(`<meta\\s+[^>]*${attribute}=["']${escapeRegExp(key)}["'][^>]*>`, "i");
+  const tag = `<meta ${attribute}="${key}" content="${escapeHtml(content)}"/>`;
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `${tag}</head>`);
+}
+
+function setHeadCanonical(html, href) {
+  const pattern = /<link\s+rel="canonical"[^>]*>/i;
+  const tag = `<link rel="canonical" href="${escapeHtml(href)}"/>`;
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `${tag}</head>`);
+}
+
+function injectBlogHead(html, meta) {
+  let out = setHeadTitle(html, meta.title);
+  out = setHeadMeta(out, "name", "description", meta.description);
+  out = setHeadMeta(out, "property", "og:title", meta.title);
+  out = setHeadMeta(out, "property", "og:description", meta.description);
+  out = setHeadMeta(out, "property", "og:url", meta.url);
+  out = setHeadMeta(out, "property", "og:image", meta.image);
+  out = setHeadMeta(out, "property", "og:image:alt", meta.imageAlt);
+  out = setHeadMeta(out, "property", "og:type", meta.type);
+  out = setHeadMeta(out, "name", "twitter:card", "summary_large_image");
+  out = setHeadMeta(out, "name", "twitter:title", meta.title);
+  out = setHeadMeta(out, "name", "twitter:description", meta.description);
+  out = setHeadMeta(out, "name", "twitter:image", meta.image);
+  out = setHeadMeta(out, "name", "twitter:image:alt", meta.imageAlt);
+  if (meta.publishedAt) out = setHeadMeta(out, "property", "article:published_time", meta.publishedAt);
+  return setHeadCanonical(out, meta.url);
+}
+
+function shellHtmlResponse(shell, html, request, url, status = 200, statusText = "OK") {
+  const headers = new Headers(shell.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("cache-control", "public, max-age=0, must-revalidate");
+  if (html != null) headers.set("content-length", String(new TextEncoder().encode(html).length));
+  return withHeaders(
+    new Response(request.method === "HEAD" ? null : html, { status, statusText, headers }),
+    url,
+  );
+}
+
+// Public Supabase config is already shipped in /aoh-config.js (anon key only).
+let cachedPublicSupabase = null;
+
+async function publicSupabaseConfig(env, url) {
+  if (env.SUPABASE_ANON_KEY) {
+    return { url: env.SUPABASE_URL || DEFAULT_SUPABASE_URL, key: env.SUPABASE_ANON_KEY };
+  }
+  if (cachedPublicSupabase) return cachedPublicSupabase;
+  try {
+    const asset = await env.ASSETS.fetch(new Request(new URL("/aoh-config.js", url)));
+    if (!asset.ok) return null;
+    const text = await asset.text();
+    const supabaseUrl = text.match(/"supabaseUrl"\s*:\s*"([^"]+)"/)?.[1];
+    const supabaseAnonKey = text.match(/"supabaseAnonKey"\s*:\s*"([^"]+)"/)?.[1];
+    if (!supabaseUrl || !supabaseAnonKey) return null;
+    cachedPublicSupabase = { url: supabaseUrl, key: supabaseAnonKey };
+    return cachedPublicSupabase;
+  } catch {
+    return null;
+  }
+}
+
+async function lookupPublishedPost(env, url, slug) {
+  const config = await publicSupabaseConfig(env, url);
+  if (!config) return { checked: false, post: null };
+  try {
+    const endpoint = new URL(`${config.url.replace(/\/+$/, "")}/rest/v1/blog_posts`);
+    endpoint.searchParams.set("select", "title,excerpt,slug,cover_image_url,published_at,author_name,category");
+    endpoint.searchParams.set("slug", `eq.${slug}`);
+    endpoint.searchParams.set("status", "in.(published,scheduled)");
+    endpoint.searchParams.set("published_at", `lte.${new Date().toISOString()}`);
+    endpoint.searchParams.set("limit", "1");
+    const response = await fetch(endpoint.toString(), {
+      headers: {
+        apikey: config.key,
+        authorization: `Bearer ${config.key}`,
+        accept: "application/json",
+      },
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined,
+    });
+    if (!response.ok) return { checked: false, post: null };
+    const rows = await response.json();
+    if (!Array.isArray(rows)) return { checked: false, post: null };
+    return { checked: true, post: rows[0] || null };
+  } catch {
+    return { checked: false, post: null };
+  }
 }
 
 const ALLOWED_TYPES = {
@@ -531,6 +653,64 @@ export default {
         headers: request.headers,
       }),
     );
+
+    const isBlogList = route === "/blog";
+    const blogMatch = route.match(/^\/blog\/(.+)$/i);
+    let blogSlug = null;
+    if (blogMatch) {
+      try {
+        blogSlug = decodeURIComponent(blogMatch[1]);
+      } catch {
+        blogSlug = blogMatch[1];
+      }
+    }
+
+    let post = null;
+    if (blogSlug) {
+      const lookup = await lookupPublishedPost(env, request.url, blogSlug);
+      if (lookup.checked && !lookup.post) {
+        // Known blog URL with no published post: real 404, not a 200 soft 404.
+        const headers = new Headers(shell.headers);
+        headers.delete("content-length");
+        headers.delete("etag");
+        headers.set("content-type", "text/html; charset=utf-8");
+        headers.set("cache-control", "no-store");
+        headers.set("x-robots-tag", "noindex");
+        return withHeaders(
+          new Response(request.method === "HEAD" ? null : shell.body, {
+            status: 404,
+            statusText: "Not Found",
+            headers,
+          }),
+          url,
+        );
+      }
+      if (lookup.checked) post = lookup.post;
+    }
+
+    if (isBlogList || post) {
+      const meta = post
+        ? {
+            title: `${post.title} | ${SITE_NAME}`,
+            description: String(post.excerpt || "").replace(/\s+/g, " ").trim().slice(0, 160).trim() || BLOG_POST_DESCRIPTION,
+            url: `${SITE_ORIGIN}/blog/${encodeURIComponent(post.slug)}`,
+            image: post.cover_image_url || DEFAULT_OG_IMAGE,
+            imageAlt: post.title || DEFAULT_OG_IMAGE_ALT,
+            type: "article",
+            publishedAt: post.published_at || null,
+          }
+        : {
+            title: BLOG_LIST_TITLE,
+            description: BLOG_LIST_DESCRIPTION,
+            url: `${SITE_ORIGIN}/blog`,
+            image: DEFAULT_OG_IMAGE,
+            imageAlt: DEFAULT_OG_IMAGE_ALT,
+            type: "website",
+          };
+      const html = injectBlogHead(await shell.text(), meta);
+      return shellHtmlResponse(shell, html, request, url);
+    }
+
     return withHeaders(shell, url);
   },
 };

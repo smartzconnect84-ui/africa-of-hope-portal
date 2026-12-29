@@ -183,10 +183,14 @@ export function applyBlogPostSeo(post: BlogPostSeo) {
   setMeta("property", "og:description", clean);
   setMeta("property", "og:url", canonical);
   setMeta("property", "og:image", image);
+  setMeta("property", "og:image:alt", post.title || OG_IMAGE_ALT);
   setMeta("property", "og:type", "article");
+  setMeta("name", "twitter:card", "summary_large_image");
   setMeta("name", "twitter:title", title);
   setMeta("name", "twitter:description", clean);
   setMeta("name", "twitter:image", image);
+  setMeta("name", "twitter:image:alt", post.title || OG_IMAGE_ALT);
+  if (post.publishedAt) setMeta("property", "article:published_time", post.publishedAt);
   setCanonical(canonical);
 
   const schema = {

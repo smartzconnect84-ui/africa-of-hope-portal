@@ -314,10 +314,10 @@ export default function HopeAssistant() {
             onClick={() => setOpen(true)}
             aria-label={label}
             className={cn(
-              "flex h-9 items-center gap-1.5 rounded-full bg-[#171717] text-[11px] font-semibold text-white shadow-lg transition hover:bg-black",
+              "flex h-9 items-center gap-1.5 rounded-full bg-[#171717] text-[11px] font-semibold text-white shadow-lg transition hover:bg-black max-sm:h-11",
               surface === "portal"
-                ? "w-9 justify-center p-0 lg:w-auto lg:justify-start lg:px-3"
-                : "px-3 max-sm:w-9 max-sm:justify-center max-sm:p-0",
+                ? "w-9 justify-center p-0 max-sm:w-11 lg:w-auto lg:justify-start lg:px-3"
+                : "px-3 max-sm:w-11 max-sm:justify-center max-sm:p-0",
             )}
           >
             <MessageSquare className="h-3.5 w-3.5" />
@@ -328,9 +328,12 @@ export default function HopeAssistant() {
             onClick={() => setDismissed(true)}
             aria-label="Hide assistant until the page is refreshed"
             title="Hide"
-            className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border border-white bg-slate-700 text-white shadow hover:bg-black"
+            className="group absolute grid h-11 w-11 place-items-center rounded-full text-white"
+            style={{ right: -18, top: -18 }}
           >
-            <X className="h-3 w-3" />
+            <span className="grid h-5 w-5 place-items-center rounded-full border border-white bg-slate-700 shadow group-hover:bg-black">
+              <X className="h-3 w-3" />
+            </span>
           </button>
         </div>
       )}

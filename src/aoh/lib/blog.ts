@@ -1,6 +1,7 @@
 import { supabase } from "../integrations/supabase/client.ts";
 import { mapBlogRow, type BlogPost, type BlogRow, type BlogStatus } from "./blogPublic.ts";
 import { uploadToStorageWithProgress } from "./uploadProgress";
+import { compressImage } from "./imagePerf";
 
 export type { BlogPost, BlogStatus };
 
@@ -253,13 +254,21 @@ export function createBlogApi(client: BlogApiClient, now: () => number = Date.no
       await removeCoverBestEffort(coverImagePath);
     },
 
-    /** Validates, uploads a cover under `<slug>/<timestamp>.<ext>` and returns its public URL + storage path. */
+    /** Validates, compresses, uploads a cover under `<slug>/<timestamp>.<ext>` and returns its public URL + storage path. */
     async uploadCover(file: File, slug: string): Promise<{ url: string; path: string }> {
       if (!COVER_IMAGE_TYPES.includes(file.type)) throw new Error("Cover images must be JPEG, PNG, WEBP or GIF.");
       if (file.size > MAX_COVER_BYTES) throw new Error("Cover images must be 5 MB or smaller.");
-      const path = `${slugify(slug)}/${now()}.${extensionOf(file)}`;
-      await uploadToStorageWithProgress(BLOG_COVER_BUCKET, path, file, {
-        contentType: file.type,
+      // Large posters are resized and stored as WebP so visitors download far fewer bytes.
+      const optimized = await compressImage(file, {
+        maxDimension: 1600,
+        quality: 0.8,
+        preferWebp: true,
+        force: true,
+      });
+      const path = `${slugify(slug)}/${now()}.${extensionOf(optimized)}`;
+      await uploadToStorageWithProgress(BLOG_COVER_BUCKET, path, optimized, {
+        contentType: optimized.type,
+        cacheControl: "31536000",
         upsert: true,
         label: file.name,
         mapError: (message) => explainBlogError({ message }) ?? message,

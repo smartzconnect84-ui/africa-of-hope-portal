@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CalendarDays, Clock3, Sparkles } from "lucide-rea
 import { format } from "date-fns";
 import { cn } from "@/aoh/lib/utils";
 import { listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
+import { blogCoverSources } from "@/aoh/lib/blogCover";
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
 import { durationLabel, isCrashedCourse } from "@/aoh/lib/programDelivery";
 import { useApp } from "@/aoh/context/AppContext";
@@ -19,15 +20,28 @@ function formatDate(iso: string | null): string {
   }
 }
 
+function excerptText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
 function CoverImage({ post, className }: { post: BlogPost; className?: string }) {
-  if (post.coverImageUrl) {
+  const cover = blogCoverSources(post);
+  if (cover) {
+    const fallback = cover.fallback;
     return (
       <img
-        src={post.coverImageUrl}
+        src={cover.src}
         alt=""
         loading="lazy"
         decoding="async"
-        className={cn("h-full w-full object-cover", className)}
+        onError={fallback ? (event) => {
+          const img = event.currentTarget;
+          if (!img.dataset.fallback) {
+            img.dataset.fallback = "1";
+            img.src = fallback;
+          }
+        } : undefined}
+        className={cn("aoh-blog-cover-img", className)}
       />
     );
   }
@@ -77,7 +91,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
 
   return (
     <div className="min-h-[70dvh] bg-[#f6f8f7]">
-      <section className="border-b border-emerald-900/10 bg-gradient-to-br from-emerald-900 to-emerald-950 py-16 text-white sm:py-20">
+      <section className="aoh-blog-hero border-b border-emerald-900/10 bg-gradient-to-br from-emerald-900 to-emerald-950 py-16 text-white sm:py-20">
         <div className="mx-auto max-w-6xl px-4">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -103,7 +117,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                 type="button"
                 onClick={() => setCategory(c)}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+                  "inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
                   category === c
                     ? "bg-emerald-800 text-white"
                     : "bg-white text-emerald-800 ring-1 ring-emerald-900/15 hover:bg-emerald-50",
@@ -140,8 +154,8 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
               href={`/blog/${featured.slug}`}
               className="group grid lg:grid-cols-2"
             >
-              <div className="h-56 overflow-hidden lg:h-full">
-                <CoverImage post={featured} className="transition duration-500 group-hover:scale-105" />
+              <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#f6f8f7] p-2 lg:aspect-auto lg:min-h-[26rem]">
+                <CoverImage post={featured} />
               </div>
               <div className="flex flex-col justify-center p-6 sm:p-8">
                 <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
@@ -150,8 +164,8 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                 <h2 className="mt-3 text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl">
                   {featured.title}
                 </h2>
-                <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm leading-6 text-slate-600 sm:text-base">
-                  {featured.excerpt || featured.body.slice(0, 180)}
+                <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600 sm:text-base">
+                  {excerptText(featured.excerpt || featured.body.slice(0, 180))}
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
@@ -182,7 +196,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                   <button
                     type="button"
                     onClick={() => onApply?.(fp?.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                   >
                     {crash ? "Apply for this crashed course" : fp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
                   </button>
@@ -201,7 +215,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                 className="aoh-card aoh-glass flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow duration-200 hover:shadow-lg"
               >
                 <a href={`/blog/${post.slug}`} className="flex flex-1 flex-col">
-                  <div className="h-40 overflow-hidden">
+                  <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#f6f8f7] p-2">
                     <CoverImage post={post} />
                   </div>
                   <div className="flex flex-1 flex-col p-5">
@@ -209,8 +223,8 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                       {post.category || "News"}
                     </p>
                     <h3 className="mt-2 line-clamp-2 text-base font-semibold text-emerald-950">{post.title}</h3>
-                    <p className="mt-2 line-clamp-2 flex-1 whitespace-pre-line text-sm leading-6 text-slate-600">
-                      {post.excerpt || post.body.slice(0, 140)}
+                    <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-slate-600">
+                      {excerptText(post.excerpt || post.body.slice(0, 140))}
                     </p>
                     <div className="mt-4 flex items-center gap-3 border-t border-emerald-900/10 pt-3 text-[11px] text-slate-500">
                       <span className="inline-flex items-center gap-1">
@@ -231,7 +245,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                       <button
                         type="button"
                         onClick={() => onApply?.(cp?.id)}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                       >
                         {crash ? "Apply for this crashed course" : cp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
                       </button>

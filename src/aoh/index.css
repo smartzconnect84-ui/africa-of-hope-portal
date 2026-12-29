@@ -820,6 +820,8 @@ html:not(.dark) body :is(h1, h2, h3, h4) { color: #07130d; }
 /* Headings inside dark portal cards (classroom header, dashboard card) stay light. */
 html:not(.dark) body .portal-on-dark :is(h1, h2, h3, h4) { color: inherit; }
 html:not(.dark) .aoh-public :is(h1, h2, h3, h4) { color: #06281c !important; }
+/* Blog list hero uses a dark green gradient; keep its heading white. */
+html:not(.dark) .aoh-public .aoh-blog-hero :is(h1, h2, h3, h4) { color: #ffffff !important; }
 /* About page uses dark green/gold panels; headings there follow the panel text colour. */
 html:not(.dark) .aoh-public .aoh-about :is(h1, h2, h3, h4) { color: inherit !important; }
 html:not(.dark) body :is(p, li, span, div) { border-color: inherit; }
@@ -1370,4 +1372,32 @@ body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria
 .aoh-audio-pulse { animation: aoh-audio-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .aoh-flip-next, .aoh-flip-prev, .aoh-audio-pulse { animation: none !important; }
+}
+
+/* Public footer links and buttons: keep at least a 44px touch target on phones. */
+@media (max-width: 767px) {
+  .aoh-public .aoh-site-footer :is(a[href], button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .aoh-public .aoh-site-footer :is(a[href], button):not(.flex) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .aoh-public .aoh-site-footer ul > li + li { margin-top: 0 !important; }
+}
+
+/* Public blog covers: show the full uploaded image inside a fixed frame. */
+.aoh-blog-cover-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}
+.aoh-blog-post-cover {
+  width: 100% !important;
+  height: clamp(18rem, 40vw, 32rem) !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  background: var(--aoh-canvas-soft, #f2ebd6);
 }

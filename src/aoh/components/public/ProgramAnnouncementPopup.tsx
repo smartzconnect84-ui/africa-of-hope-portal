@@ -45,6 +45,8 @@ interface Props {
   programs: Program[];
   /** Pause triggering while e.g. the mobile menu is open. */
   paused?: boolean;
+  /** Suppress and close the popup, e.g. on reading pages where it would cover content. */
+  hidden?: boolean;
   onExplore: () => void;
   onApply: (programId?: string) => void;
 }
@@ -56,7 +58,7 @@ interface Props {
  * pointer-transparent so the page stays usable; only the card itself captures
  * clicks. Bottom-right card on desktop, compact bottom sheet on mobile.
  */
-export default function ProgramAnnouncementPopup({ programs, paused, onExplore, onApply }: Props) {
+export default function ProgramAnnouncementPopup({ programs, paused, hidden, onExplore, onApply }: Props) {
   const { t } = useLocale();
   const reduceMotion = useReducedMotion();
   const [program, setProgram] = useState<Program | null>(null);
@@ -101,9 +103,16 @@ export default function ProgramAnnouncementPopup({ programs, paused, onExplore, 
     setProgram(programs[next]);
   }, [programs]);
 
+  // Hide immediately when the visitor moves to a page where the popup is suppressed.
+  useEffect(() => {
+    if (!hidden) return;
+    clearTimer();
+    setProgram(null);
+  }, [hidden]);
+
   // Schedule the first popup; each dismissal reschedules the next.
   useEffect(() => {
-    if (paused || programs.length === 0) return;
+    if (paused || hidden || programs.length === 0) return;
     clearTimer();
     const shown = readNum(POPUP_CONFIG.countKey, 0);
     const delay =
@@ -115,7 +124,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, onExplore, 
           );
     timerRef.current = window.setTimeout(maybeShow, delay);
     return clearTimer;
-  }, [paused, programs, program, maybeShow]);
+  }, [paused, hidden, programs, program, maybeShow]);
 
   // Escape closes; focus lands on the close button for keyboard users.
   useEffect(() => {
@@ -170,7 +179,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, onExplore, 
                 type="button"
                 onClick={handleClose}
                 aria-label={t("Close announcement")}
-                className="absolute right-2.5 top-2.5 grid h-9 w-9 min-h-9 min-w-9 place-items-center rounded-full bg-emerald-950/55 text-white backdrop-blur-sm transition hover:bg-emerald-950/75"
+                className="absolute right-2.5 top-2.5 grid h-11 w-11 min-h-11 min-w-11 place-items-center rounded-full bg-emerald-950/55 text-white backdrop-blur-sm transition hover:bg-emerald-950/75"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -195,7 +204,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, onExplore, 
                     timerRef.current = window.setTimeout(maybeShow, POPUP_CONFIG.repeatDelayMs);
                     onExplore();
                   }}
-                  className="btn-sheen inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-[18px] font-semibold text-white transition hover:bg-emerald-800"
+                  className="btn-sheen inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-[18px] font-semibold text-white transition hover:bg-emerald-800"
                 >
                   {t("Programs")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -207,7 +216,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, onExplore, 
                     writeNum(POPUP_CONFIG.dismissedAtKey, Date.now());
                     onApply(program.id);
                   }}
-                  className="inline-flex h-10 items-center justify-center rounded-xl border border-emerald-900/15 bg-white/70 px-4 text-sm font-semibold text-emerald-900 transition hover:bg-white"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-emerald-900/15 bg-white/70 px-4 text-sm font-semibold text-emerald-900 transition hover:bg-white"
                 >
                   {t("Apply Now")}
                 </button>
