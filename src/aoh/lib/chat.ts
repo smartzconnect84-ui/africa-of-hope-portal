@@ -753,21 +753,9 @@ export async function uploadChatFile(input: {
   const folder = input.groupId ? `group/${input.groupId}` : `dm/${input.meId}/${input.peerId}`;
   const path = `${folder}/${unique}-${safeName}`;
   const contentType = input.file.type || undefined;
-  // Private chat attachments go to Backblaze B2 when available.
-  try {
-    if (await blobEnabled()) {
-      return { path: await putBlob("chat-attachments", path, input.file, contentType), name: safeName };
-    }
-  } catch (error) {
-    console.warn("B2 chat upload failed; using Supabase Storage.", error);
-  }
-  await uploadToStorageWithProgress(BUCKET, path, input.file, {
-    cacheControl: "3600",
-    upsert: false,
-    contentType,
-    label: input.fileName,
-  });
-  return { path, name: safeName };
+  // Private chat attachments always go to Cloudflare R2.
+  if (!(await blobEnabled())) throw new Error("File storage is not available right now. Please try again shortly.");
+  return { path: await putBlob("chat-attachments", path, input.file, contentType), name: safeName };
 }
 
 export function attachmentTypeFor(file: File): ChatAttachmentType {

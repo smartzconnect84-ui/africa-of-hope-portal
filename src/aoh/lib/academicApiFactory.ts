@@ -1,5 +1,4 @@
 import { blobEnabled, deleteBlob, isBlobPath, putBlob, type BlobBucket, signedBlobUrl } from "./blobStore";
-import { uploadToStorageWithProgress } from "./uploadProgress";
 
 export type AcademicApiClient = typeof import("../integrations/supabase/client.ts")["supabase"];
 type AcademicRowsQuery = ReturnType<ReturnType<AcademicApiClient["from"]>["select"]>;
@@ -557,26 +556,11 @@ export function createAcademicApi(client: AcademicApiClient, now: () => number =
     if (typeof validation === "string") throw new Error(validation);
     const mime = validation.mime;
     const path = trainingMaterialPath(scopeId, uploaderId, file.name, now());
-    // Assignments and training manuals go to Backblaze B2 when the Worker is
-    // available. Supabase Storage is the fallback so an upload never stops.
-    try {
-      if (await blobEnabled()) {
-        return { path: await putBlob(bucket, path, file, mime), mime };
-      }
-    } catch (error) {
-      console.warn("B2 academic upload failed; using Supabase Storage.", error);
+    // Assignments and learning resources always go to Cloudflare R2.
+    if (!(await blobEnabled())) {
+      throw new Error("File storage is not available right now. Please try again shortly.");
     }
-    try {
-      await uploadToStorageWithProgress(bucket, path, file, {
-        contentType: mime,
-        upsert: false,
-        label: file.name,
-      });
-    } catch (uploadError) {
-      const message = explainAcademicError(uploadError as { message: string });
-      throw new Error(message ?? (uploadError instanceof Error ? uploadError.message : "Upload failed."));
-    }
-    return { path, mime };
+    return { path: await putBlob(bucket, path, file, mime), mime };
   }
 
   return {

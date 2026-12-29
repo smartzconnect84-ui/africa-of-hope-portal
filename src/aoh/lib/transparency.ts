@@ -2,7 +2,6 @@ import { supabase } from '@/aoh/integrations/supabase/client';
 import { validateFile, MAX_DOCUMENT_BYTES } from './storage';
 import { newUuid } from './ids';
 import { blobEnabled, deleteBlob, isBlobPath, putBlob, signedBlobUrl } from './blobStore';
-import { uploadToStorageWithProgress } from './uploadProgress';
 
 export const REPORT_CATEGORIES = ['Registration papers', 'Audited accounts', 'Annual reports'] as const;
 export type ReportCategory = typeof REPORT_CATEGORIES[number];
@@ -34,23 +33,12 @@ export async function createReport(input: ReportInput, file: File): Promise<void
   // The table requires file_path = id + '.pdf', and the storage policy
   // only accepts a bare UUID.pdf object name.
   const path = `${id}.pdf`;
-  let filePath = path;
-  let storedInB2 = false;
-  try {
-    if (await blobEnabled()) {
-      filePath = await putBlob(bucket, path, file, 'application/pdf');
-      storedInB2 = true;
-    }
-  } catch (error) {
-    console.warn('R2 report upload failed; using Supabase Storage.', error);
-  }
-  if (!storedInB2) {
-    await uploadToStorageWithProgress(bucket, path, file, { contentType: 'application/pdf', upsert: false, label: file.name });
-  }
+  // Reports always go to Cloudflare R2.
+  if (!(await blobEnabled())) throw new Error('File storage is not available right now. Please try again shortly.');
+  const filePath = await putBlob(bucket, path, file, 'application/pdf');
   const { error } = await supabase.from('transparency_reports').insert({ ...input, id, file_path: filePath, published: false });
   if (error) {
-    if (isBlobPath(filePath)) await deleteBlob(filePath);
-    else await supabase.storage.from(bucket).remove([path]);
+    await deleteBlob(filePath);
     throw new Error(error.message);
   }
 }

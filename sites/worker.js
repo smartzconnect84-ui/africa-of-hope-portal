@@ -213,44 +213,35 @@ async function lookupPublishedPost(env, url, slug) {
   }
 }
 
+// Types the portal accepts for learning resources and assignment attachments.
+// Mirrors TRAINING_MATERIAL_EXTENSION_MIME in src/aoh/lib/academicApiFactory.ts.
+const COURSEWORK_TYPES = [
+  "application/pdf", "application/epub+zip", "text/plain", "text/csv", "text/vtt",
+  "application/zip", "application/x-zip-compressed",
+  "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/avif", "image/svg+xml",
+  "video/mp4", "video/webm", "video/quicktime", "video/ogg",
+  "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/flac", "audio/opus", "audio/webm",
+  "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+];
+
+// A bucket with no entry here accepts any content type (chat files). Files
+// whose type is not in INLINE_TYPES are always served as downloads.
 const ALLOWED_TYPES = {
-  "training-materials": [
-    "application/pdf", "text/plain", "application/zip", "application/x-zip-compressed",
-    "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic",
-    "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a",
-    "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ],
-  "classwork-submissions": [
-    "application/pdf", "text/plain", "application/zip", "application/x-zip-compressed",
-    "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic",
-    "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a",
-    "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ],
+  "training-materials": COURSEWORK_TYPES,
+  "classwork-submissions": COURSEWORK_TYPES,
   documents: [
     "application/pdf", "image/jpeg", "image/png", "image/webp",
     "video/mp4", "video/webm", "video/quicktime",
     "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ],
-  "chat-attachments": [
-    "application/pdf", "text/plain", "application/zip", "application/x-zip-compressed",
-    "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic",
-    "video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a",
-    "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ],
   "transparency-reports": ["application/pdf"],
 };
 
 const BUCKET_LIMITS = {
-  "training-materials": 25 * MB,
+  "training-materials": 100 * MB,
   "classwork-submissions": 25 * MB,
   documents: 50 * MB,
   "chat-attachments": 25 * MB,
@@ -614,9 +605,54 @@ async function handleBlob(request, env, url) {
     if (types && !types.includes(contentType)) return json({ error: "This file format is not allowed here." }, 415);
     const announced = Number(request.headers.get("content-length") || 0);
     if (announced > limit) return json({ error: "This file is too large." }, 413);
+    const objectKey = `aoh/${bucket}/${key}`;
+    // Stream the body straight to R2 so a large resource (up to 100 MB) never
+    // has to fit in the Worker's memory. R2 accepts UNSIGNED-PAYLOAD over HTTPS.
+    if (announced > 0 && request.body) {
+      const signed = await signR2(env, "PUT", objectKey, {
+        payloadHash: "UNSIGNED-PAYLOAD",
+        contentType,
+      });
+      // FixedLengthStream tells fetch the exact body size, so R2 receives the
+      // Content-Length header it requires. The stream is never buffered here.
+      const { readable, writable } = new FixedLengthStream(announced);
+      let seen = 0;
+      let tooLarge = false;
+      const counted = request.body.pipeThrough(
+        new TransformStream({
+          transform(chunk, controller) {
+            seen += chunk.byteLength;
+            if (seen > limit) {
+              tooLarge = true;
+              controller.error(new Error("This file is too large."));
+              return;
+            }
+            controller.enqueue(chunk);
+          },
+        }),
+      );
+      const forwarding = counted.pipeTo(writable).catch(() => {});
+      let response;
+      try {
+        response = await fetch(signed.url, { method: "PUT", headers: signed.headers, body: readable });
+      } catch (error) {
+        await forwarding;
+        if (tooLarge) return json({ error: "This file is too large." }, 413);
+        throw error;
+      }
+      await forwarding;
+      if (!response.ok) {
+        console.error("r2 put", response.status, await response.text().catch(() => ""));
+        return json({ error: "The file could not be saved." }, 502);
+      }
+      // "b2:" is the stored-path label the database already uses for private files.
+      return json({ ok: true, path: `b2:${bucket}/${key}` });
+    }
+    // No content-length (unusual clients): buffer with a small hard cap.
+    const cap = Math.min(limit, 25 * MB);
     const body = await request.arrayBuffer();
-    if (body.byteLength > limit) return json({ error: "This file is too large." }, 413);
-    const signed = await signR2(env, "PUT", `aoh/${bucket}/${key}`, {
+    if (body.byteLength > cap) return json({ error: "This file is too large." }, 413);
+    const signed = await signR2(env, "PUT", objectKey, {
       payloadHash: await sha256Hex(body),
       contentType,
     });
@@ -625,7 +661,6 @@ async function handleBlob(request, env, url) {
       console.error("r2 put", response.status, await response.text().catch(() => ""));
       return json({ error: "The file could not be saved." }, 502);
     }
-    // "b2:" is the stored-path label the database already uses for private files.
     return json({ ok: true, path: `b2:${bucket}/${key}` });
   }
 

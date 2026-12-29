@@ -266,22 +266,9 @@ export async function uploadDocument(
   const invalid = validateDocumentFile(file);
   if (invalid) throw new Error(invalid);
   const path = `${docFolder(userId)}/${Date.now()}${SEP}${safeName(category)}${SEP}${newStorageId()}-${safeName(file.name)}`;
-  // Private documents and large files go to Cloudflare R2 when the Worker is
-  // configured. Supabase Storage remains the fallback so uploads never stop.
-  try {
-    if (await blobEnabled()) {
-      return await putBlob(DOCUMENT_BUCKET, path, file, file.type || "application/octet-stream");
-    }
-  } catch (error) {
-    console.warn("R2 document upload failed; using Supabase Storage.", error);
-  }
-  await uploadToStorageWithProgress(DOCUMENT_BUCKET, path, file, {
-    contentType: file.type,
-    upsert: false,
-    label: file.name,
-    mapError: explain,
-  });
-  return path;
+  // Private documents always go to Cloudflare R2.
+  if (!(await blobEnabled())) throw new Error("File storage is not available right now. Please try again shortly.");
+  return putBlob(DOCUMENT_BUCKET, path, file, file.type || "application/octet-stream");
 }
 
 export async function documentUrl(path: string, download = false): Promise<string> {

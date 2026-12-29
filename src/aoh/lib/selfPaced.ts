@@ -1,5 +1,6 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { deleteRowById } from "@/aoh/lib/deleteRow";
+import { deleteBlob, isBlobPath } from "./blobStore";
 
 export interface SelfPacedParticipation {
   id: string;
@@ -359,7 +360,8 @@ export async function deleteResource(id: string): Promise<void> {
     const { data } = await supabase.from("self_paced_resources").select("url").eq("id", id).maybeSingle();
     const path = data && typeof (data as { url?: unknown }).url === "string" ? String((data as { url: string }).url) : "";
     if (path && !/^https?:\/\//i.test(path) && !path.startsWith("blob:")) {
-      await supabase.storage.from("training-materials").remove([path]);
+      if (isBlobPath(path)) await deleteBlob(path);
+      else await supabase.storage.from("training-materials").remove([path]);
     }
   } catch { /* best effort; the row is still removed below */ }
   await deleteRowById("self_paced_resources", id);
