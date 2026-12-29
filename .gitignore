@@ -10,6 +10,7 @@ sites/.wrangler
 .snapshots
 .pnpm-store
 .local
+r2-keys.txt
 .npm
 .turbo
 .swarmz-build

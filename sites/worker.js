@@ -7,9 +7,9 @@
 // the Sites asset binding, and answers any navigation request that has no file
 // with index.html so in-app URLs and refreshes never 404.
 //
-// It also owns /api/blob/*, the only place that talks to Backblaze B2 for the
+// It also owns /api/blob/*, the only place that talks to Cloudflare R2 for the
 // portal's private school files (training materials, classwork submissions,
-// profile documents, chat attachments, transparency reports). B2 credentials
+// profile documents, chat attachments, transparency reports). R2 credentials
 // stay in Worker secrets; the browser only ever receives short-lived URLs for
 // individual objects after the database has approved the caller.
 const FILE_EXT = /\.[a-z0-9]{2,5}$/i;
@@ -272,8 +272,7 @@ const encoder = new TextEncoder();
 // Project configuration is public, so it has safe defaults here instead of
 // requiring a secret for each value. Secrets can still override any of them.
 const DEFAULT_SUPABASE_URL = "https://gatnzfjpuokopqyksqoy.supabase.co";
-const DEFAULT_B2_BUCKET = "aoh-school-materials";
-const DEFAULT_B2_ENDPOINT = "s3.us-west-004.backblazeb2.com";
+const DEFAULT_R2_BUCKET = "aoh-school-storage";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -282,15 +281,86 @@ function json(body, status = 200) {
   });
 }
 
-function b2Config(env) {
-  const keyId = String(env.B2_KEY_ID || "").replace(/\s+/g, "");
-  const secret = String(env.B2_APPLICATION_KEY || "").replace(/\s+/g, "");
-  const bucket = env.B2_BUCKET || DEFAULT_B2_BUCKET;
-  const endpoint = String(env.B2_ENDPOINT || DEFAULT_B2_ENDPOINT).replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  if (!/^[A-Za-z0-9]{25}$/.test(keyId) || !secret || !bucket || !endpoint) return null;
-  const region = endpoint.split(".")[1];
-  if (!region) return null;
-  return { keyId, secret, bucket, endpoint, region };
+// R2 uses the S3 API with an account-scoped endpoint and the fixed "auto"
+// region. All objects live under the aoh/ prefix inside one private bucket.
+// Two ways to authorize:
+//   1. Direct S3 keys: R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY (from the R2 dashboard).
+//   2. An R2-scoped Cloudflare account API token: R2_TOKEN_ID + R2_API_TOKEN.
+//      The Worker exchanges it for short-lived S3 keys (see r2Credentials).
+function r2Config(env) {
+  const accountId = String(env.R2_ACCOUNT_ID || "").replace(/\s+/g, "");
+  const accessKeyId = String(env.R2_ACCESS_KEY_ID || "").replace(/\s+/g, "");
+  const secret = String(env.R2_SECRET_ACCESS_KEY || "").replace(/\s+/g, "");
+  const tokenId = String(env.R2_TOKEN_ID || "").replace(/\s+/g, "");
+  const apiToken = String(env.R2_API_TOKEN || "").replace(/\s+/g, "");
+  const bucket = String(env.R2_BUCKET || DEFAULT_R2_BUCKET).trim();
+  if (!/^[A-Za-z0-9]{32}$/.test(accountId)) return null;
+  if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) return null;
+  const hasStatic = Boolean(accessKeyId && secret);
+  const hasToken = /^[A-Za-z0-9]{32}$/.test(tokenId) && Boolean(apiToken);
+  if (!hasStatic && !hasToken) return null;
+  return {
+    accountId,
+    bucket,
+    endpoint: `${accountId}.r2.cloudflarestorage.com`,
+    region: "auto",
+    accessKeyId: hasStatic ? accessKeyId : "",
+    secret: hasStatic ? secret : "",
+    tokenId: hasToken ? tokenId : "",
+    apiToken: hasToken ? apiToken : "",
+    // Key for signed download links when no dedicated signing secret is set.
+    signSecret: hasStatic ? secret : apiToken,
+  };
+}
+
+// An account API token cannot sign S3 requests. Exchange it for temporary S3
+// keys and keep them in memory until shortly before they expire.
+const R2_TEMP_TTL_SECONDS = 3600;
+const R2_TEMP_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+let r2TempCreds = null;
+
+async function r2Credentials(config) {
+  if (config.accessKeyId && config.secret) {
+    return { accessKeyId: config.accessKeyId, secret: config.secret, sessionToken: "" };
+  }
+  const cacheKey = `${config.accountId}|${config.bucket}|${config.tokenId}`;
+  if (
+    r2TempCreds &&
+    r2TempCreds.cacheKey === cacheKey &&
+    r2TempCreds.expiresAt - R2_TEMP_REFRESH_MARGIN_MS > Date.now()
+  ) {
+    return r2TempCreds.creds;
+  }
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${config.accountId}/r2/temp-access-credentials`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${config.apiToken}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        bucket: config.bucket,
+        parentAccessKeyId: config.tokenId,
+        permission: "object-read-write",
+        ttlSeconds: R2_TEMP_TTL_SECONDS,
+      }),
+    },
+  );
+  const body = await response.json().catch(() => null);
+  const result = body && body.success ? body.result : null;
+  if (!response.ok || !result || !result.accessKeyId || !result.secretAccessKey || !result.sessionToken) {
+    console.error(
+      "r2 temp credentials",
+      response.status,
+      body && body.errors ? JSON.stringify(body.errors) : "",
+    );
+    throw new Error("Could not start R2 access.");
+  }
+  const creds = {
+    accessKeyId: result.accessKeyId,
+    secret: result.secretAccessKey,
+    sessionToken: result.sessionToken,
+  };
+  r2TempCreds = { cacheKey, creds, expiresAt: Date.now() + R2_TEMP_TTL_SECONDS * 1000 };
+  return creds;
 }
 
 function supabaseConfig(env, request) {
@@ -320,9 +390,10 @@ function encodeKey(key) {
   return key.split("/").map(encodeURIComponent).join("/");
 }
 
-async function signB2(env, method, key, options = {}) {
-  const config = b2Config(env);
+async function signR2(env, method, key, options = {}) {
+  const config = r2Config(env);
   if (!config) throw new Error("Blob storage is not configured.");
+  const creds = await r2Credentials(config);
   const payloadHash = options.payloadHash || EMPTY_SHA256;
   const now = new Date();
   const amzDate = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -338,6 +409,7 @@ async function signB2(env, method, key, options = {}) {
     "x-amz-content-sha256": payloadHash,
     "x-amz-date": amzDate,
   };
+  if (creds.sessionToken) signed["x-amz-security-token"] = creds.sessionToken;
   if (options.copySource) signed["x-amz-copy-source"] = options.copySource;
   const names = Object.keys(signed).sort();
   const canonicalHeaders = names.map((name) => `${name}:${signed[name]}\n`).join("");
@@ -345,7 +417,7 @@ async function signB2(env, method, key, options = {}) {
   const canonicalRequest = [method, canonicalUri, query, canonicalHeaders, signedHeaders, payloadHash].join("\n");
   const scope = `${dateStamp}/${config.region}/s3/aws4_request`;
   const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256Hex(canonicalRequest)].join("\n");
-  const kDate = await hmac(`AWS4${config.secret}`, dateStamp);
+  const kDate = await hmac(`AWS4${creds.secret}`, dateStamp);
   const kRegion = await hmac(kDate, config.region);
   const kService = await hmac(kRegion, "s3");
   const kSigning = await hmac(kService, "aws4_request");
@@ -356,8 +428,9 @@ async function signB2(env, method, key, options = {}) {
   const headers = {
     "x-amz-content-sha256": payloadHash,
     "x-amz-date": amzDate,
-    authorization: `AWS4-HMAC-SHA256 Credential=${config.keyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+    authorization: `AWS4-HMAC-SHA256 Credential=${creds.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
   };
+  if (creds.sessionToken) headers["x-amz-security-token"] = creds.sessionToken;
   if (options.copySource) headers["x-amz-copy-source"] = options.copySource;
   if (options.contentType) headers["content-type"] = options.contentType;
   return { url: `https://${config.endpoint}${canonicalUri}${query ? `?${query}` : ""}`, headers };
@@ -406,11 +479,11 @@ function base64url(bytes) {
 }
 
 async function downloadToken(env, bucket, key, expires) {
-  const config = b2Config(env);
+  const config = r2Config(env);
   if (!config) return "";
-  // A dedicated signing secret can be rotated without invalidating B2 access.
-  // Fall back to the B2 application key so existing deployments keep working.
-  const secret = env.BLOB_SIGNING_SECRET || config.secret;
+  // A dedicated signing secret can be rotated without invalidating R2 access.
+  // Fall back to the R2 secret key so existing deployments keep working.
+  const secret = env.BLOB_SIGNING_SECRET || config.signSecret;
   return base64url(await hmac(secret, `${bucket}\n${key}\n${expires}`));
 }
 
@@ -461,10 +534,10 @@ function disposition(name) {
 
 async function handleBlob(request, env, url) {
   if (url.pathname === `${BLOB_PREFIX}health`) {
-    return json({ enabled: Boolean(b2Config(env)) });
+    return json({ enabled: Boolean(r2Config(env)) });
   }
 
-  const config = b2Config(env);
+  const config = r2Config(env);
   if (!config) return json({ error: "Blob storage is not configured." }, 503);
 
   if (url.pathname === `${BLOB_PREFIX}sign` && request.method === "POST") {
@@ -496,10 +569,10 @@ async function handleBlob(request, env, url) {
     if (!(await authorized(env, user, "move", bucket, to))) return json({ error: "You cannot move the file there." }, 403);
     const fromObject = `aoh/${bucket}/${from}`;
     const toObject = `aoh/${bucket}/${to}`;
-    const copySigned = await signB2(env, "PUT", toObject, { copySource: `/${config.bucket}/${encodeKey(fromObject)}` });
+    const copySigned = await signR2(env, "PUT", toObject, { copySource: `/${config.bucket}/${encodeKey(fromObject)}` });
     const copy = await fetch(copySigned.url, { method: "PUT", headers: copySigned.headers });
     if (!copy.ok) return json({ error: "The file could not be moved." }, 502);
-    const removeSigned = await signB2(env, "DELETE", fromObject);
+    const removeSigned = await signR2(env, "DELETE", fromObject);
     const removed = await fetch(removeSigned.url, { method: "DELETE", headers: removeSigned.headers });
     if (!removed.ok && removed.status !== 404) return json({ error: "The file was copied but the old copy could not be removed." }, 502);
     return json({ ok: true });
@@ -513,7 +586,7 @@ async function handleBlob(request, env, url) {
     if (!BUCKET_LIMITS[bucket] || !safeKey(prefix.replace(/\/$/, ""))) return json({ error: "Unknown folder." }, 400);
     const cleanPrefix = prefix.endsWith("/") ? prefix : `${prefix}/`;
     if (!(await authorized(env, user, "list", bucket, cleanPrefix))) return json({ error: "You do not have access to this folder." }, 403);
-    const listSigned = await signB2(env, "GET", "", {
+    const listSigned = await signR2(env, "GET", "", {
       query: { "list-type": "2", prefix: `aoh/${bucket}/${cleanPrefix}`, "max-keys": "1000" },
     });
     const response = await fetch(listSigned.url, { method: "GET", headers: listSigned.headers });
@@ -543,15 +616,16 @@ async function handleBlob(request, env, url) {
     if (announced > limit) return json({ error: "This file is too large." }, 413);
     const body = await request.arrayBuffer();
     if (body.byteLength > limit) return json({ error: "This file is too large." }, 413);
-    const signed = await signB2(env, "PUT", `aoh/${bucket}/${key}`, {
+    const signed = await signR2(env, "PUT", `aoh/${bucket}/${key}`, {
       payloadHash: await sha256Hex(body),
       contentType,
     });
     const response = await fetch(signed.url, { method: "PUT", headers: signed.headers, body });
     if (!response.ok) {
-      console.error("b2 put", response.status, await response.text().catch(() => ""));
+      console.error("r2 put", response.status, await response.text().catch(() => ""));
       return json({ error: "The file could not be saved." }, 502);
     }
+    // "b2:" is the stored-path label the database already uses for private files.
     return json({ ok: true, path: `b2:${bucket}/${key}` });
   }
 
@@ -561,7 +635,7 @@ async function handleBlob(request, env, url) {
     if (!expires || expires < Math.floor(Date.now() / 1000)) return json({ error: "This link has expired." }, 401);
     const expected = await downloadToken(env, bucket, key, expires);
     if (!signature || !sameSignature(signature, expected)) return json({ error: "This link is not valid." }, 401);
-    const getSigned = await signB2(env, "GET", `aoh/${bucket}/${key}`);
+    const getSigned = await signR2(env, "GET", `aoh/${bucket}/${key}`);
     const response = await fetch(getSigned.url, { method: "GET", headers: getSigned.headers });
     if (!response.ok) return json({ error: "The file is unavailable." }, response.status === 404 ? 404 : 502);
     const headers = new Headers();
@@ -587,7 +661,7 @@ async function handleBlob(request, env, url) {
     const user = await verifyUser(request, env);
     if (!user) return json({ error: "Sign in again to delete this file." }, 401);
     if (!(await authorized(env, user, "delete", bucket, key))) return json({ error: "You cannot delete this file." }, 403);
-    const deleteSigned = await signB2(env, "DELETE", `aoh/${bucket}/${key}`);
+    const deleteSigned = await signR2(env, "DELETE", `aoh/${bucket}/${key}`);
     const response = await fetch(deleteSigned.url, { method: "DELETE", headers: deleteSigned.headers });
     if (!response.ok && response.status !== 404) return json({ error: "The file could not be deleted." }, 502);
     return json({ ok: true });

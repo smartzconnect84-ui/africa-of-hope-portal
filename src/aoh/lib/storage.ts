@@ -250,7 +250,7 @@ export async function listDocuments(userId: string): Promise<ProfileDocument[]> 
       }
     }
   } catch {
-    /* legacy documents still list when B2 is unreachable */
+    /* legacy documents still list when R2 is unreachable */
   }
   const seen = new Set<string>();
   return result
@@ -266,14 +266,14 @@ export async function uploadDocument(
   const invalid = validateDocumentFile(file);
   if (invalid) throw new Error(invalid);
   const path = `${docFolder(userId)}/${Date.now()}${SEP}${safeName(category)}${SEP}${newStorageId()}-${safeName(file.name)}`;
-  // Private documents and large files go to Backblaze B2 when the Worker is
+  // Private documents and large files go to Cloudflare R2 when the Worker is
   // configured. Supabase Storage remains the fallback so uploads never stop.
   try {
     if (await blobEnabled()) {
       return await putBlob(DOCUMENT_BUCKET, path, file, file.type || "application/octet-stream");
     }
   } catch (error) {
-    console.warn("B2 document upload failed; using Supabase Storage.", error);
+    console.warn("R2 document upload failed; using Supabase Storage.", error);
   }
   await uploadToStorageWithProgress(DOCUMENT_BUCKET, path, file, {
     contentType: file.type,

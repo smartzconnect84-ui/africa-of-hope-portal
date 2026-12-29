@@ -42,7 +42,7 @@ export async function createReport(input: ReportInput, file: File): Promise<void
       storedInB2 = true;
     }
   } catch (error) {
-    console.warn('B2 report upload failed; using Supabase Storage.', error);
+    console.warn('R2 report upload failed; using Supabase Storage.', error);
   }
   if (!storedInB2) {
     await uploadToStorageWithProgress(bucket, path, file, { contentType: 'application/pdf', upsert: false, label: file.name });

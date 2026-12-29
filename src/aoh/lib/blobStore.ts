@@ -1,10 +1,11 @@
-// Private school files can live in Backblaze B2 (new uploads) while older
+// Private school files can live in Cloudflare R2 (new uploads) while older
 // files remain in Supabase Storage. A stored path is either the legacy bucket
-// path ("cohort/id/file.pdf") or a B2 path ("b2:training-materials/…").
+// path ("cohort/id/file.pdf") or a private-file path
+// ("b2:training-materials/…"; the "b2:" label is kept for existing rows).
 //
-// Every B2 request goes through /api/blob on this origin. The Worker verifies
+// Every R2 request goes through /api/blob on this origin. The Worker verifies
 // the Supabase session, asks the database (blob_authorize) whether this user
-// may touch this object, and only then signs the B2 request. No B2 credential
+// may touch this object, and only then signs the R2 request. No R2 credential
 // ever reaches the browser.
 import { SUPABASE_ANON_KEY, supabase } from "@/aoh/integrations/supabase/client";
 import { xhrUpload } from "./uploadProgress";
@@ -56,7 +57,7 @@ async function authHeaders(): Promise<Record<string, string>> {
 
 let mode: Promise<boolean> | null = null;
 
-/** True when the Worker has B2 + Supabase configuration; cached for a minute. */
+/** True when the Worker has R2 + Supabase configuration; cached for a minute. */
 export function blobEnabled(): Promise<boolean> {
   if (!mode) {
     mode = (async () => {
@@ -100,7 +101,7 @@ async function messageFor(response: Response): Promise<string> {
   return "File storage is temporarily unavailable. Please retry.";
 }
 
-/** Uploads bytes and returns the stored `b2:` path. */
+/** Uploads bytes and returns the stored private-file path. */
 export async function putBlob(
   bucket: BlobBucket,
   key: string,
@@ -130,7 +131,7 @@ export async function putBlob(
   return blobPathFor(bucket, key);
 }
 
-/** Deletes a B2 object. */
+/** Deletes an R2 object. */
 export async function deleteBlob(path: string): Promise<void> {
   const parsed = parseBlobPath(path);
   if (!parsed) throw new Error("Unknown file.");
@@ -141,7 +142,7 @@ export async function deleteBlob(path: string): Promise<void> {
   if (!response.ok) throw new Error(await messageFor(response));
 }
 
-/** Short-lived same-origin URL for a private B2 object. */
+/** Short-lived same-origin URL for a private R2 object. */
 export async function signedBlobUrl(
   path: string,
   options: { download?: boolean; name?: string; expires?: number } = {},
