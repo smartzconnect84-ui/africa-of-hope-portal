@@ -38,10 +38,19 @@ import { initOneSignalClickRouting, oneSignalLogin, oneSignalUserTags } from "@/
 import { applySearchConsoleVerification } from "@/aoh/lib/seo";
 import { initNativeOneSignal } from "@/aoh/lib/nativeOneSignal";
 
+function isPublicDeepLink(): boolean {
+  try {
+    const path = window.location.pathname.toLowerCase();
+    const search = new URLSearchParams(window.location.search);
+    if (search.get("section")) return true;
+    return /^\/(donate|blog|programmes|programs|about|about-us|who-we-are|admissions|apply|apply-online|impact|our-impact|verify|policies|team|our-team|campus-life|campus|term-dates|transparency|cookies|newsletter|crash-course-certificate-payment|certificate-payment|certificate-fees|crash-course-payment)(\/|$)/.test(path);
+  } catch { return false; }
+}
+
 function Shell() {
   const { state, currentUser } = useApp();
   const [site, setSite] = useState<"public" | "portal">(() => {
-    try { return localStorage.getItem("aoh-site") === "portal" ? "portal" : "public"; }
+    try { return localStorage.getItem("aoh-site") === "portal" && !isPublicDeepLink() ? "portal" : "public"; }
     catch { return "public"; }
   });
   const [authTab, setAuthTab] = useState<AuthTab>("signin");
@@ -60,6 +69,13 @@ function Shell() {
   useEffect(() => {
     try { localStorage.setItem("aoh-site", site); } catch { /* optional preference */ }
   }, [site]);
+
+  // Public links opened in this tab (support, donate, blog, programme) must leave the portal shell.
+  useEffect(() => {
+    const syncFromUrl = () => { if (isPublicDeepLink()) setSite("public"); };
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   // Link this browser/device to the signed-in member immediately. Identity used
   // to be linked only from the profile push card, so anyone who never opened

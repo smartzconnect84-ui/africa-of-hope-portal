@@ -88,6 +88,7 @@ export default function SelfPacedLearning() {
   // new lesson
   const [newLessonTitle, setNewLessonTitle] = useState("");
   const [newLessonContent, setNewLessonContent] = useState("");
+  const [editingLessonId, setEditingLessonId] = useState("");
   // new activity
   const [newActivityTitle, setNewActivityTitle] = useState("");
   const [newActivityType, setNewActivityType] = useState<SelfPacedActivity["type"]>("exercise");
@@ -273,6 +274,9 @@ export default function SelfPacedLearning() {
 
   async function selectWeek(w: SelfPacedWeek) {
     setActiveWeek(w);
+    setEditingLessonId("");
+    setNewLessonTitle("");
+    setNewLessonContent("");
     setBusy(true);
     try {
       const [ls, acts, res, prog] = await Promise.all([
@@ -350,18 +354,37 @@ export default function SelfPacedLearning() {
     }
   }
 
+  function resetLessonForm() {
+    setEditingLessonId("");
+    setNewLessonTitle("");
+    setNewLessonContent("");
+  }
+
+  function startEditLesson(l: SelfPacedLesson) {
+    setEditingLessonId(l.id);
+    setNewLessonTitle(l.title);
+    setNewLessonContent(l.content ?? "");
+  }
+
   async function handleCreateLesson(weekId: string) {
     if (!newLessonTitle.trim()) return;
     setBusy(true);
     try {
-      await createLesson({ weekId, title: newLessonTitle.trim(), content: newLessonContent.trim() || undefined });
-      setNewLessonTitle("");
-      setNewLessonContent("");
+      if (editingLessonId) {
+        await updateLesson(editingLessonId, {
+          title: newLessonTitle.trim(),
+          content: newLessonContent.trim() || null,
+        });
+        toast.success("Lesson updated.");
+      } else {
+        await createLesson({ weekId, title: newLessonTitle.trim(), content: newLessonContent.trim() || undefined, published: false });
+        toast.success("Lesson added as draft. Publish it when it is ready.");
+      }
+      resetLessonForm();
       const ls = await listLessons(weekId);
       setLessons(ls);
-      toast.success("Lesson added.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not add lesson.");
+      toast.error(e instanceof Error ? e.message : "Could not save lesson.");
     } finally {
       setBusy(false);
     }
@@ -673,8 +696,18 @@ export default function SelfPacedLearning() {
     }
   }
 
+  const userById = useMemo(() => new Map(state.users.map((u) => [u.id, u])), [state.users]);
+  const programById = useMemo(() => new Map(state.programs.map((p) => [p.id, p])), [state.programs]);
+  const studentParticipations = useMemo(
+    () => participations.filter((p) => userById.get(p.userId)?.role === "Student"),
+    [participations, userById],
+  );
+  const learnerName = (userId: string) => userById.get(userId)?.name || "Student";
+  const learnerEmail = (userId: string) => userById.get(userId)?.email || "";
+  const programTitle = (programId: string) => programById.get(programId)?.title || "Course";
+  const statusLabel = (status: string) => status.replace(/_/g, " ");
   const myParticipations = participations.filter((p) => p.userId === currentUser?.id);
-  const pendingApprovals = participations.filter((p) => p.status === "pending_approval");
+  const pendingApprovals = studentParticipations.filter((p) => p.status === "pending_approval");
   const viewerMaterial = selfPacedMaterial();
   const viewerState = viewerResource ? (readerResources(readerStates[viewerResource.weekId])[viewerResource.id] ?? {}) : {};
   const viewerMemory: LearningMemory | null = viewerResource && viewerMaterial && currentUser ? {
@@ -906,18 +939,19 @@ export default function SelfPacedLearning() {
           <section className={panelClass + " p-4 sm:p-6"}>
             <h3 className="font-semibold text-slate-900">Participating Students</h3>
             <p className="mt-1 text-sm text-slate-500">Monitor self-paced learners and their weekly progress.</p>
-            {participations.filter((p) => p.status === "active" || p.status === "pending_approval").length === 0 ? (
+            {studentParticipations.filter((p) => p.status === "active" || p.status === "pending_approval").length === 0 ? (
               <p className="mt-2 text-xs text-slate-500">No participants yet.</p>
             ) : (
               <div className="mt-3 grid gap-2">
-                {participations.filter((p) => p.status === "active" || p.status === "pending_approval").map((p) => (
-                  <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
-                    <div>
-                      <p className="text-sm font-medium text-slate-800">{p.userId}</p>
-                      <p className="text-xs text-slate-500">{p.programId} · {p.status}</p>
+                {studentParticipations.filter((p) => p.status === "active" || p.status === "pending_approval").map((p) => (
+                  <div key={p.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-800">{learnerName(p.userId)}</p>
+                      <p className="break-words text-xs text-slate-500">{programTitle(p.programId)} · {statusLabel(p.status)}</p>
+                      {learnerEmail(p.userId) && <p className="break-all text-[11px] text-slate-400">{learnerEmail(p.userId)}</p>}
                     </div>
                     {p.status === "pending_approval" && (
-                      <Button size="sm" disabled={busy} onClick={() => void handleApproveParticipation(p)}>
+                      <Button size="sm" className="shrink-0" disabled={busy} onClick={() => void handleApproveParticipation(p)}>
                         <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Approve
                       </Button>
                     )}
@@ -990,14 +1024,19 @@ export default function SelfPacedLearning() {
 
                   {activeWeek && (
                     <div className="mt-4 space-y-4">
-                      {/* Add lesson */}
+                      {/* Add or edit lesson */}
                       <div className="rounded-xl border border-slate-200 p-3">
-                        <h4 className="text-sm font-semibold text-slate-700">Add Lesson</h4>
+                        <h4 className="text-sm font-semibold text-slate-700">{editingLessonId ? "Edit Lesson" : "Add Lesson"}</h4>
                         <Input className="mt-2" placeholder="Lesson title" value={newLessonTitle} onChange={(e) => setNewLessonTitle(e.target.value)} />
                         <Textarea className="mt-2" placeholder="Content" value={newLessonContent} onChange={(e) => setNewLessonContent(e.target.value)} />
-                        <Button size="sm" className="mt-2 bg-emerald-700" disabled={busy || !newLessonTitle.trim()} onClick={() => void handleCreateLesson(activeWeek.id)}>
-                          <Plus className="mr-1 h-3.5 w-3.5" /> Add lesson
-                        </Button>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button size="sm" className="bg-emerald-700" disabled={busy || !newLessonTitle.trim()} onClick={() => void handleCreateLesson(activeWeek.id)}>
+                            {editingLessonId ? <><Pencil className="mr-1 h-3.5 w-3.5" /> Update lesson</> : <><Plus className="mr-1 h-3.5 w-3.5" /> Add lesson (draft)</>}
+                          </Button>
+                          {editingLessonId && (
+                            <Button size="sm" variant="outline" disabled={busy} onClick={resetLessonForm}>Cancel edit</Button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Lessons list (instructor) */}
@@ -1006,9 +1045,12 @@ export default function SelfPacedLearning() {
                           <h4 className="text-sm font-semibold text-slate-700">Lessons</h4>
                           <div className="mt-2 space-y-2">
                             {lessons.map((l) => (
-                              <div key={l.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-2 text-xs">
-                                <span className="truncate">{l.title}</span>
-                                <div className="flex gap-1">
+                              <div key={l.id} className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-slate-50 p-2 text-xs">
+                                <span className="min-w-0 flex-1 truncate">{l.title} <span className={l.published ? "font-semibold text-emerald-700" : "font-semibold text-amber-600"}>· {l.published ? "LIVE" : "DRAFT"}</span></span>
+                                <div className="flex shrink-0 gap-1">
+                                  <Button size="sm" variant="ghost" className="h-6 px-1 text-[10px]" onClick={() => startEditLesson(l)} disabled={busy} aria-label={`Edit ${l.title}`}>
+                                    <Pencil className="h-3 w-3" />
+                                  </Button>
                                   <Button size="sm" variant="ghost" className="h-6 px-1 text-[10px]" onClick={() => void togglePublishedLesson(l)} disabled={busy}>
                                     {l.published ? "Unpublish" : "Publish"}
                                   </Button>
@@ -1176,9 +1218,12 @@ export default function SelfPacedLearning() {
           ) : (
             <div className="mt-2 grid gap-2">
               {pendingApprovals.map((p) => (
-                <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
-                  <p className="text-sm text-slate-800">{p.userId} — {p.programId}</p>
-                  <Button size="sm" disabled={busy} onClick={() => void handleApproveParticipation(p)}>
+                <div key={p.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-slate-800">{learnerName(p.userId)}</p>
+                    <p className="break-words text-xs text-slate-500">{programTitle(p.programId)}</p>
+                  </div>
+                  <Button size="sm" className="shrink-0" disabled={busy} onClick={() => void handleApproveParticipation(p)}>
                     <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Approve
                   </Button>
                 </div>
@@ -1189,17 +1234,21 @@ export default function SelfPacedLearning() {
           <h3 className="mt-6 font-semibold text-slate-900">Issue Certificates (Self-Paced)</h3>
           <p className="mt-1 text-xs text-slate-500">Issue a certificate via the existing certificate system for a completed self-paced student.</p>
           <div className="mt-2 grid gap-2">
-            {participations.filter((p) => p.status === "active").map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
-                <p className="text-sm text-slate-800">{p.userId} — {p.programId}</p>
+            {studentParticipations.filter((p) => p.status === "active").map((p) => (
+              <div key={p.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-slate-800">{learnerName(p.userId)}</p>
+                  <p className="break-words text-xs text-slate-500">{programTitle(p.programId)}</p>
+                </div>
                 <Button
                   size="sm"
+                  className="shrink-0"
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);
                     try {
                       const ws = await listWeeks(p.programId);
-                      const prog = currentUser ? await listProgress(p.userId, ws.map((w) => w.id)) : [];
+                      const prog = await listProgress(p.userId, ws.map((w) => w.id));
                       const allDone = ws.length > 0 && ws.every((w) => prog.find((x) => x.weekId === w.id)?.status === "completed");
                       if (!allDone) {
                         toast.error("All weekly modules must be completed before issuing a certificate.");
@@ -1220,7 +1269,7 @@ export default function SelfPacedLearning() {
                 </Button>
               </div>
             ))}
-            {participations.filter((p) => p.status === "active").length === 0 && (
+            {studentParticipations.filter((p) => p.status === "active").length === 0 && (
               <p className="text-xs text-slate-500">No active participations.</p>
             )}
           </div>

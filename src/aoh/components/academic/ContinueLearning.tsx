@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bookmark, PlayCircle } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
+import { academicApi } from "@/aoh/lib/academics";
 import { requestLearningResume, useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass } from "../Navigation";
@@ -25,8 +26,42 @@ export function SavedLearningList({ rows, onResume }: { rows: LearningMemory[]; 
 export default function ContinueLearning() {
   const { currentUser } = useApp();
   const memory = useLearningMemory(currentUser?.id);
+  const [unitIds, setUnitIds] = useState<Set<string> | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    if (!currentUser) { setUnitIds(new Set()); setChecked(true); return; }
+    let active = true;
+    setChecked(false);
+    const staff = currentUser.role !== "Student";
+    void (staff ? academicApi.units() : academicApi.units(currentUser.programIds, currentUser.cohortIds))
+      .then((list) => {
+        if (!active) return;
+        setUnitIds(new Set(list.filter((u) => u.status === "approved" && !u.archived_at).map((u) => u.id)));
+        setChecked(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setUnitIds(null);
+        setChecked(true);
+      });
+    return () => { active = false; };
+  }, [currentUser?.id]);
+
+  // Drop saved rows for lessons that no longer exist or are no longer available.
+  useEffect(() => {
+    if (!memory.ready || !unitIds) return;
+    const stale = memory.rows.filter((r) => !unitIds.has(r.unit_id)).map((r) => r.unit_id);
+    if (stale.length) void memory.forget(stale);
+  }, [memory.ready, memory.rows, memory.forget, unitIds]);
+
+  const visibleRows = useMemo(
+    () => (unitIds ? memory.rows.filter((r) => unitIds.has(r.unit_id)) : checked ? memory.rows : []),
+    [memory.rows, unitIds, checked],
+  );
+
   return <section className={`${panelClass} p-5`}>
-    <SavedLearningList rows={memory.rows} onResume={requestLearningResume} />
+    {!checked ? <p className="text-sm text-slate-500">Checking saved lessons…</p> : <SavedLearningList rows={visibleRows} onResume={requestLearningResume} />}
     <p className="mt-3 text-xs text-slate-500" role="status">{memory.ready ? memory.notice : "Loading saved learning…"}</p>
     {memory.notice.includes("only") && <Button variant="link" size="sm" onClick={() => void memory.retry()}>Retry sync</Button>}
   </section>;

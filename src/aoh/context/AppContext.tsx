@@ -717,6 +717,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             study_plan: program.studyPlan || null,
             image_url: program.imageUrl || null,
             published: program.published ?? true,
+            closed: program.closed ?? false,
+            expires_at: program.expiresAt ?? null,
           };
           let res = await supabase.from("programs").insert(full);
           // Duplicate code (two programmes, same title): retry once with a unique suffix.
@@ -727,10 +729,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message)) {
             // Legacy table without a code column: drop code and the newest
             // optional columns, then insert the legacy shape.
-            const { code: _c, delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, ...legacy } = full;
+            const { code: _c, delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, closed: _cl, expires_at: _ea, ...legacy } = full;
             res = await supabase.from("programs").insert(legacy);
-          } else if (res.error && /delivery_modes|study_plan|image_url|published|duration_days/i.test(res.error.message)) {
-            const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, ...base } = full;
+          } else if (res.error && /delivery_modes|study_plan|image_url|published|duration_days|closed|expires_at/i.test(res.error.message)) {
+            const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, closed: _cl, expires_at: _ea, ...base } = full;
             res = await supabase.from("programs").insert(base);
             if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message)) {
               const { code: _c, ...legacy } = base;
@@ -818,6 +820,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (rest.studyPlan !== undefined) row.study_plan = rest.studyPlan || null;
           if (rest.imageUrl !== undefined) row.image_url = rest.imageUrl || null;
           if (rest.published !== undefined) row.published = rest.published;
+          if (rest.closed !== undefined) row.closed = rest.closed;
+          if (rest.expiresAt !== undefined) row.expires_at = rest.expiresAt || null;
           if (rest.selfPacedEnabled !== undefined) row.self_paced_enabled = rest.selfPacedEnabled;
           if (rest.selfPacedRequiresApproval !== undefined) row.self_paced_requires_approval = rest.selfPacedRequiresApproval;
           if (!Object.keys(row).length && !nextModules) return null;
@@ -827,8 +831,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
               const { code: _c, ...legacy } = row;
               if (Object.keys(legacy).length) res = await supabase.from("programs").update(legacy).eq("id", id);
               else res = { error: null } as unknown as typeof res;
-            } else if (res.error && /delivery_modes|study_plan|image_url|published|duration_days/i.test(res.error.message)) {
-              const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, code: _c, ...base } = row;
+            } else if (res.error && /delivery_modes|study_plan|image_url|published|duration_days|closed|expires_at/i.test(res.error.message)) {
+              const { delivery_modes: _dm, study_plan: _sp, image_url: _iu, published: _pub, duration_days: _dd, closed: _cl, expires_at: _ea, code: _c, ...base } = row;
               // Retry with code first (live table requires it), then without.
               const { code: _keep, ...dropNew } = row;
               void _keep;

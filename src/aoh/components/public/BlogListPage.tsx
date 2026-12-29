@@ -5,7 +5,7 @@ import { cn } from "@/aoh/lib/utils";
 import { listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { blogCoverSources } from "@/aoh/lib/blogCover";
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
-import { durationLabel, isCrashedCourse } from "@/aoh/lib/programDelivery";
+import { durationLabel, isCrashedCourse, isProgramClosed } from "@/aoh/lib/programDelivery";
 import { useApp } from "@/aoh/context/AppContext";
 import { MotionCard, ScrollReveal, StaggerGroup } from "./motion";
 import { PageHeroImage } from "./PageImage";
@@ -184,22 +184,31 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
               const fp = programFor(featured);
               if (!isProgrammePost(featured.category)) return null;
               const crash = isCrashedCourse(fp);
+              const closed = isProgramClosed(fp);
               return (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-900/10 bg-emerald-50/70 px-6 py-4 sm:px-8">
                   <p className="text-sm text-emerald-950">
                     {fp ? (
-                      <><span className="font-semibold">Admissions open:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""}</>
+                      closed ? (
+                        <><span className="font-semibold">Closed:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""} is no longer accepting applications.</>
+                      ) : (
+                        <><span className="font-semibold">Admissions open:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""}</>
+                      )
                     ) : (
                       "Register your interest and our team will guide you."
                     )}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => onApply?.(fp?.id)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
-                  >
-                    {crash ? "Apply for this crashed course" : fp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
-                  </button>
+                  {closed ? (
+                    <span aria-disabled="true" className="inline-flex min-h-11 cursor-not-allowed items-center gap-1.5 rounded-xl bg-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Closed</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onApply?.(fp?.id)}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                    >
+                      {crash ? "Apply for this crashed course" : fp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               );
             })()}
@@ -240,14 +249,17 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                   const cp = programFor(post);
                   if (!isProgrammePost(post.category)) return null;
                   const crash = isCrashedCourse(cp);
+                  const closed = isProgramClosed(cp);
                   return (
                     <div className="border-t border-emerald-900/10 bg-emerald-50/70 px-5 py-3">
                       <button
                         type="button"
-                        onClick={() => onApply?.(cp?.id)}
-                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        disabled={closed}
+                        aria-disabled={closed}
+                        onClick={() => { if (!closed) onApply?.(cp?.id); }}
+                        className={closed ? "inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-300 px-4 py-2 text-sm font-semibold text-slate-700" : "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"}
                       >
-                        {crash ? "Apply for this crashed course" : cp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
+                        {closed ? "Closed" : <>{crash ? "Apply for this crashed course" : cp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" /></>}
                       </button>
                     </div>
                   );

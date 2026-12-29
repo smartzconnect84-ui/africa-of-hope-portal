@@ -43,6 +43,14 @@ export function isCrashedCourse(program: Pick<Program, "category"> | null | unde
   return (program?.category ?? "").trim().toLowerCase() === "crashed course";
 }
 
+/** Closed by an admin, or the expiry date/time has passed. */
+export function isProgramClosed(program: Pick<Program, "closed" | "expiresAt"> | null | undefined): boolean {
+  if (!program) return false;
+  if (program.closed) return true;
+  const expires = program.expiresAt ? new Date(program.expiresAt).getTime() : NaN;
+  return Number.isFinite(expires) && expires <= Date.now();
+}
+
 /** Delivery modes a programme supports — saved on the record, otherwise inferred from its track. */
 export function programModes(program: Pick<Program, "title" | "category" | "deliveryModes">): DeliveryMode[] {
   const saved = (program.deliveryModes ?? []).filter((m) => DELIVERY_MODES.includes(m));

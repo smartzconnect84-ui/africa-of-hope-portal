@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, BadgeCheck, BookOpen, CalendarDays, Clock3, Grad
 import { getPublishedPost, listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { blogCoverSources } from "@/aoh/lib/blogCover";
 import { isProgrammePost, resolveBlogProgram } from "@/aoh/lib/programApply";
-import { durationLabel, isCrashedCourse } from "@/aoh/lib/programDelivery";
+import { durationLabel, isCrashedCourse, isProgramClosed } from "@/aoh/lib/programDelivery";
 import { useApp } from "@/aoh/context/AppContext";
 import { ScrollReveal } from "./motion";
 import { motion } from "framer-motion";
@@ -69,6 +69,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
   const [more, setMore] = useState<BlogPost[]>([]);
   const program = post && post !== "loading" ? resolveBlogProgram(post, state.programs) : null;
   const crashProgram = program && isCrashedCourse(program) ? program : null;
+  const closed = isProgramClosed(program);
 
   useEffect(() => {
     let active = true;
@@ -182,7 +183,9 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">{crashProgram ? "Crashed course announcement" : "Programme announcement"}</p>
                 <p className="mt-0.5 text-sm font-semibold text-emerald-950">
                   {program
-                    ? `Admissions open for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
+                    ? closed
+                      ? `${crashProgram ? "Crashed course" : "Programme"} closed for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
+                      : `Admissions open for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
                     : "Register your interest and our team will guide you."}
                 </p>
                 {crashProgram && (
@@ -195,13 +198,17 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => onApply?.(program?.id)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
-            >
-              {crashProgram ? "Apply for this crashed course" : program ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
-            </button>
+            {closed ? (
+              <span aria-disabled="true" className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl bg-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Closed</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onApply?.(program?.id)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              >
+                {crashProgram ? "Apply for this crashed course" : program ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
         )}
 

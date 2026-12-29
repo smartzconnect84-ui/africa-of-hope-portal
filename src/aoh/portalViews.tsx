@@ -125,7 +125,7 @@ export interface PortalView {
 function HubTabs({ tabs, initial }: { tabs: { key: string; label: string }[]; initial?: string }) {
   const [active, setActive] = useState(initial ?? tabs[0]?.key);
   return (
-    <div className="mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Section">
+    <div className="aoh-hub-tabs mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Section">
       {tabs.map((t) => (
         <button
           key={t.key}
@@ -158,7 +158,7 @@ function AptitudeControlHub({ ctx }: { ctx: PortalViewContext }) {
   }
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Aptitude Control sections">
+      <div className="aoh-hub-tabs flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Aptitude Control sections">
         {([ ["control", "Aptitude Test Control"], ["test", "Test Preview"], ["prep", "Test Samples"] ] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={tab === k ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}>{label}</button>
         ))}
@@ -173,7 +173,7 @@ type HubTabDef = { key: string; label: string };
 function HubTabBar({ tabs, active, onChange, label }: { tabs: HubTabDef[]; active: string; onChange: (key: string) => void; label: string }) {
   if (tabs.length <= 1) return null;
   return (
-    <div className="mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label={label}>
+    <div className="aoh-hub-tabs mb-5 flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t.key}
@@ -236,7 +236,7 @@ function PeopleHub({ ctx }: { ctx: PortalViewContext }) {
   if (!ctx.isSuperAdmin) return <PeopleManagement />;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Staff and Students sections">
+      <div className="aoh-hub-tabs flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Staff and Students sections">
         <button type="button" role="tab" aria-selected={tab === "directory"} onClick={() => setTab("directory")} className={tab === "directory" ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}>Directory</button>
         <button type="button" role="tab" aria-selected={tab === "roles"} onClick={() => setTab("roles")} className={tab === "roles" ? "min-h-9 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white sm:px-4 sm:text-sm" : "min-h-9 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 sm:px-4 sm:text-sm"}>Roles &amp; Permissions</button>
       </div>

@@ -983,6 +983,12 @@ img, video, svg { max-width: 100%; }
 
 /* Portal: readable content width + horizontal table scroll on small screens. */
 .portal-content { margin-inline: auto; width: 100%; max-width: 72rem; }
+/* Portal text and media stay inside their cards on every screen size. */
+.portal-main { min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+.portal-main :is(h1, h2, h3, h4, p, li, dd, dt, td, th, label) { overflow-wrap: anywhere; }
+.portal-main :is(img, video, iframe) { max-width: 100%; }
+.portal-main [role="tablist"] { max-width: 100%; min-width: 0; }
+.aoh-hub-tabs > button { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; line-height: 1.25; }
 .aoh-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 .aoh-table-scroll table { min-width: 560px; }
 @media (max-width: 767px) {
@@ -1054,7 +1060,6 @@ img, video, svg { max-width: 100%; }
   }
   .portal-main td :is(button, a) { white-space: normal; }
   .portal-main :is(input, select, textarea) { max-width: 100%; }
-  .portal-main [role="tablist"] { max-width: 100%; }
 }
 
 /* Global 15% module text uplift: every portal + public module reads larger.

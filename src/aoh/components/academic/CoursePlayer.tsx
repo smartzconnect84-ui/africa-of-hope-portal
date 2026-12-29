@@ -220,7 +220,10 @@ export default function CoursePlayer() {
 
   const resume = useCallback((row: LearningMemory) => {
     const unit = units.find((u) => u.id === row.unit_id);
-    if (!unit) { toast.error("This lesson is no longer available to your account."); return; }
+    if (!unit) {
+      toast.info("That saved lesson is no longer in this course. Select a lesson from Course contents.");
+      return;
+    }
     if (unit.cohort_id) { setCohortId(unit.cohort_id); rememberCohort(unit.cohort_id); }
     setActiveUnitId(unit.id);
     setOutlineOpen(false);
@@ -362,6 +365,19 @@ export default function CoursePlayer() {
     if (active && active.id !== activeUnitId) setActiveUnitId(active.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
+
+  const savedRows = useMemo(() => {
+    const available = new Set(units.map((u) => u.id));
+    return memory.rows.filter((r) => available.has(r.unit_id));
+  }, [memory.rows, units]);
+
+  // Saved rows for removed lessons must not keep failing account sync.
+  useEffect(() => {
+    if (loading || error || !memory.ready) return;
+    const available = new Set(units.map((u) => u.id));
+    const stale = memory.rows.filter((r) => !available.has(r.unit_id)).map((r) => r.unit_id);
+    if (stale.length) void memory.forget(stale);
+  }, [loading, error, memory.ready, memory.rows, memory.forget, units]);
 
   const activeMaterials = useMemo(() => materials.filter((m) => active && m.learning_unit_id === active.id), [materials, active]);
   const activeMaterialKey = activeMaterials.map((m) => m.id).join("|");
@@ -542,7 +558,7 @@ export default function CoursePlayer() {
   return (
     <div className="space-y-4">
       <section className={cn(panelClass, "p-4 sm:p-5")}>
-        <SavedLearningList rows={memory.rows} onResume={resume} />
+        <SavedLearningList rows={savedRows} onResume={resume} />
         <p className="mt-2 text-xs text-slate-500" role="status">{memory.notice || "Loading saved learning…"}</p>
         {memory.notice.includes("only") && <Button variant="link" size="sm" onClick={() => void memory.retry()}>Retry sync</Button>}
       </section>

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowUp, Check, Copy, MessageSquare, Plus, Square, SquarePen, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "../../context/AppContext";
 import { useAssistantVisibility } from "../../context/AssistantVisibility";
 import { streamAssistant, AssistantError, cleanAssistantOutput, plainMaterialText, type AssistantMessage } from "../../lib/assistant";
 import { answerLocally } from "../../lib/assistantOffline";
 import { cn } from "@/aoh/lib/utils";
 import { newId } from "@/aoh/lib/ids";
+import { saveAssistantResearchDraft } from "@/aoh/lib/assistantResearch";
 
 interface ChatBubble {
   id: string;
@@ -77,6 +79,7 @@ export default function HopeAssistant() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [lessonSavedIds, setLessonSavedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [inputNotice, setInputNotice] = useState("");
   const [materialCohortId, setMaterialCohortId] = useState("");
@@ -99,6 +102,7 @@ export default function HopeAssistant() {
     setInputNotice("");
     setSending(false);
     setChatId(null);
+    setLessonSavedIds([]);
     setChats(loadChats(chatsKey(userKey)));
   }, [userKey]);
 
@@ -175,6 +179,21 @@ export default function HopeAssistant() {
       window.dispatchEvent(new CustomEvent("aoh:assistant-material", { detail: { count: queue.length, programId: program?.id ?? null, cohortId: cohort?.id ?? null } }));
       setSavedIds((prev) => (prev.includes(bubbleId) ? prev : [...prev, bubbleId]));
     } catch { /* storage unavailable — guidance below still shows */ }
+  }
+
+  async function saveToLessonBuilder(bubbleId: string, content: string) {
+    if (!currentUser) return;
+    const body = content.trim();
+    if (!body) return;
+    const firstLine = body.split("\n").map((line) => line.replace(/^[#>*_\-\s]+/, "").trim()).find(Boolean) || "AOH AI research";
+    try {
+      await saveAssistantResearchDraft({ ownerId: currentUser.id, title: firstLine.slice(0, 120), content: body });
+      window.dispatchEvent(new CustomEvent("aoh:assistant-lesson-draft", { detail: { savedBy: currentUser.id } }));
+      setLessonSavedIds((prev) => (prev.includes(bubbleId) ? prev : [...prev, bubbleId]));
+      toast.success("Saved to Lesson Builder drafts.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save the lesson draft.");
+    }
   }
 
   async function send(text: string) {
@@ -523,11 +542,19 @@ export default function HopeAssistant() {
                                           </select>
                                         </label>
                                       )}
-                                      <button type="button" disabled={savedIds.includes(b.id)} onClick={() => saveToMaterials(b.id, replyText)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-[#ffffff] px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
-                                        {savedIds.includes(b.id) ? "Saved to training materials ✓" : "Save to training materials"}
-                                      </button>
+                                      <div className="flex flex-wrap gap-1.5">
+                                        <button type="button" disabled={savedIds.includes(b.id)} onClick={() => saveToMaterials(b.id, replyText)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-[#ffffff] px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
+                                          {savedIds.includes(b.id) ? "Saved to training materials ✓" : "Save to training materials"}
+                                        </button>
+                                        <button type="button" disabled={lessonSavedIds.includes(b.id)} onClick={() => void saveToLessonBuilder(b.id, replyText)} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/10 bg-[#ffffff] px-3 text-xs font-medium hover:bg-[#f7f7f8] disabled:opacity-60">
+                                          {lessonSavedIds.includes(b.id) ? "Saved to Lesson Builder ✓" : "Save to Lesson Builder"}
+                                        </button>
+                                      </div>
                                       {savedIds.includes(b.id) && (
                                         <p className="text-xs text-[#6b6b6b]">Open Academic Planning → Materials to review and submit it.</p>
+                                      )}
+                                      {lessonSavedIds.includes(b.id) && (
+                                        <p className="text-xs text-[#6b6b6b]">Open Learning → Lesson Builder → AI research drafts to edit and publish it for a cohort or self-paced students.</p>
                                       )}
                                     </div>
                                   )}

@@ -93,6 +93,10 @@ export interface Program {
   studyPlan?: string;
   /** Explicit backend publication state; legacy records without a flag remain public. */
   published?: boolean;
+  /** Admin can close applications early; expired programmes close automatically. */
+  closed?: boolean;
+  /** ISO timestamp after which applications are closed. */
+  expiresAt?: string | null;
   selfPacedEnabled?: boolean;
   selfPacedRequiresApproval?: boolean;
 }

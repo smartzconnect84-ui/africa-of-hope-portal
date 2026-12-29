@@ -104,8 +104,8 @@ export default function AdminOpportunities() {
       </div>
 
       {tab === "vac" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className={panel}>
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <div className={`${panel} min-w-0`}>
             <h3 className="font-bold text-emerald-950">{editing ? "Edit vacancy" : "Add vacancy"}</h3>
             <div className="mt-3 space-y-3">
               <div><label className={labelCls} htmlFor="adm-vac-title">Title</label><input id="adm-vac-title" className={inputCls} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
@@ -126,7 +126,7 @@ export default function AdminOpportunities() {
               </div>
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             {loading && <p className="text-sm text-slate-600">Loading…</p>}
             {!loading && vacancies.length === 0 && <p className="rounded-2xl border border-dashed border-emerald-900/20 bg-white p-6 text-sm text-slate-600">No vacancies yet.</p>}
             {vacancies.map((v) => (

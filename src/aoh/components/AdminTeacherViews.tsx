@@ -7,11 +7,11 @@ import {
 import {
   Users, Award, Banknote, Search, Plus, Check, X, BookOpen, Pencil, Trash2,
   Boxes, CalendarDays, ClipboardCheck, BadgeCheck, UserCheck, GraduationCap,
-  Percent, Mail, Phone, BadgeAlert, RefreshCw,
+  Percent, Mail, Phone, BadgeAlert, RefreshCw, Lock, Unlock,
 } from "lucide-react";
 import { useApp, formatCurrency, letterGrade } from "../context/AppContext";
-import { DELIVERY_META, durationLabel, isCrashedCourse, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
-import type { AttendanceStatus, DeliveryMode, User } from "../types";
+import { DELIVERY_META, durationLabel, isCrashedCourse, isProgramClosed, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import type { AttendanceStatus, DeliveryMode, Program, User } from "../types";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Input } from "@/aoh/components/ui/input";
@@ -373,6 +373,14 @@ export function StudentDirectory() {
   );
 }
 
+function toDateTimeInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const emptyProgram = {
   title: "",
   category: "",
@@ -387,6 +395,7 @@ const emptyProgram = {
   studyPlan: "",
   imageUrl: "",
   published: true,
+  expiresAt: "",
 };
 
 const BUILDER_STEPS = ["Basics", "Schedule & modes", "Modules", "Media & publish", "Review"] as const;
@@ -451,6 +460,7 @@ export function ProgramBuilder() {
       studyPlan: p.studyPlan ?? "",
       imageUrl: p.imageUrl ?? "",
       published: p.published ?? true,
+      expiresAt: toDateTimeInput(p.expiresAt),
     });
     setStep(0);
     setError(null);
@@ -478,6 +488,16 @@ export function ProgramBuilder() {
       return;
     }
     toast.success(next ? "Program published to the catalogue" : "Program hidden as a draft");
+  };
+
+  const toggleClosed = async (p: Program) => {
+    const wasClosed = isProgramClosed(p);
+    const error = await updateProgram(p.id, wasClosed ? { closed: false, expiresAt: null } : { closed: true });
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success(wasClosed ? `${p.title} reopened for applications.` : `${p.title} closed. Its blog-program post now shows Closed.`);
   };
 
   const toggleMode = (m: string) =>
@@ -550,6 +570,7 @@ export function ProgramBuilder() {
       studyPlan: form.studyPlan.trim(),
       imageUrl: form.imageUrl.trim(),
       published: form.published,
+      expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
     };
     if (editingId) {
       const error = await updateProgram(editingId, payload);
@@ -607,12 +628,19 @@ export function ProgramBuilder() {
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">{p.title}</h3>
                   <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(p)}</p>
-                  <Badge variant="secondary" className="mt-1.5 bg-emerald-50 text-emerald-800">{p.category}</Badge>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <Badge variant="secondary" className="bg-emerald-50 text-emerald-800">{p.category}</Badge>
+                    {isProgramClosed(p) && <Badge variant="secondary" className="bg-rose-100 text-rose-800">Closed</Badge>}
+                    {(p.published ?? true) ? null : <Badge variant="secondary">Draft</Badge>}
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Registration</p>
                   <p className="text-lg font-semibold text-emerald-800">{formatCurrency(p.tuition)}</p>
                   <p className="text-[11px] text-slate-500">{p.durationWeeks || p.durationDays ? durationLabel(p) : "Duration not set"}</p>
+                  {p.expiresAt && (
+                    <p className="mt-0.5 text-[11px] text-slate-500">{isProgramClosed(p) ? "Closed" : "Closes"} {new Date(p.expiresAt).toLocaleString()}</p>
+                  )}
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {programModes(p).map((m) => `${DELIVERY_META[m].short}: ${scheduleLabel(m)}`).join(" · ")}
                   </p>
@@ -638,8 +666,10 @@ export function ProgramBuilder() {
               <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                 <Button size="sm" variant="outline" onClick={() => openEdit(p.id)}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit full setup</Button>
                 <Button size="sm" variant="outline" onClick={() => togglePublish(p.id)}>{(p.published ?? true) ? "Hide" : "Publish"}</Button>
+                <Button size="sm" variant="outline" onClick={() => void toggleClosed(p)}>
+                  {isProgramClosed(p) ? <><Unlock className="mr-1 h-3.5 w-3.5" /> Reopen</> : <><Lock className="mr-1 h-3.5 w-3.5" /> Close</>}
+                </Button>
                 <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700" onClick={() => removeProgram(p.id)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Delete</Button>
-                {(p.published ?? true) ? null : <Badge variant="secondary">Draft</Badge>}
               </div>
             </div>
           </Reveal>
@@ -797,6 +827,11 @@ export function ProgramBuilder() {
                   <span className="block text-xs text-slate-500">Off saves it as a draft hidden from the public catalogue until you publish.</span>
                 </span>
               </label>
+              <div className="space-y-1.5">
+                <Label>Applications close at (optional)</Label>
+                <Input type="datetime-local" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} />
+                <p className="text-[11px] text-slate-500">After this date the programme and its blog-program post show Closed. Clear the field to remove the expiry.</p>
+              </div>
             </div>
           )}
           {step === 4 && (

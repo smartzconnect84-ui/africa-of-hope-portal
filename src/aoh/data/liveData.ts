@@ -490,6 +490,8 @@ export async function fetchState(
     code: txt(p.code) || undefined,
     title: txt(p.title) || txt(p.name),
     published: programIsPublished(p),
+    closed: flag(p, "closed", false),
+    expiresAt: p.expires_at ? txt(p.expires_at) : undefined,
     selfPacedEnabled: flag(p, "self_paced_enabled", false),
     selfPacedRequiresApproval: flag(p, "self_paced_requires_approval", false),
     category: txt(p.category),

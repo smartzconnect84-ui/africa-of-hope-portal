@@ -157,10 +157,20 @@ function formatDate(iso: string | null): string {
 function HomeAnchorScroll({ anchor, reduceMotion }: { anchor: string | null; reduceMotion: boolean }) {
   useEffect(() => {
     if (!anchor) return;
-    const id = window.requestAnimationFrame(() => {
-      document.getElementById(anchor)?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    });
-    return () => window.cancelAnimationFrame(id);
+    const scroll = (behavior: ScrollBehavior) => {
+      document.getElementById(anchor)?.scrollIntoView({ behavior, block: "start" });
+    };
+    // Sections below the hero mount and resize after the first paint, so the
+    // first scroll can land too high. Retry after layout settles.
+    const frame = window.requestAnimationFrame(() => scroll(reduceMotion ? "auto" : "smooth"));
+    const timers = [250, 700, 1400, 2200].map((delay) => window.setTimeout(() => scroll("auto"), delay));
+    const onLoad = () => scroll("auto");
+    window.addEventListener("load", onLoad);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      window.removeEventListener("load", onLoad);
+    };
   }, [anchor, reduceMotion]);
   return null;
 }
@@ -254,12 +264,42 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
   // anywhere on the public site. The support section and /verify page remain.
   useEffect(() => {
     const onClick = (e: Event) => {
-      const el = (e.target as HTMLElement | null)?.closest?.("a,button") as HTMLElement | null;
+      const ev = e as Event & { button?: number; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean };
+      if (e.defaultPrevented || ev.button === 1 || ev.button === 2 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const el = target?.closest?.("a,button") as HTMLElement | null;
       if (!el) return;
+      const anchor = target?.closest?.("a") as HTMLAnchorElement | null;
       const href = (el.getAttribute("href") || "").toLowerCase();
       const text = (el.textContent || "").toLowerCase();
       const wantsSupport = href.includes("/donate") || href.includes("support") || text.includes("donate");
-      const wantsVerify = href.includes("/verify") || text.includes("verify certificate") || (href === "#verify");
+      const wantsVerify = href.includes("/verify") || text.includes("verify certificate") || href === "#verify";
+      // Keep public links inside the single-page app. A full reload can restore
+      // the saved portal shell instead of the public site.
+      if (anchor) {
+        const raw = (anchor.getAttribute("href") || "").trim();
+        const rawLower = raw.toLowerCase();
+        const isInternal = (raw.startsWith("/") && !raw.startsWith("//")) || raw.startsWith("#");
+        const skip = anchor.target === "_blank" || anchor.hasAttribute("download") || /^\/(portal|dashboard)(\/|$)/i.test(raw);
+        if (isInternal && !skip) {
+          if (rawLower === "#verify") {
+            e.preventDefault();
+            setVerifyRevealed(true);
+            window.setTimeout(() => document.getElementById("verify")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+            return;
+          }
+          let next = raw.startsWith("#") ? (legacyHashToPath(raw) ?? "/") : raw;
+          if (/^\/donate(\/|$)/i.test(next)) next = "/?section=support&support=donation";
+          e.preventDefault();
+          navigate(next);
+          if (/section=support/i.test(next)) {
+            setSupportRevealed(true);
+            window.setTimeout(() => document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+          }
+          if (/section=verify/i.test(next)) setVerifyRevealed(true);
+          return;
+        }
+      }
       if (wantsSupport) {
         setSupportRevealed(true);
         if (href.includes("support")) {
@@ -287,7 +327,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       document.removeEventListener("click", onClick);
       window.removeEventListener("hashchange", onHash);
     };
-  }, []);
+  }, [navigate]);
 
   const view = useMemo(() => viewFromLocation(location.pathname, location.search), [location.pathname, location.search]);
   const hiddenKey = viewPageKey(view);

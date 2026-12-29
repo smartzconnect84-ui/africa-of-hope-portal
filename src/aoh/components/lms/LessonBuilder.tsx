@@ -91,6 +91,13 @@ import MultimediaViewer from "./MultimediaViewer";
 import LessonEditor, { type LessonEditorFormat } from "./LessonEditor";
 import InteractiveBuilder from "./InteractiveBuilder";
 import { INTERACTIVE_TYPE_META, readActivityFromMetadata, type InteractiveActivity } from "@/aoh/lib/interactive";
+import { createLesson, listWeeks } from "@/aoh/lib/selfPaced";
+import {
+  deleteAssistantResearchDraft,
+  listAssistantResearchDrafts,
+  updateAssistantResearchDraft,
+  type AssistantResearchDraft,
+} from "@/aoh/lib/assistantResearch";
 
 type BuilderTab = "builder" | "approvals" | "progress";
 type UnitType = LearningUnit["unit_type"];
@@ -393,6 +400,20 @@ export default function LessonBuilder() {
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [reviewingId, setReviewingId] = useState("");
 
+  // AI research drafts saved from the AOH AI assistant
+  const [researchOpen, setResearchOpen] = useState(false);
+  const [researchDrafts, setResearchDrafts] = useState<AssistantResearchDraft[]>([]);
+  const [researchLoading, setResearchLoading] = useState(false);
+  const [researchSelectedId, setResearchSelectedId] = useState("");
+  const [researchTitle, setResearchTitle] = useState("");
+  const [researchContent, setResearchContent] = useState("");
+  const [researchTarget, setResearchTarget] = useState<"cohort" | "self_paced">("cohort");
+  const [researchBusy, setResearchBusy] = useState(false);
+  const [spProgramId, setSpProgramId] = useState("");
+  const [spWeekId, setSpWeekId] = useState("");
+  const [spWeeks, setSpWeeks] = useState<{ id: string; weekNumber: number; title: string; published: boolean }[]>([]);
+  const [spWeeksLoading, setSpWeeksLoading] = useState(false);
+
   // Progress monitoring
   const [progressRows, setProgressRows] = useState<StudentProgressRow[]>([]);
   const [progressLoading, setProgressLoading] = useState(false);
@@ -448,6 +469,49 @@ export default function LessonBuilder() {
     if (!canUseBuilder) { setLoading(false); return; }
     void loadData();
   }, [canUseBuilder, loadData, reloadKey]);
+
+  const loadResearchDrafts = useCallback(async () => {
+    if (!currentUser) return;
+    setResearchLoading(true);
+    try {
+      const rows = await listAssistantResearchDrafts();
+      setResearchDrafts(rows);
+      setResearchSelectedId((prev) => (rows.some((d) => d.id === prev) ? prev : (rows[0]?.id ?? "")));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load AI research drafts.");
+    } finally {
+      setResearchLoading(false);
+    }
+  }, [currentUser?.id]);
+
+  useEffect(() => {
+    if (!canUseBuilder) return;
+    void loadResearchDrafts();
+    const refresh = () => { void loadResearchDrafts(); };
+    window.addEventListener("aoh:assistant-lesson-draft", refresh);
+    return () => window.removeEventListener("aoh:assistant-lesson-draft", refresh);
+  }, [canUseBuilder, loadResearchDrafts]);
+
+  useEffect(() => {
+    const draft = researchDrafts.find((d) => d.id === researchSelectedId);
+    if (draft) { setResearchTitle(draft.title); setResearchContent(draft.content); }
+    else { setResearchTitle(""); setResearchContent(""); }
+  }, [researchSelectedId, researchDrafts]);
+
+  useEffect(() => {
+    if (!researchOpen || researchTarget !== "self_paced" || !spProgramId) { setSpWeeks([]); setSpWeekId(""); return; }
+    let active = true;
+    setSpWeeksLoading(true);
+    void listWeeks(spProgramId)
+      .then((ws) => {
+        if (!active) return;
+        setSpWeeks(ws.map((w) => ({ id: w.id, weekNumber: w.weekNumber, title: w.title, published: w.published })));
+        setSpWeekId((prev) => (ws.some((w) => w.id === prev) ? prev : (ws[0]?.id ?? "")));
+      })
+      .catch(() => { if (active) { setSpWeeks([]); setSpWeekId(""); } })
+      .finally(() => { if (active) setSpWeeksLoading(false); });
+    return () => { active = false; };
+  }, [researchOpen, researchTarget, spProgramId]);
 
   const manageableCohorts = useMemo(() => {
     const list = state.cohorts.filter((c) => (canApproveAny ? true : c.teacherId === currentUser?.id || Boolean(currentUser?.cohortIds.includes(c.id))));
@@ -1160,6 +1224,112 @@ export default function LessonBuilder() {
 
   // ---- Derived UI data ------------------------------------------------------
 
+  const openResearchDialog = () => {
+    if (selectedCohort?.programId) setSpProgramId((prev) => prev || selectedCohort.programId);
+    setResearchOpen(true);
+    void loadResearchDrafts();
+  };
+
+  const saveResearchDraft = async (): Promise<boolean> => {
+    if (!researchSelectedId) return false;
+    if (!researchTitle.trim() || !researchContent.trim()) {
+      toast.error("Enter a lesson title and research content.");
+      return false;
+    }
+    setResearchBusy(true);
+    try {
+      const updated = await updateAssistantResearchDraft(researchSelectedId, { title: researchTitle, content: researchContent });
+      setResearchDrafts((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+      toast.success("Research draft saved.");
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save the research draft.");
+      return false;
+    } finally {
+      setResearchBusy(false);
+    }
+  };
+
+  const removeResearchDraft = async (id: string) => {
+    if (!window.confirm("Delete this AI research draft?")) return;
+    setResearchBusy(true);
+    try {
+      await deleteAssistantResearchDraft(id);
+      const next = researchDrafts.filter((d) => d.id !== id);
+      setResearchDrafts(next);
+      if (researchSelectedId === id) setResearchSelectedId(next[0]?.id ?? "");
+      toast.success("Research draft deleted.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete the research draft.");
+    } finally {
+      setResearchBusy(false);
+    }
+  };
+
+  const createCohortDraftFromResearch = async () => {
+    if (!selectedCohort) { toast.error("Select a cohort first."); return; }
+    if (!canEditUnits) { toast.error("You do not have permission to create lessons."); return; }
+    if (!researchTitle.trim() || !researchContent.trim()) { toast.error("Enter a lesson title and research content."); return; }
+    setResearchBusy(true);
+    try {
+      if (researchSelectedId) {
+        await updateAssistantResearchDraft(researchSelectedId, { title: researchTitle, content: researchContent }).catch(() => undefined);
+      }
+      const siblings = units.filter((u) => u.cohort_id === selectedCohort.id && (u.parent_id ?? null) === null && !u.archived_at);
+      const position = siblings.reduce((max, u) => Math.max(max, u.position), 0) + 1;
+      const plain = researchContent.replace(/[#*_>`~\[\]()]/g, " ").replace(/\s+/g, " ").trim();
+      const created = await academicApi.createUnit({
+        program_id: selectedCohort.programId,
+        cohort_id: selectedCohort.id,
+        course_plan_id: null,
+        parent_id: null,
+        title: researchTitle.trim().slice(0, 250),
+        summary: plain.slice(0, 240),
+        unit_type: "topic",
+        position,
+        learning_objectives: [],
+        lesson_type: "text",
+        content_body: researchContent.trim(),
+        content_format: "markdown",
+        status: "draft",
+      });
+      setUnits((prev) => [...prev, created]);
+      setCohortId(selectedCohort.id);
+      setSelectedUnitId(created.id);
+      setUnitForm(formFromUnit(created));
+      setResearchOpen(false);
+      setTab("builder");
+      toast.success("Draft lesson created in Lesson Builder. Edit it, then submit or publish.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create the draft lesson.");
+    } finally {
+      setResearchBusy(false);
+    }
+  };
+
+  const createSelfPacedDraftFromResearch = async () => {
+    if (!spProgramId || !spWeekId) { toast.error("Choose a self-paced programme and week first."); return; }
+    if (!researchTitle.trim() || !researchContent.trim()) { toast.error("Enter a lesson title and research content."); return; }
+    setResearchBusy(true);
+    try {
+      if (researchSelectedId) {
+        await updateAssistantResearchDraft(researchSelectedId, { title: researchTitle, content: researchContent }).catch(() => undefined);
+      }
+      await createLesson({
+        weekId: spWeekId,
+        title: researchTitle.trim().slice(0, 250),
+        content: researchContent.trim(),
+        published: false,
+      });
+      setResearchOpen(false);
+      toast.success("Self-paced lesson saved as draft. Open Self-Paced Learning → Instructor → Manage Self-Paced Content to edit and publish it.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create the self-paced draft lesson.");
+    } finally {
+      setResearchBusy(false);
+    }
+  };
+
   const openInBuilder = (item: ApprovalItem) => {
     setTab("builder");
     setEditingMaterialId(null);
@@ -1263,6 +1433,9 @@ export default function LessonBuilder() {
             {canCohorts && (
               <Button variant="outline" size="sm" onClick={openCohortDialog}><Users className="mr-1.5 h-4 w-4" /> New cohort</Button>
             )}
+            <Button variant="outline" size="sm" onClick={openResearchDialog}>
+              <Sparkles className="mr-1.5 h-4 w-4" /> AI research drafts{researchDrafts.length ? ` (${researchDrafts.length})` : ""}
+            </Button>
             <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={() => { setTab("builder"); openCreateUnit("topic"); }} disabled={!selectedCohort || !canEditUnits}>
               <Plus className="mr-1.5 h-4 w-4" /> New lesson
             </Button>
@@ -1922,6 +2095,98 @@ export default function LessonBuilder() {
               onSavePosition={() => undefined}
             />
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* AI research drafts dialog */}
+      <Dialog open={researchOpen} onOpenChange={setResearchOpen}>
+        <DialogContent className="max-h-[92vh] max-w-[min(64rem,calc(100%-1.5rem))] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-amber-600" /> AI research drafts</DialogTitle>
+            <DialogDescription>Save AOH AI answers as research drafts, edit them, then create a cohort draft lesson or a self-paced weekly lesson. Nothing is published until you publish it.</DialogDescription>
+          </DialogHeader>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+            <aside className="min-w-0 rounded-xl border border-slate-200 p-2">
+              <div className="flex items-center justify-between gap-2 px-1 pb-1">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Saved research</p>
+                <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => void loadResearchDrafts()} disabled={researchLoading} aria-label="Refresh AI research drafts"><RefreshCw className={cn("h-3.5 w-3.5", researchLoading && "animate-spin")} /></Button>
+              </div>
+              {researchLoading && researchDrafts.length === 0 ? <p className="p-2 text-xs text-slate-500">Loading…</p> : researchDrafts.length === 0 ? <p className="p-2 text-xs text-slate-500">No AI research yet. In AOH AI, press “Save to Lesson Builder” on a completed answer.</p> : (
+                <div className="max-h-64 space-y-1 overflow-y-auto">
+                  {researchDrafts.map((d) => (
+                    <button key={d.id} type="button" onClick={() => setResearchSelectedId(d.id)} className={cn("w-full rounded-lg px-2.5 py-2 text-left text-xs", researchSelectedId === d.id ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100")}>
+                      <span className="block truncate font-semibold">{d.title}</span>
+                      <span className={cn("block truncate text-[10px]", researchSelectedId === d.id ? "text-white/75" : "text-slate-400")}>{d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "Saved research"}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </aside>
+            <div className="min-w-0 space-y-3">
+              {!researchSelectedId ? <EmptyState icon={Sparkles} title="No research draft selected" hint="Save an answer from AOH AI, then select it here." /> : (
+                <>
+                  <div>
+                    <Label htmlFor="research-title">Lesson title</Label>
+                    <Input id="research-title" className="mt-1" value={researchTitle} onChange={(e) => setResearchTitle(e.target.value)} maxLength={250} />
+                  </div>
+                  <div>
+                    <Label htmlFor="research-content">Research content (editable)</Label>
+                    <Textarea id="research-content" className="mt-1 font-mono text-xs" rows={9} value={researchContent} onChange={(e) => setResearchContent(e.target.value)} />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label>Publish target</Label>
+                      <Select value={researchTarget} onValueChange={(v) => setResearchTarget(v as "cohort" | "self_paced")}>
+                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cohort">Cohort lesson (Lesson Builder)</SelectItem>
+                          <SelectItem value="self_paced">Student self-paced weekly lesson</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {researchTarget === "cohort" ? (
+                      <div className="min-w-0">
+                        <Label>Cohort</Label>
+                        <div className="mt-1 break-words rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">{selectedProgram?.title ?? "No programme"}{selectedCohort ? ` — ${selectedCohort.name}` : " — no cohort selected"}</div>
+                      </div>
+                    ) : (
+                      <div className="min-w-0">
+                        <Label htmlFor="research-sp-program">Self-paced programme</Label>
+                        <select id="research-sp-program" className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-2 text-sm" value={spProgramId} onChange={(e) => setSpProgramId(e.target.value)}>
+                          <option value="">Select programme…</option>
+                          {state.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  {researchTarget === "self_paced" && (
+                    <div className="min-w-0">
+                      <Label htmlFor="research-sp-week">Weekly module</Label>
+                      <select id="research-sp-week" className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-2 text-sm" value={spWeekId} onChange={(e) => setSpWeekId(e.target.value)} disabled={spWeeksLoading || !spProgramId}>
+                        <option value="">{spWeeksLoading ? "Loading weeks…" : spWeeks.length === 0 ? "No weeks yet — create one in Self-Paced Learning" : "Select week…"}</option>
+                        {spWeeks.map((w) => <option key={w.id} value={w.id}>Week {w.weekNumber}: {w.title}{w.published ? "" : " (draft week)"}</option>)}
+                      </select>
+                      <p className="mt-1 text-[11px] text-slate-500">The lesson is saved as an unpublished draft in the Self-Paced instructor editor.</p>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" disabled={researchBusy} onClick={() => void saveResearchDraft()}><CheckCircle2 className="mr-1.5 h-4 w-4" /> Save research edits</Button>
+                    {researchTarget === "cohort" ? (
+                      <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" disabled={researchBusy || !selectedCohort || !canEditUnits} onClick={() => void createCohortDraftFromResearch()}>
+                        {researchBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <FilePlus2 className="mr-1.5 h-4 w-4" />} Create cohort draft lesson
+                      </Button>
+                    ) : (
+                      <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" disabled={researchBusy || !spWeekId} onClick={() => void createSelfPacedDraftFromResearch()}>
+                        {researchBusy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />} Create self-paced draft lesson
+                      </Button>
+                    )}
+                    <Button variant="outline" size="sm" className="text-rose-700 hover:bg-rose-50" disabled={researchBusy} onClick={() => void removeResearchDraft(researchSelectedId)}><Trash2 className="mr-1.5 h-4 w-4" /> Delete</Button>
+                  </div>
+                  <p className="text-[11px] leading-4 text-slate-500">Cohort drafts open in Lesson Builder for editing and publishing. Self-paced drafts open in Self-Paced Learning → Instructor → Manage Self-Paced Content.</p>
+                </>
+              )}
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 

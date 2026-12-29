@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router";
 import { motion } from "framer-motion";
 import { CheckCircle2, HandHeart, Handshake, HeartHandshake, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -18,22 +19,21 @@ const ICONS = { donation: HandHeart, volunteer: Users, partner: Handshake, staff
 const isKind = (id: string): id is SupportKind => id in ICONS;
 
 /** Footer and card links use /?section=support&support=<kind> clean URLs (legacy #support-<kind> hashes still work). */
-const kindFromLocation = (): SupportKind | null => {
-  if (typeof window === "undefined") return null;
-  const hash = window.location.hash.match(/^#support-(donation|volunteer|partner|staff)$/i);
-  if (hash) return hash[1].toLowerCase() as SupportKind;
+const kindFromLocation = (pathname: string, search: string, hash: string): SupportKind | null => {
+  if (/^\/donate(\/|$)/i.test(pathname)) return "donation";
+  const hashMatch = hash.match(/^#support-(donation|volunteer|partner|staff)$/i);
+  if (hashMatch) return hashMatch[1].toLowerCase() as SupportKind;
   try {
-    const param = new URLSearchParams(window.location.search).get("support");
+    const param = new URLSearchParams(search).get("support");
     if (param && isKind(param.toLowerCase())) return param.toLowerCase() as SupportKind;
   } catch { /* ignore malformed query */ }
   return null;
 };
 
-const kindFromHash = kindFromLocation;
-
 export default function SupportSection({ onApply }: { onApply: () => void }) {
   const { state } = useApp();
-  const [kind, setKind] = useState<SupportKind>(() => kindFromHash() ?? "donation");
+  const location = useLocation();
+  const [kind, setKind] = useState<SupportKind>(() => kindFromLocation(window.location.pathname, window.location.search, window.location.hash) ?? "donation");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -47,7 +47,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
 
   useEffect(() => {
     const onChange = () => {
-      const next = kindFromLocation();
+      const next = kindFromLocation(window.location.pathname, window.location.search, window.location.hash);
       if (next) { setKind(next); setDone(null); setError(null); }
     };
     onChange();
@@ -57,7 +57,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
       window.removeEventListener("hashchange", onChange);
       window.removeEventListener("popstate", onChange);
     };
-  }, []);
+  }, [location.pathname, location.search, location.hash]);
   const copy = state.websiteSettings.support;
   const tabs = copy.cards.filter((card) => isKind(card.id)).map((card) => ({ ...card, key: card.id as SupportKind, icon: ICONS[card.id as SupportKind] }));
 

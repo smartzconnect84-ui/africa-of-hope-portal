@@ -83,12 +83,12 @@ export function SectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-300">{subtitle}</p>}
+    <div className="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 className="break-words text-xl font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h2>
+        {subtitle && <p className="mt-0.5 break-words text-sm text-slate-500 dark:text-slate-300">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
 }

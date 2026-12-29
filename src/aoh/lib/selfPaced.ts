@@ -382,6 +382,7 @@ export async function createLesson(input: {
   content?: string;
   resourceUrls?: string[];
   orderIndex?: number;
+  published?: boolean;
 }): Promise<SelfPacedLesson> {
   const { data, error } = await supabase
     .from("self_paced_lessons")
@@ -391,6 +392,7 @@ export async function createLesson(input: {
       content: input.content ?? null,
       resource_urls: input.resourceUrls ?? [],
       order_index: input.orderIndex ?? 0,
+      published: input.published ?? true,
     })
     .select("*")
     .single();

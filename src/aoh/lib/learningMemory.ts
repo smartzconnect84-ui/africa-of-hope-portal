@@ -218,7 +218,19 @@ export function useLearningMemory(userId?: string) {
     setNotice("Saved on this device. Syncing to your account…");
     void flushUser(userId, owner, setNotice);
   }, [userId]);
-  return { rows, ready, notice, save, retry: sync };
+  /** Remove saved rows for lessons that are no longer available (local cache + account). */
+  const forget = useCallback(async (unitIds: string[]) => {
+    if (!userId || unitIds.length === 0) return;
+    const remove = new Set(unitIds);
+    store(userId, cached(userId).filter((r) => !remove.has(r.unit_id)));
+    await Promise.all(unitIds.map(async (unitId) => {
+      try {
+        await supabase.from("learning_memory").delete().eq("user_id", userId).eq("unit_id", unitId);
+      } catch { /* row is already gone or the device is offline */ }
+    }));
+    if (!cached(userId).some((r) => r.dirty)) setNotice("Saved to your account.");
+  }, [userId]);
+  return { rows, ready, notice, save, forget, retry: sync };
 }
 
 export function requestLearningResume(row: LearningMemory) {
