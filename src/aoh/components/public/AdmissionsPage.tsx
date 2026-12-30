@@ -24,7 +24,7 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
             transition={{ duration: 0.45 }}
             className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold ring-1 ring-white/15"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" /> Admissions 2026/2027 is open
+            <Sparkles className="h-3.5 w-3.5 text-amber-400" /> Admissions 2027/2028 is open
           </motion.p>
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -61,7 +61,7 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
           <div className="flex items-start gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-900/10"><FileText className="h-5 w-5" /></span>
             <div>
-              <h2 className="text-base font-semibold text-emerald-950">2026/2027 Prospectus</h2>
+              <h2 className="text-base font-semibold text-emerald-950">2027/2028 Prospectus</h2>
               <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">
                 Every programme, fee, start date and admission step in one PDF. Open it in your browser or save it to read offline.
               </p>
@@ -71,7 +71,7 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
             <a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-700">
               <FileText className="h-4 w-4" /> Open prospectus
             </a>
-            <a href={brochure.downloadUrl} download="AFRICA-OF-HOPE-2026-2027-Prospectus.pdf" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-[#16803C]">
+            <a href={brochure.downloadUrl} download="AFRICA-OF-HOPE-2027-2028-Prospectus.pdf" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-[#16803C]">
               <Download className="h-4 w-4" /> Download PDF
             </a>
           </div>

@@ -126,8 +126,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // this link Chrome never treats the page as installable, so the
       // "Install app" prompt (beforeinstallprompt) never fires.
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     ],
     };
   },

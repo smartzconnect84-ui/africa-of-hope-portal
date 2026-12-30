@@ -31,7 +31,7 @@ export const SEO_FAQS = [
   },
   {
     q: "How do admissions work?",
-    a: "Admissions for 2026/2027 are open. Strictly online students can enrol anytime once they meet the requirements — pick your 3 training days, attend within them, finish within the course duration and receive your certificate on completion. Apply online in minutes from the Admissions page.",
+    a: "Admissions for 2027/2028 are open. Strictly online students can enrol anytime once they meet the requirements — pick your 3 training days, attend within them, finish within the course duration and receive your certificate on completion. Apply online in minutes from the Admissions page.",
   },
   {
     q: "Who is AFRICA OF HOPE for, and what does it not do?",

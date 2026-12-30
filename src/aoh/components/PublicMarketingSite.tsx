@@ -154,11 +154,20 @@ function formatDate(iso: string | null): string {
  * inside the Home branch so its mount effect fires at the right time — see
  * the scroll-behaviour comment above.
  */
-function HomeAnchorScroll({ anchor, reduceMotion }: { anchor: string | null; reduceMotion: boolean }) {
+function HomeAnchorScroll({ anchor, reduceMotion, supportReady, scrollKey }: { anchor: string | null; reduceMotion: boolean; supportReady?: boolean; scrollKey?: string }) {
   useEffect(() => {
     if (!anchor) return;
+    if (anchor === "support" && supportReady === false) return;
+    const targetId =
+      anchor === "support"
+        ? "support-form"
+        : anchor === "contact"
+          ? document.getElementById("contact")
+            ? "contact"
+            : "footer-contact"
+          : anchor;
     const scroll = (behavior: ScrollBehavior) => {
-      document.getElementById(anchor)?.scrollIntoView({ behavior, block: "start" });
+      document.getElementById(targetId)?.scrollIntoView({ behavior, block: "start" });
     };
     // Sections below the hero mount and resize after the first paint, so the
     // first scroll can land too high. Retry after layout settles.
@@ -171,7 +180,7 @@ function HomeAnchorScroll({ anchor, reduceMotion }: { anchor: string | null; red
       timers.forEach((timer) => window.clearTimeout(timer));
       window.removeEventListener("load", onLoad);
     };
-  }, [anchor, reduceMotion]);
+  }, [anchor, reduceMotion, supportReady, scrollKey]);
   return null;
 }
 
@@ -229,6 +238,11 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
     if (/africa\s+of\s+hope/i.test(full)) return full;
     return full || "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES";
   }, [w.academyName, settings.academyName]);
+  const footerYear = new Date().getFullYear();
+  const savedCopyright = (w.footerCopyright || "").trim();
+  const footerCopyright = savedCopyright
+    ? (/^©/.test(savedCopyright) ? savedCopyright : `© ${footerYear} ${savedCopyright.replace(/\s+-\s+/g, " · ")}`)
+    : `© ${footerYear} ${displayName}. All rights reserved.${settings.accreditationNo?.trim() ? ` Accreditation ${settings.accreditationNo.trim()}.` : ""}`;
   // Day mode only: night mode removed per branding — public site always renders light.
   const presentation = w.presentation || DEFAULT_PRESENTATION;
   const [menu, setMenu] = useState(false);
@@ -294,7 +308,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           navigate(next);
           if (/section=support/i.test(next)) {
             setSupportRevealed(true);
-            window.setTimeout(() => document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+            window.setTimeout(() => document.getElementById("support-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
           }
           if (/section=verify/i.test(next)) setVerifyRevealed(true);
           return;
@@ -303,7 +317,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       if (wantsSupport) {
         setSupportRevealed(true);
         if (href.includes("support")) {
-          window.setTimeout(() => document.getElementById("support")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+          window.setTimeout(() => document.getElementById("support-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
         }
       }
       if (wantsVerify) {
@@ -645,7 +659,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
 
           {view.type === "home" && (
             <>
-              <HomeAnchorScroll anchor={view.anchor} reduceMotion={!!reduceMotion} />
+              <HomeAnchorScroll anchor={view.anchor} reduceMotion={!!reduceMotion} supportReady={supportRevealed} scrollKey={location.search} />
               <HeroSlider onOpenApply={openApply} onEnterPortal={openLogin} />
               <OrderedSections order={w.publicLayout}>
 
@@ -683,7 +697,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
                 </div>
               </HomeSectionFrame>
               {w.team.enabled && (
-                <section key="team" id="staff" className="scroll-mt-24 py-12 sm:py-12">
+                <section key="team" id="staff" className="scroll-mt-24 py-10 sm:py-14">
                   <div className="mx-auto max-w-6xl px-4">
                     <h2 className="text-3xl font-bold text-emerald-950">{w.team.title}</h2>
                     <p className="mt-3 text-black">{w.team.description}</p>
@@ -692,7 +706,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
                 </section>
               )}
 
-              <section key="blog" id="blog-preview" className="scroll-mt-20 bg-[#f6f8f7] py-8 sm:py-10">
+              <section key="blog" id="blog-preview" className="scroll-mt-20 bg-[#f6f8f7] py-10 sm:py-14">
                 <div className="mx-auto max-w-6xl px-4">
                   <ScrollReveal className="flex flex-wrap items-end justify-between gap-4">
                     <div>
@@ -762,7 +776,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       </AnimatePresence>
 
       <footer className="aoh-site-footer">
-        <div className="border-b border-slate-200">
+        <div id="footer-contact" className="scroll-mt-24 border-b border-slate-200">
           <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 text-slate-900 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
             <p className="flex items-start gap-2.5 text-sm text-slate-900">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><MapPin className="h-4 w-4 text-amber-700" /></span><span>{w.address || settings.address}</span>
@@ -812,7 +826,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             <p className="text-sm font-bold uppercase tracking-widest text-amber-400">{w.publicCopy["footer.started"]}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
               <li><a href="/admissions" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.apply"]}</a></li>
-              {brochure.enabled && <li><a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Prospectus 2026/2027 (PDF)</a></li>}
+              {brochure.enabled && <li><a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Prospectus {settings.academicYear || "2027/2028"} (PDF)</a></li>}
               <li><a href="/crash-course-certificate-payment" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Pay certificate fee</a></li>
               <li><button type="button" onClick={openLogin} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.portal"]}</button></li>
               <li><a href="/?section=support&support=donation" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.donate']}</a></li>
@@ -829,14 +843,12 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           </div>
         </div>
         <div className="border-t border-slate-200">
-          <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 py-5 text-center text-[13px] leading-relaxed text-slate-500 sm:px-6 md:flex-row md:justify-between md:gap-6 md:text-left lg:px-8">
-            <p className="max-w-2xl text-balance md:flex-1">{w.footerCopyright || `© ${new Date().getFullYear()} ${displayName}. Accreditation ${settings.accreditationNo}.`}</p>
-            <div className="flex w-full flex-col items-center gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-5 md:shrink-0 md:justify-end">
-              <span className="inline-flex items-center gap-4">
-                <a href="/cookies" className="inline-flex min-h-9 items-center underline decoration-slate-300 underline-offset-2 transition hover:text-emerald-800">Cookies</a>
-                <a href="/policies" className="inline-flex min-h-9 items-center underline decoration-slate-300 underline-offset-2 transition hover:text-emerald-800">Policies</a>
-              </span>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> {settings.academicYear} / {settings.semester}</span>
+          <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-5 text-center text-[12px] leading-relaxed text-slate-600 sm:px-6 md:flex-row md:justify-between md:gap-5 md:text-left lg:px-8">
+            <p className="max-w-2xl break-words text-balance md:flex-1">{footerCopyright}</p>
+            <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 md:w-auto md:shrink-0 md:justify-end">
+              <a href="/cookies" className="inline-flex min-h-9 items-center underline decoration-slate-300 underline-offset-2 transition hover:text-emerald-800">Cookies</a>
+              <a href="/policies" className="inline-flex min-h-9 items-center underline decoration-slate-300 underline-offset-2 transition hover:text-emerald-800">Policies</a>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> Admissions {settings.academicYear || "2027/2028"} are open</span>
             </div>
           </div>
         </div>

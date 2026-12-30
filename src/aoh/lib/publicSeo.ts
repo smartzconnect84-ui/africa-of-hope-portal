@@ -19,7 +19,7 @@ const PAGE_COPY: Record<PublicView["type"], { title: string; description: string
   home: { title: `${SITE_NAME} | Certificates that open doors`, description: SITE_DESCRIPTION },
   about: { title: "About AFRICA OF HOPE, INC. | Humanitarian & Community Development in Liberia", description: "AFRICA OF HOPE, INC. is a registered not-for-profit organization established in 2021, transforming lives and strengthening communities across Liberia and beyond." },
   programmes: { title: `Certificate Programmes in Liberia | ${SITE_NAME}`, description: "Explore practical certificate programmes in technology, trades, business and hospitality at AFRICA OF HOPE School of Professional Studies in Liberia." },
-  admissions: { title: `Admissions 2026/2027 | ${SITE_NAME}`, description: "Apply online to AFRICA OF HOPE School of Professional Studies and start a practical certificate programme in Liberia." },
+  admissions: { title: `Admissions 2027/2028 | ${SITE_NAME}`, description: "Apply online to AFRICA OF HOPE School of Professional Studies and start a practical certificate programme in Liberia." },
   impact: { title: `Our Impact | ${SITE_NAME}`, description: "See AFRICA OF HOPE School of Professional Studies impact: practical certificate outcomes, student success stories, community stats and partners in Liberia." },
   "term-dates": { title: `Term Dates and Training Calendar | ${SITE_NAME}`, description: "View AFRICA OF HOPE School of Professional Studies training terms, cohort dates and study calendar information for learners in Liberia." },
   verify: { title: `Verify an AFRICA OF HOPE School of Professional Studies Certificate`, description: "Verify an AFRICA OF HOPE School of Professional Studies certificate by serial number against the school's live institutional register." },
@@ -50,7 +50,7 @@ export function programmeDetailCopy(slug: string, programs?: Program[]): { title
   const course = COURSE_CATALOGUE.find((c) => c.slug === key);
   if (!course) return { title: PAGE_COPY.programmeDetail.title, description: PAGE_COPY.programmeDetail.description, summary: PAGE_COPY.programmeDetail.description };
   const title = `${course.title} Certificate in Liberia | ${SITE_NAME}`;
-  const description = `${course.title} certificate at AFRICA OF HOPE School of Professional Studies: ${course.blurb} Modes: ${course.modes.join(", ")}. Registration US$5 (two-week), US$10 (one-month), US$30 (three-month), US$45 (six-month). Apply online for 2026/2027.`;
+  const description = `${course.title} certificate at AFRICA OF HOPE School of Professional Studies: ${course.blurb} Modes: ${course.modes.join(", ")}. Registration US$5 (two-week), US$10 (one-month), US$30 (three-month), US$45 (six-month). Apply online for 2027/2028.`;
   return { title, description, summary: `${course.blurb} Study modes: ${course.modes.join(", ").toLowerCase()}; registration from US$5 by track.` };
 }
 

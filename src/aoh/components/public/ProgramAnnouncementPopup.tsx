@@ -104,7 +104,9 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
       return;
     }
     // Never interrupt another modal/dialog or an important interaction.
-    if (document.querySelector('[role="dialog"], [data-popup-block]')) {
+    // The install prompt stays open until the app is installed, so it must not
+    // block the popup for visitors who have not installed the app yet.
+    if (document.querySelector('[role="dialog"]:not([data-install-gate]), [data-popup-block]')) {
       timerRef.current = window.setTimeout(maybeShow, Math.max(repeatDelayMs, 2000));
       return;
     }
@@ -173,7 +175,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
   return (
     <AnimatePresence>
       {program && !blocked && (
-        <div className="pointer-events-none fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-end sm:justify-end sm:p-6" aria-hidden={false}>
+        <div className="pointer-events-none fixed inset-0 z-[110] flex items-end justify-center p-3 sm:items-end sm:justify-end sm:p-6" aria-hidden={false}>
           {/* Restrained backdrop tint that never blocks the page. */}
           <motion.div
             initial={reduceMotion ? false : { opacity: 0 }}

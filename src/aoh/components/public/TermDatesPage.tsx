@@ -23,7 +23,7 @@ function useCountdown(target: string | null): { days: number; hours: number; min
   };
 }
 
-/** f35: public 2026/2027 term-dates page with intake countdown + Add-to-calendar, fed from live portal dates. */
+/** f35: public 2027/2028 term-dates page with intake countdown + Add-to-calendar, fed from live portal dates. */
 export default function TermDatesPage({ onApply }: { onApply: () => void }) {
   const { state } = useApp();
   const entries = useMemo(() => buildTermDates(state), [state.cohorts, state.assignments, state.programs, state.settings.academicYear]);
@@ -40,7 +40,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
             transition={{ duration: 0.45 }}
             className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold ring-1 ring-white/15"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" /> {state.settings.academicYear || "2026/2027"} academic calendar
+            <Sparkles className="h-3.5 w-3.5 text-amber-400" /> {state.settings.academicYear || "2027/2028"} academic calendar
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
@@ -124,7 +124,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
           ))}
         </div>
         <p className="mt-6 text-center text-xs text-slate-500">
-          Dates follow live portal cohorts and assignment deadlines{entries.some((e) => e.kind === "cohort" || e.kind === "deadline") ? "" : " — the 2026/2027 calendar is shown until cohorts are scheduled"}.
+          Dates follow live portal cohorts and assignment deadlines{entries.some((e) => e.kind === "cohort" || e.kind === "deadline") ? "" : " — the 2027/2028 calendar is shown until cohorts are scheduled"}.
         </p>
       </section>
     </div>

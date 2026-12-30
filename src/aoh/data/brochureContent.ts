@@ -84,13 +84,13 @@ export interface BrochureContent {
   versions?: BrochureVersion[];
 }
 
-export const FALLBACK_BROCHURE_URL = "/prospectus-2026-2027.pdf";
-export const BROCHURE_DOWNLOAD_NAME = "AFRICA-OF-HOPE-2026-2027-Prospectus.pdf";
+export const FALLBACK_BROCHURE_URL = "/prospectus-2027-2028.pdf";
+export const BROCHURE_DOWNLOAD_NAME = "AFRICA-OF-HOPE-2027-2028-Prospectus.pdf";
 
 export const DEFAULT_BROCHURE: BrochureContent = {
   enabled: true,
   cover: {
-    eyebrow: "2026/2027 PROSPECTUS",
+    eyebrow: "2027/2028 PROSPECTUS",
     institution: "AFRICA OF HOPE",
     school: "SCHOOL OF PROFESSIONAL STUDIES",
     title: "Prospectus",
@@ -105,13 +105,13 @@ export const DEFAULT_BROCHURE: BrochureContent = {
   pageHeader: {
     brand: "AFRICA OF HOPE",
     school: "·  School of Professional Studies",
-    label: "2026/2027 Prospectus",
+    label: "2027/2028 Prospectus",
   },
   pageFooter: "www.africaofhopelr.org  ·  +231 776 679 963  ·  afrohope033@gmail.com",
   disclaimer:
     "Information is correct at the date of publication. Fees, dates and programmes follow the official website. AFRICA OF HOPE is a training school, not a university.",
   facts: [
-    { id: "fact-year", label: "Academic year", value: "2026/2027" },
+    { id: "fact-year", label: "Academic year", value: "2027/2028" },
     { id: "fact-options", label: "Study options", value: "Fully online · On-site · Partially online" },
     { id: "fact-programmes", label: "Programmes", value: "34 short certificate and diploma courses" },
     { id: "fact-registration", label: "Registration", value: "US$5 – US$45 (one-time). Tuition is sponsored." },
@@ -199,7 +199,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
         {
           id: "b-intake",
           type: "text",
-          text: "**Intake:** Admissions for 2026/2027 are open. Classes begin in the first week of January. Online students can start as soon as they meet the requirements.",
+          text: "**Intake:** Admissions for 2027/2028 are open. Classes begin in the first week of January. Online students can start as soon as they meet the requirements.",
         },
         {
           id: "b-hours",
@@ -280,7 +280,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
           type: "table",
           head: ["Item", "Detail"],
           rows: [
-            ["Academic year", "2026/2027"],
+            ["Academic year", "2027/2028"],
             ["Intake status", "Open — closing soon"],
             ["Classes begin", "First week of January"],
             ["Online enrolment", "Anytime, once requirements are met"],

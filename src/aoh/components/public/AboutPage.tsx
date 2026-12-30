@@ -75,7 +75,6 @@ export default function AboutPage() {
   const profile = resolveAboutProfile(content);
   const rawEyebrow = content.eyebrow || ABOUT_META.eyebrow;
   const eyebrow = rawEyebrow === "About us · Established 2021" ? "About us" : rawEyebrow;
-  const stats = content.stats?.length ? content.stats : [...ABOUT_META.stats];
   const heroImage = publicImage(state.websiteSettings.pageImages?.about, "/about/hero-community.webp");
   const logo = publicImage(profile.logo, "/logo/aoh-logo.png");
   const jump = (id: string) =>
@@ -142,16 +141,6 @@ export default function AboutPage() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal delay={0.1} className="mt-12">
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {stats.map((stat) => (
-                <div key={stat.id} className="aoh-glass-dark rounded-2xl p-4 text-center sm:p-5">
-                  <dd className="text-2xl font-extrabold tracking-tight text-[#F4BE00] sm:text-3xl">{stat.value}</dd>
-                  <dt className="mt-1.5 text-[11px] font-medium leading-4 text-white/80 sm:text-xs">{stat.label}</dt>
-                </div>
-              ))}
-            </dl>
-          </ScrollReveal>
         </div>
       </section>
 
@@ -175,7 +164,7 @@ export default function AboutPage() {
       </nav>
 
       {/* ---------------------------- Who we are ---------------------------- */}
-      <section id={profile.whoWeAre.id} aria-labelledby="who-we-are-heading" className="scroll-mt-32 bg-white py-16 sm:py-24">
+      <section id={profile.whoWeAre.id} aria-labelledby="who-we-are-heading" className="scroll-mt-32 bg-white py-10 sm:py-14 lg:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
             <ScrollReveal>
@@ -243,7 +232,7 @@ export default function AboutPage() {
       </section>
 
       {/* -------------------------- Vision & mission ------------------------- */}
-      <section id="vision-mission" aria-labelledby="vision-mission-heading" className="scroll-mt-32 bg-[#f6f8f7] py-16 sm:py-24">
+      <section id="vision-mission" aria-labelledby="vision-mission-heading" className="scroll-mt-32 bg-[#f6f8f7] py-10 sm:py-14 lg:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-2xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
@@ -296,7 +285,7 @@ export default function AboutPage() {
       </section>
 
       {/* ---------------------------- Core values --------------------------- */}
-      <section id={profile.values.id} aria-labelledby="core-values-heading" className="relative overflow-hidden bg-[#121613] py-16 text-white sm:py-24">
+      <section id={profile.values.id} aria-labelledby="core-values-heading" className="relative overflow-hidden bg-[#121613] py-10 text-white sm:py-14 lg:py-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full opacity-20 blur-3xl"
@@ -334,7 +323,7 @@ export default function AboutPage() {
       </section>
 
       {/* ------------------------- Development areas ------------------------ */}
-      <section id={profile.developmentAreas.id} aria-labelledby="development-areas-heading" className="scroll-mt-32 bg-white py-16 sm:py-24">
+      <section id={profile.developmentAreas.id} aria-labelledby="development-areas-heading" className="scroll-mt-32 bg-white py-10 sm:py-14 lg:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-3xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
@@ -372,7 +361,7 @@ export default function AboutPage() {
       <section
         id={profile.schoolArm.id}
         aria-labelledby="school-arm-heading"
-        className="relative isolate scroll-mt-32 overflow-hidden bg-[#0e3d22] py-16 text-white sm:py-24"
+        className="relative isolate scroll-mt-32 overflow-hidden bg-[#0e3d22] py-10 text-white sm:py-14 lg:py-16"
       >
         <img
           src={profile.schoolArm.image}
@@ -434,7 +423,7 @@ export default function AboutPage() {
       <section
         id={profile.approach.id}
         aria-labelledby="how-we-create-change-heading"
-        className="scroll-mt-32 bg-[#f6f8f7] py-16 sm:py-24"
+        className="scroll-mt-32 bg-[#f6f8f7] py-10 sm:py-14 lg:py-16"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-3xl">
@@ -479,7 +468,7 @@ export default function AboutPage() {
       </section>
 
       {/* ------------------------- Partnerships ----------------------------- */}
-      <section id={profile.partnerships.id} aria-labelledby="partnerships-heading" className="scroll-mt-32 bg-white py-16 sm:py-24">
+      <section id={profile.partnerships.id} aria-labelledby="partnerships-heading" className="scroll-mt-32 bg-white py-10 sm:py-14 lg:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-3xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
@@ -545,7 +534,7 @@ export default function AboutPage() {
       <section
         id={profile.finalCta.id}
         aria-labelledby="be-part-of-the-change-heading"
-        className="relative isolate scroll-mt-32 overflow-hidden bg-[#121613] py-16 text-white sm:py-24"
+        className="relative isolate scroll-mt-32 overflow-hidden bg-[#121613] py-10 text-white sm:py-14 lg:py-16"
       >
         <img
           src={profile.finalCta.image}

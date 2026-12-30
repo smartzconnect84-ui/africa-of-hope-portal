@@ -906,12 +906,8 @@ html:has(.aoh-public[data-visual-mode="dark"]) { color-scheme: light !important;
 
 /* ——— Device layout system: Mobile (<768px) / Tablet (768–1023px) / Desktop (1024px+) ———
    Content and copy are untouched; only spacing, containers and overflow behave per device. */
-.home-block { padding-block: 2.5rem; }
-@media (min-width: 768px) { .home-block { padding-block: 3.5rem; } }
-@media (min-width: 1024px) { .home-block { padding-block: 4.5rem; } }
-.home-block.home-block--compact { padding-block: 1.25rem; }
-@media (min-width: 768px) { .home-block.home-block--compact { padding-block: 1.75rem; } }
-@media (min-width: 1024px) { .home-block.home-block--compact { padding-block: 2rem; } }
+/* One vertical rhythm per section (see the .home-block > section rule below). */
+.home-block { padding-block: 0; }
 .home-block--elevated { position: relative; }
 .home-block--dark { color-scheme: light; }
 .aoh-public { overflow-x: clip; }
@@ -1089,7 +1085,11 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
 /* ---- Home page: one shared content width, gutter and vertical rhythm (matches nav + hero) ---- */
 .home-block > section,
 .home-block > div > section {
-  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  padding-block: clamp(2.25rem, 4vw, 3.5rem);
+}
+.home-block.home-block--compact > section,
+.home-block.home-block--compact > div > section {
+  padding-block: clamp(1.5rem, 2.5vw, 2.25rem);
 }
 .home-block > section > .mx-auto,
 .home-block > div > section > .mx-auto,

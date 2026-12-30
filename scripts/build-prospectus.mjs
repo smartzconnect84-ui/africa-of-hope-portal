@@ -1,4 +1,4 @@
-// Build the built-in public prospectus PDF: public/prospectus-2026-2027.pdf
+// Build the built-in public prospectus PDF: public/prospectus-2027-2028.pdf
 //
 //   node scripts/build-prospectus.mjs
 //
@@ -15,7 +15,7 @@ import { renderBrochurePdf } from "../src/aoh/lib/brochurePdf.ts";
 import { CATALOG_2026 } from "../src/aoh/data/programCatalog2026.ts";
 
 const root = process.cwd();
-const outFile = path.join(root, "public", "prospectus-2026-2027.pdf");
+const outFile = path.join(root, "public", "prospectus-2027-2028.pdf");
 const logoFile = path.join(root, "public", "logo", "aoh-logo.png");
 const photoFile = path.join(root, "public", "about", "hero-community.webp");
 

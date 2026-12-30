@@ -51,7 +51,7 @@ export default function StudyPlanDialog({
   if (!program) return null;
   const crash = isCrashedCourse(program);
   const cost = costSummary(program, state.settings);
-  const intake = /2026/.test(state.settings.academicYear || "") ? state.settings.academicYear : "2026/2027";
+  const intake = state.settings.academicYear || "2027/2028";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

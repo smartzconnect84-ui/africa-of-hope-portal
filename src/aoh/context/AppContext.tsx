@@ -114,7 +114,7 @@ interface AppContextValue {
   changePassword: (password: string) => Promise<string | null>;
   updateProfile: (id: string, patch: ProfilePatch) => Promise<string | null>;
   setProgramImage: (id: string, imageUrl: string | null) => Promise<string | null>;
-  /** Inserts any 2026/2027 catalogue course missing from the live programmes table. Resolves to an error message, or null on success. */
+  /** Inserts any 2027/2028 catalogue course missing from the live programmes table. Resolves to an error message, or null on success. */
   seedCatalogue: () => Promise<string | null>;
   approveApplicant: (id: string) => Promise<string | null>;
   rejectApplicant: (id: string) => Promise<string | null>;
@@ -596,7 +596,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
         const missing = CATALOG_2026.filter((p) => !liveTitles.has(p.title.trim().toLowerCase()));
         if (!missing.length) {
-          toast.success("The live catalogue already has every 2026/2027 course.");
+          toast.success("The live catalogue already has every 2027/2028 course.");
           return null;
         }
         const rows = missing.map((p) => ({

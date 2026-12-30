@@ -55,25 +55,13 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
               </a>
             </div>
           </ScrollReveal>
-          {stats.length > 0 && (
-            <ScrollReveal delay={0.08}>
-              <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {stats.slice(0, 4).map((stat) => (
-                  <div key={stat.id} className="rounded-2xl border border-white/15 bg-white/5 p-4 text-center backdrop-blur sm:p-5">
-                    <dd className="break-words text-2xl font-bold tracking-tight text-amber-300 sm:text-4xl">{stat.value}</dd>
-                    <dt className="mt-2 break-words text-[11px] font-medium uppercase leading-5 tracking-wider text-emerald-100">{stat.label}</dt>
-                  </div>
-                ))}
-              </dl>
-            </ScrollReveal>
-          )}
         </div>
       </section>
 
       {heroImage ? <ExpandableImage src={heroImage} alt="Africa of Hope learning community" className="border-b bg-white" imgClassName="mx-auto h-64 w-full max-w-6xl object-cover sm:h-96" /> : null}
 
       {/* Mission body */}
-      <section className="bg-white py-14 sm:py-20">
+      <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal>
             <div className="max-w-3xl">
@@ -145,7 +133,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
 
       {/* Partners + CTA */}
       {(partners.length > 0 || stats.length > 4) && (
-        <section className="bg-white py-14 sm:py-16">
+        <section className="bg-white py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Community & partners</p>

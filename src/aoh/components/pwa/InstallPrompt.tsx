@@ -163,6 +163,7 @@ export default function InstallPrompt() {
       role="dialog"
       aria-modal="true"
       aria-label={`Install the ${appName} app to continue`}
+      data-install-gate="true"
       className="fixed inset-0 z-[100] overflow-y-auto bg-black/90 p-4 text-white backdrop-blur-sm"
       style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))", paddingTop: "max(1rem, env(safe-area-inset-top))" }}
     >

@@ -160,11 +160,11 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
               );
             })}
             <button type="button" onClick={onApply} className="rounded-2xl border border-dashed border-emerald-900/20 p-4 text-left text-sm text-slate-600 transition hover:border-emerald-500 hover:text-emerald-800">
-              Want to study instead? <span className="font-semibold text-emerald-800">Apply for 2026/2027 →</span>
+              Want to study instead? <span className="font-semibold text-emerald-800">Apply for 2027/2028 →</span>
             </button>
           </div>
 
-          <div className="rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm sm:p-8">
+          <div id="support-form" className="scroll-mt-24 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm sm:p-8">
             {done ? (
               <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center">
                 <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100"><CheckCircle2 className="h-7 w-7 text-emerald-700" /></span>

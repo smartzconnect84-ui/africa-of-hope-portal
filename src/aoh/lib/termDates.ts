@@ -11,7 +11,7 @@ export interface TermEntry {
 
 /**
  * f35: public term dates fed from the same live dates as the student calendar —
- * cohort start/end dates and assignment due dates — with sensible 2026/2027
+ * cohort start/end dates and assignment due dates — with sensible 2027/2028
  * fallback terms when the portal has no live cohorts yet.
  */
 export function buildTermDates(state: AppState): TermEntry[] {
@@ -44,9 +44,9 @@ export function buildTermDates(state: AppState): TermEntry[] {
   }
   if (entries.length > 0) return entries;
 
-  // Fallback 2026/2027 academic calendar (Liberia-style semesters).
-  const year = (state.settings.academicYear || "2026/2027").trim() || "2026/2027";
-  const first = year.startsWith("2026") ? "2026" : year.slice(0, 4);
+  // Fallback 2027/2028 academic calendar (Liberia-style semesters).
+  const year = (state.settings.academicYear || "2027/2028").trim() || "2027/2028";
+  const first = year.slice(0, 4) || "2027";
   const second = year.includes("/") ? year.split("/")[1] : String(Number(first) + 1);
   return [
     { id: "intake-1", label: `${year} First intake opens`, start: `${first}-09-07`, end: `${first}-09-07`, note: "Applications open online in minutes", kind: "intake" },

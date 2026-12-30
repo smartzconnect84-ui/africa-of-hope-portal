@@ -302,14 +302,14 @@ export default function CampusLifePage() {
   }[safeTab];
 
   return (
-    <main className="bg-[#f6f8f7] pb-16 sm:pb-24">
+    <main className="bg-[#f6f8f7]">
       <section className="bg-emerald-950 px-4 py-14 text-white sm:py-20">
         <ScrollReveal className="mx-auto max-w-6xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">{cms.eyebrow}</p>
           <p className="mt-5 max-w-2xl text-base leading-8 text-amber-100/90">{cms.body || cms.subtitle}</p>
         </ScrollReveal>
       </section>
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
         <div role="tablist" aria-label="Campus life sections" className="mb-8 flex gap-2 overflow-x-auto pb-2">
           {actualTabs.map((item) => {
             const Icon = item.icon;

@@ -258,6 +258,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
             alt=""
             draggable={false}
             loading={i === 0 ? "eager" : "lazy"}
+            fetchPriority={i === 0 ? "high" : "low"}
             decoding="async"
             className={cn(
               "aoh-hero-media absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-out",
@@ -406,7 +407,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
           >
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-white/25 bg-black/35 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-white/85 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: GOLD }} aria-hidden="true" />
-              Admissions 2026/27
+              Admissions 2027/2028
             </div>
 
             {brandCards.map(({ icon: Icon, title, body }) => (

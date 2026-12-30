@@ -62,7 +62,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "Choose your course, duration and how you study.",
-      eyebrow: "Admission 2026/2027 is open",
+      eyebrow: "Admission 2027/2028 is open",
       subtitle: "Two-week, one-month, three-month and six-month tracks.",
       body: "Fully online is 1 hour a day, 3 days a week; fully on-site is 2 hours daily, 2 days a week. Tuition-free: you only pay the registration package. Strictly online students can enrol anytime.",
       image: "",
@@ -78,7 +78,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "Admissions: start online anytime.",
-      eyebrow: "Admissions 2026/2027 is open",
+      eyebrow: "Admissions 2027/2028 is open",
       subtitle: "Enrol anytime once you meet the requirements.",
       body: "Strictly online students can enrol anytime — no waiting for the general school opening. Pick your 3 training days, attend within them, complete within the duration and receive your certificate on completion.",
       image: "",

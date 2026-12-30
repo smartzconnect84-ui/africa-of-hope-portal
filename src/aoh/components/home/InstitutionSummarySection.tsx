@@ -9,13 +9,11 @@ export default function InstitutionSummarySection({
   w,
   settings,
   programsCount,
-  onApply,
 }: {
   copy: SectionCopy;
   w: WebsiteSettings;
   settings: SystemSettings;
   programsCount?: number;
-  onApply?: () => void;
 }) {
   const about = w.aboutPage || DEFAULT_ABOUT;
   const summary = about.sections.find((section) => section.id === "about-summary");
@@ -30,7 +28,7 @@ export default function InstitutionSummarySection({
     { icon: TrendingUp, eyebrow: mission?.eyebrow || "Our mission", title: "Heal · Educate · Empower", body: mission?.body?.[0] || "" },
   ];
   return (
-    <section id="summary" aria-labelledby="mission-heading" className="scroll-mt-24 bg-white py-8 sm:py-10 lg:py-12">
+    <section id="summary" aria-label={headline?.eyebrow || "Who we are"} className="scroll-mt-24 bg-white py-8 sm:py-10 lg:py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid items-start gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
           <ScrollReveal>
@@ -38,10 +36,7 @@ export default function InstitutionSummarySection({
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               {headline?.eyebrow || "Who we are"}
             </p>
-            <h2 id="mission-heading" className="mt-4 text-3xl font-bold tracking-tight text-emerald-950 sm:text-4xl">
-              Empowering Individuals and Communities with Professional Skills and Developmental Impacts.
-            </h2>
-            <div className="mt-4 space-y-3 text-[15px] leading-7 text-slate-700">
+            <div className="mt-5 space-y-3 text-[15px] leading-7 text-slate-700">
               {paragraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
@@ -53,22 +48,12 @@ export default function InstitutionSummarySection({
               >
                 Explore programmes <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
-              {onApply ? (
-                <button
-                  type="button"
-                  onClick={onApply}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400 bg-amber-400 px-5 text-sm font-semibold text-emerald-950 shadow-sm transition hover:bg-amber-300 hover:border-amber-300"
-                >
-                  <HeartHandshake className="h-4 w-4" aria-hidden="true" /> Get involved
-                </button>
-              ) : (
-                <a
-                  href="/?section=support"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400 bg-amber-400 px-5 text-sm font-semibold text-emerald-950 shadow-sm transition hover:bg-amber-300 hover:border-amber-300"
-                >
-                  <HeartHandshake className="h-4 w-4" aria-hidden="true" /> Get involved
-                </a>
-              )}
+              <a
+                href="/?section=support"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400 bg-amber-400 px-5 text-sm font-semibold text-emerald-950 shadow-sm transition hover:bg-amber-300 hover:border-amber-300"
+              >
+                <HeartHandshake className="h-4 w-4" aria-hidden="true" /> Get involved
+              </a>
             </div>
             <p className="mt-4 text-[13px] text-slate-500">
               {typeof programsCount === "number" && programsCount > 0

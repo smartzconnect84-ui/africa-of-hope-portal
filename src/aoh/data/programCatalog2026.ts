@@ -1,7 +1,7 @@
 import type { DeliveryMode, Program } from "@/aoh/types";
 
 /**
- * Registrar's 2026/2027 admission rules (owner update):
+ * Registrar's 2027/2028 admission rules (owner update):
  *  · former 9-month courses → 6 months, registration US$45
  *  · former 6-month courses → 3 months, registration US$30
  *  · former 3-month courses → 1 month, registration US$10
@@ -71,8 +71,8 @@ function make(
 }
 
 /**
- * Official 2026/2027 admission catalogue transcribed from the registrar's
- * flyer (Admission 2026/2027 is open — Certificate & Diploma courses).
+ * Official 2027/2028 admission catalogue transcribed from the registrar's
+ * flyer (Admission 2027/2028 is open — Certificate & Diploma courses).
  * Used as the offline/public fallback when the Supabase `programs` table
  * is empty or unreadable, so the public site always shows real courses.
  */
