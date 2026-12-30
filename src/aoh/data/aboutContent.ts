@@ -77,7 +77,7 @@ export interface AboutCtaLink {
 export type AboutProfile = typeof ABOUT_PROFILE;
 
 export const ABOUT_META = {
-  eyebrow: "About us · Established 2021",
+  eyebrow: "About us",
   headline: "AFRICA OF HOPE, INC.",
   tagline: "Transforming Lives. Restoring Hope. Building a Better Future.",
   intro:

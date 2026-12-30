@@ -2,7 +2,6 @@ import { useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUp,
-  CheckCircle2,
   Eye,
   Quote,
   ShieldCheck,
@@ -11,8 +10,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { ABOUT_META } from "@/aoh/data/aboutContent";
-import type { AboutProfile } from "@/aoh/data/aboutContent";
-import { DEFAULT_ABOUT, resolveAboutProfile } from "@/aoh/data/publicPresentation";
+import { DEFAULT_ABOUT, resolveAboutProfile, type ResolvedAboutProfile } from "@/aoh/data/publicPresentation";
 import { publicImage } from "@/aoh/lib/publicSettingsValidation";
 import { ScrollReveal } from "./motion";
 
@@ -27,7 +25,7 @@ function DevelopmentCard({
   wide,
   eager,
 }: {
-  area: AboutProfile['developmentAreas']['items'][number];
+  area: ResolvedAboutProfile['developmentAreas']['items'][number];
   wide: boolean;
   eager?: boolean;
 }) {
@@ -75,10 +73,11 @@ export default function AboutPage() {
   const reduce = useReducedMotion();
   const content = state.websiteSettings.aboutPage || DEFAULT_ABOUT;
   const profile = resolveAboutProfile(content);
-  const eyebrow = content.eyebrow || ABOUT_META.eyebrow;
+  const rawEyebrow = content.eyebrow || ABOUT_META.eyebrow;
+  const eyebrow = rawEyebrow === "About us · Established 2021" ? "About us" : rawEyebrow;
   const stats = content.stats?.length ? content.stats : [...ABOUT_META.stats];
   const heroImage = publicImage(state.websiteSettings.pageImages?.about, "/about/hero-community.webp");
-  const logo = profile.logo;
+  const logo = publicImage(profile.logo, "/logo/aoh-logo.png");
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   const lastWhoParagraph = profile.whoWeAre.paragraphs[profile.whoWeAre.paragraphs.length - 1];
@@ -120,40 +119,26 @@ export default function AboutPage() {
               {profile.tagline}
             </p>
             <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{profile.positioning}</p>
-            <ul className="mt-7 flex flex-wrap gap-2.5 text-xs font-semibold sm:text-sm">
-              {[
-                `Established ${profile.established}`,
-                profile.organizationType,
-                "Liberia and beyond",
-              ].map((item) => (
-                <li
-                  key={item}
-                  className="aoh-glass-dark inline-flex min-h-9 items-center gap-2 rounded-full px-4 py-2 text-white"
-                >
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F4BE00]" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="/?section=support&support=partner"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#F4BE00] px-6 py-3 text-sm font-bold text-[#121613] shadow-lg shadow-black/20 transition hover:bg-[#ffd130] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#121613]"
-              >
-                Partner With Us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href="/programmes"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#16803C] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-black/20 ring-1 ring-white/20 transition hover:bg-[#126a32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4BE00]"
-              >
-                Explore Our Programs <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href="/?section=support&support=donation"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/35 bg-white/5 px-6 py-3 text-sm font-bold text-white backdrop-blur transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4BE00]"
-              >
-                Support Our Mission
-              </a>
+              {profile.heroCtas.map((button, index) => {
+                const Icon = button.icon;
+                const styles = [
+                  "bg-[#F4BE00] text-[#121613] shadow-lg shadow-black/20 hover:bg-[#ffd130] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#121613]",
+                  "bg-[#16803C] text-white shadow-lg shadow-black/20 ring-1 ring-white/20 hover:bg-[#126a32] focus-visible:ring-[#F4BE00]",
+                  "border border-white/35 bg-white/5 text-white backdrop-blur hover:bg-white/15 focus-visible:ring-[#F4BE00]",
+                ][index] ?? "border border-white/35 bg-white/5 text-white backdrop-blur hover:bg-white/15 focus-visible:ring-[#F4BE00]";
+                return (
+                  <a
+                    key={button.id}
+                    href={button.href}
+                    className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 ${styles}`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {button.label}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                );
+              })}
             </div>
           </ScrollReveal>
 
@@ -215,7 +200,7 @@ export default function AboutPage() {
                 <Quote className="h-8 w-8 text-[#F4BE00]" aria-hidden="true" />
                 <p className="mt-3 text-lg font-semibold leading-8 sm:text-xl sm:leading-9">{lastWhoParagraph}</p>
                 <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[#F4BE00]">
-                  AFRICA OF HOPE, INC. · Established {profile.established}
+                  {profile.labels.quoteCaption}
                 </p>
               </blockquote>
             </ScrollReveal>
@@ -232,7 +217,7 @@ export default function AboutPage() {
                     <img src={logo} alt="AFRICA OF HOPE, INC. official logo" style={{ height: 96, width: "auto", maxWidth: 210 }} className="object-contain" />
                   </div>
                   <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#F4BE00]">
-                    Official identity
+                    {profile.labels.officialIdentity}
                   </p>
                   <p className="relative mt-1.5 text-xl font-extrabold tracking-tight text-white">{profile.name}</p>
                   <p className="relative mt-1 text-xs text-white/70">{profile.organizationType}</p>
@@ -246,9 +231,9 @@ export default function AboutPage() {
                   ))}
                 </dl>
                 <div className="border-t border-emerald-900/10 bg-white p-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#16803C]">Our promise</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#16803C]">{profile.labels.promiseTitle}</p>
                   <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Making hope practical through education, health, dignity and sustainable opportunity.
+                    {profile.labels.promiseBody}
                   </p>
                 </div>
               </div>
@@ -263,14 +248,17 @@ export default function AboutPage() {
           <ScrollReveal className="max-w-2xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
               <span className="h-0.5 w-8 rounded-full bg-[#F4BE00]" aria-hidden="true" />
-              Vision &amp; Mission
+              {profile.visionMission.label}
             </p>
             <h2
               id="vision-mission-heading"
               className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#121613] sm:text-4xl"
             >
-              A clear direction. A practical purpose.
+              {profile.visionMission.title}
             </h2>
+            {profile.visionMission.subtitle && (
+              <p className="mt-4 text-base leading-8 text-slate-600">{profile.visionMission.subtitle}</p>
+            )}
           </ScrollReveal>
           <div className="mt-10 grid gap-5 lg:grid-cols-2">
             <ScrollReveal>
@@ -387,8 +375,8 @@ export default function AboutPage() {
         className="relative isolate scroll-mt-32 overflow-hidden bg-[#0e3d22] py-16 text-white sm:py-24"
       >
         <img
-          src="/about/education.webp"
-          alt=""
+          src={profile.schoolArm.image}
+          alt={profile.schoolArm.imageAlt}
           aria-hidden="true"
           loading="lazy"
           decoding="async"
@@ -535,7 +523,7 @@ export default function AboutPage() {
                   style={{ background: `radial-gradient(circle, ${BRAND.green} 0%, transparent 70%)` }}
                 />
                 <p className="relative text-xs font-bold uppercase tracking-[0.22em] text-[#F4BE00]">
-                  Partnership
+                  {profile.partnerships.asideLabel}
                 </p>
                 <h3 className="relative mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
                   {profile.partnerships.cta.heading}
@@ -560,8 +548,8 @@ export default function AboutPage() {
         className="relative isolate scroll-mt-32 overflow-hidden bg-[#121613] py-16 text-white sm:py-24"
       >
         <img
-          src="/about/hero-community.webp"
-          alt=""
+          src={profile.finalCta.image}
+          alt={profile.finalCta.imageAlt}
           aria-hidden="true"
           loading="lazy"
           decoding="async"
@@ -612,7 +600,7 @@ export default function AboutPage() {
               onClick={() => jump("who-we-are")}
               className="mt-12 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-5 text-xs font-semibold text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4BE00]"
             >
-              <ArrowUp className="h-4 w-4" aria-hidden="true" /> Back to the top of our story
+              <ArrowUp className="h-4 w-4" aria-hidden="true" /> {profile.labels.backToTop}
             </button>
           </ScrollReveal>
           <div className="mt-10 border-t border-white/15 pt-6 text-xs leading-6 text-white/60">

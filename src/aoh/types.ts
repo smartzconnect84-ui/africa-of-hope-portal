@@ -412,6 +412,8 @@ export interface CertificateBranding {
 
 export interface WebsiteSettings {
   aboutPage?: import('./data/publicPresentation').AboutContent;
+  /** Editable public programme announcement popup (text, image, buttons, timing and promoted programmes). */
+  programPopup?: import('./data/publicPresentation').ProgramPopupSettings;
   presentation?: { font: string; iconWeight: string };
   pwa?: typeof import('./data/publicPresentation').DEFAULT_PWA;
   campusLife?: import('./data/publicPresentation').CampusLifeSettings;

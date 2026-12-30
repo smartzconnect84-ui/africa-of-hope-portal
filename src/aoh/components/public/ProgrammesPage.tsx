@@ -109,20 +109,6 @@ export default function ProgrammesPage({
             {programs.length} courses in 3–7 day Crashed Courses and two-week, one-month, three-month and six-month tracks. Fully online is 1 hour a day, 3 days a week;
             fully on-site is 2 hours daily, 2 days a week. Tuition-free: you only pay the registration package.
           </motion.p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
-            {skillCategories.filter((c) => c !== "All").map((c) => (
-              <button key={c} type="button" onClick={() => setSkill(skill === c ? "All" : c)} className={`rounded-full px-3 py-1.5 ring-1 transition ${skill === c ? "bg-amber-400 text-black ring-amber-300" : "bg-white/10 text-white ring-white/20 hover:bg-white/20"}`}>
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
-            {tracks.filter((c) => c !== "All").map((c) => (
-              <button key={c} type="button" onClick={() => setTrack(c)} className={`rounded-full px-3 py-1.5 ring-1 transition ${track === c ? "bg-amber-400 text-black ring-amber-300" : "bg-white/10 text-white ring-white/20 hover:bg-white/20"}`}>
-                {c} · {programs.filter((p) => (p.category || "General") === c).length}
-              </button>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -140,6 +126,20 @@ export default function ProgrammesPage({
               aria-label="Search programmes"
             />
           </div>
+          {skillCategories.length > 2 && (
+            <Select value={skill} onValueChange={setSkill}>
+              <SelectTrigger className="h-11 w-full border-emerald-900/15 bg-white sm:w-56" aria-label="Filter by skill category">
+                <SelectValue placeholder="All skill categories" />
+              </SelectTrigger>
+              <SelectContent>
+                {skillCategories.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c === "All" ? "All skill categories" : c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {tracks.length > 2 && (
             <Select value={track} onValueChange={setTrack}>
               <SelectTrigger className="h-11 w-full border-emerald-900/15 bg-white sm:w-56" aria-label="Filter by training track">

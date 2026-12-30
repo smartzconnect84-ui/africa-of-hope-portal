@@ -4,7 +4,7 @@ import { CATALOG_2026 } from "./programCatalog2026";
 import { DEFAULT_PUBLIC_COPY, DEFAULT_SUPPORT } from "./publicContent";
 import { ABOUT_META } from "./aboutContent";
 import { DEFAULT_TEAM } from "./teamContent";
-import { DEFAULT_ABOUT, DEFAULT_PRESENTATION, DEFAULT_PWA, DEFAULT_LAYOUT, DEFAULT_CAMPUS_LIFE } from './publicPresentation';
+import { DEFAULT_ABOUT, DEFAULT_PROGRAM_POPUP, DEFAULT_PRESENTATION, DEFAULT_PWA, DEFAULT_LAYOUT, DEFAULT_CAMPUS_LIFE } from './publicPresentation';
 import { DEFAULT_PUBLIC_PAGES } from '../lib/publicPages';
 import { DEFAULT_BROCHURE } from './brochureContent';
 
@@ -65,6 +65,7 @@ export const defaultThemeSettings: PortalThemeSettings = {
 export const defaultWebsiteSettings: WebsiteSettings = {
   brochure: DEFAULT_BROCHURE,
   aboutPage: DEFAULT_ABOUT,
+  programPopup: DEFAULT_PROGRAM_POPUP,
   presentation: DEFAULT_PRESENTATION,
   pwa: DEFAULT_PWA,
   campusLife: DEFAULT_CAMPUS_LIFE,

@@ -46,7 +46,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "About AFRICA OF HOPE, INC.",
-      eyebrow: "About us · Established 2021",
+      eyebrow: "About us",
       subtitle: "Transforming Lives. Restoring Hope. Building a Better Future.",
       body: "A humanitarian, educational and community development organization committed to empowering individuals, strengthening communities and creating sustainable opportunities.",
       image: "",

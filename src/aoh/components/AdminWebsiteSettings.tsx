@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import PublicContentEditor from './PublicContentEditor';
 import PwaSettingsEditor from './PwaSettingsEditor';
 import { resolvedPwa, validatePublicSettings, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
-import { DEFAULT_LAYOUT, DEFAULT_PWA } from '@/aoh/data/publicPresentation';
+import { DEFAULT_LAYOUT, DEFAULT_PROGRAM_POPUP, DEFAULT_PWA } from '@/aoh/data/publicPresentation';
 import { toast } from "sonner";
 import {
   Globe, LayoutTemplate, Star, Quote, HelpCircle, Link2, Building2, Award, FileText,
-  Save, RotateCcw, Lock, GripVertical, Eye, EyeOff, LogIn as LogInIcon, Plus,
+  Save, RotateCcw, Lock, GripVertical, Eye, EyeOff, LogIn as LogInIcon, Plus, Megaphone,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermission } from "../hooks/usePermission";
@@ -28,6 +28,7 @@ const TABS: { key: string; label: string; icon: typeof Globe; hint: string }[] =
   { key: "brochure", label: "Prospectus / brochure", icon: FileText, hint: "Edit the brochure and publish its PDF" },
   { key: "branding", label: "Branding & header", icon: Building2, hint: "Logo, favicon, announcement bar" },
   { key: "presentation", label: "Public design & About page", icon: Globe, hint: "Fonts, icons, complete section order and About content" },
+  { key: "popup", label: "Program popup", icon: Megaphone, hint: "Popup text, image, buttons, timing and promoted programmes" },
   { key: "pwa", label: "PWA & favicon", icon: Globe, hint: "Install icons, app name, launch screen and favicon" },
   { key: "hero", label: "Hero slides", icon: LayoutTemplate, hint: "Rotating hero banner" },
   { key: "sections", label: "Homepage sections", icon: Globe, hint: "Order and visibility" },
@@ -111,6 +112,11 @@ export default function AdminWebsiteSettings() {
   const cert: CertificateBranding = draft.certificate ?? DEFAULT_CERTIFICATE_BRANDING;
   const patchCert = (fields: Partial<CertificateBranding>) =>
     patch({ certificate: { ...cert, ...fields } });
+  const popup = { ...DEFAULT_PROGRAM_POPUP, ...(draft.programPopup || {}) };
+  const patchPopup = (fields: Partial<typeof popup>) =>
+    patch({ programPopup: { ...popup, ...fields } });
+  const togglePopupProgram = (id: string) =>
+    patchPopup({ programIds: popup.programIds.includes(id) ? popup.programIds.filter((x) => x !== id) : [...popup.programIds, id] });
   const setSignatory = (index: number, fields: Partial<CertificateBranding["signatories"][number]>) =>
     patchCert({ signatories: cert.signatories.map((s, i) => (i === index ? { ...s, ...fields } : s)) });
   const list = <K extends keyof WebsiteSettings>(key: K) => draft[key] as unknown as WebsiteSettings[K];
@@ -166,7 +172,8 @@ export default function AdminWebsiteSettings() {
         presentation: 'presentation',
         publicLayout: 'presentation',
         campusLife: 'campus',
-        aboutPage: 'about',
+        aboutPage: 'presentation',
+        programPopup: 'popup',
       };
       const target = tabByError[prefix] ?? tabByError[first] ?? 'presentation';
       setTab(target);
@@ -299,6 +306,88 @@ export default function AdminWebsiteSettings() {
       {tab === "brochure" && <BrochureEditor draft={draft} patch={patch} />}
       {tab === "campus" && <CampusLifeEditor draft={draft} patch={patch} />}
       {tab === 'presentation' && <PublicContentEditor draft={draft} patch={patch} errors={errors} />}
+      {tab === "popup" && (
+        <div className={`${panelClass} space-y-5 p-5`}>
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Programme announcement popup</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Edit the popup card shown on the public website. It appears near the bottom corner after the first delay, then rotates through the programmes selected below.
+              Leave the custom heading, custom description or custom image empty to use the promoted programme's own title, description and photo. Click Publish changes to make edits live.
+            </p>
+          </div>
+          <Toggle
+            label="Show program popup"
+            hint="Turn off to hide the popup everywhere on the public site."
+            checked={popup.enabled}
+            onChange={(enabled) => patchPopup({ enabled })}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Badge text" value={popup.badge} maxLength={120} error={errors["programPopup.badge"]} onChange={(badge) => patchPopup({ badge })} />
+            <Field label="Category text (used when a programme has none)" value={popup.categoryFallback} maxLength={120} error={errors["programPopup.categoryFallback"]} onChange={(categoryFallback) => patchPopup({ categoryFallback })} />
+          </div>
+          <Field label="Custom heading (optional)" value={popup.title} maxLength={240} placeholder="Leave blank to use the promoted programme title" error={errors["programPopup.title"]} onChange={(title) => patchPopup({ title })} />
+          <Area label="Custom description (optional)" rows={3} value={popup.description} maxLength={2000} placeholder="Leave blank to use the promoted programme description" onChange={(description) => patchPopup({ description })} />
+          <Area label="Fallback description" rows={2} value={popup.descriptionFallback} maxLength={1000} onChange={(descriptionFallback) => patchPopup({ descriptionFallback })} />
+          <div>
+            <ImageBox label="Custom popup image (optional)" folder="popup" value={popup.image} error={errors["programPopup.image"]} onChange={(image) => patchPopup({ image })} />
+            <p className="mt-1 text-xs text-slate-500">Leave empty to show the promoted programme's own photo.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First button label" value={popup.exploreLabel} maxLength={60} error={errors["programPopup.exploreLabel"]} onChange={(exploreLabel) => patchPopup({ exploreLabel })} />
+            <Field label="Second button label" value={popup.applyLabel} maxLength={60} error={errors["programPopup.applyLabel"]} onChange={(applyLabel) => patchPopup({ applyLabel })} />
+          </div>
+          <p className="text-xs leading-5 text-slate-500">The first button opens the Programmes page. The second button opens the application form for the promoted programme.</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">First delay (seconds)</span>
+              <input type="number" min={0} max={3600} value={popup.firstDelaySeconds} onChange={(e) => patchPopup({ firstDelaySeconds: Math.max(0, Math.min(3600, Math.floor(Number(e.target.value) || 0))) })} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+              <span className="mt-1 block text-[11px] leading-4 text-slate-500">Wait before the popup first appears.</span>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Repeat delay (seconds)</span>
+              <input type="number" min={0} max={3600} value={popup.repeatDelaySeconds} onChange={(e) => patchPopup({ repeatDelaySeconds: Math.max(0, Math.min(3600, Math.floor(Number(e.target.value) || 0))) })} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+              <span className="mt-1 block text-[11px] leading-4 text-slate-500">Wait after a visitor closes the popup.</span>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Shows per session</span>
+              <input type="number" min={1} max={50} value={popup.maxPerSession} onChange={(e) => patchPopup({ maxPerSession: Math.max(1, Math.min(50, Math.floor(Number(e.target.value) || 1))) })} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+              <span className="mt-1 block text-[11px] leading-4 text-slate-500">Maximum popup displays per browser session.</span>
+            </label>
+          </div>
+          <div className="border-t border-slate-100 pt-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Programmes to promote</p>
+                <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                  {popup.programIds.length
+                    ? `${popup.programIds.length} selected. The popup rotates through the selected programmes.`
+                    : "None selected. The popup rotates through all published programmes."}
+                </p>
+              </div>
+              {popup.programIds.length > 0 && (
+                <button type="button" onClick={() => patchPopup({ programIds: [] })} className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                  Promote all programmes
+                </button>
+              )}
+            </div>
+            <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
+              {state.programs.length === 0 && <p className="text-xs text-slate-500">No programmes are published yet.</p>}
+              {[...state.programs].sort((a, b) => a.title.localeCompare(b.title)).map((p) => {
+                const checked = popup.programIds.includes(p.id);
+                return (
+                  <label key={p.id} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${checked ? "border-emerald-400 bg-emerald-50 text-emerald-950" : "border-slate-200 bg-white text-slate-700"}`}>
+                    <input type="checkbox" checked={checked} onChange={() => togglePopupProgram(p.id)} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                    <span className="min-w-0">
+                      <span className="block font-medium leading-5">{p.title}</span>
+                      <span className="block text-[11px] text-slate-500">{p.category}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       {tab === 'pwa' && <><PwaSettingsEditor draft={draft} patch={patch} errors={errors} /><div className={`${panelClass} p-5`}><ImageBox label="Favicon" folder="favicon" round value={draft.faviconUrl} onChange={faviconUrl => patch({ faviconUrl })} />{errors.faviconUrl && <p role="alert" className="mt-2 text-sm text-rose-800">{errors.faviconUrl}</p>}</div></>}
       {tab === "branding" && (
         <div className={`${panelClass} grid gap-5 p-5`}>
