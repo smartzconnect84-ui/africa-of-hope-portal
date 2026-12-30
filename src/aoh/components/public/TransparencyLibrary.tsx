@@ -69,7 +69,7 @@ export default function TransparencyLibrary({ management = false }: { management
   if (management && !canManage) return <p role="alert">You do not have permission to manage reports.</p>;
   return <>
     {!management && <PageHeroImage src={state.websiteSettings.pageImages?.transparency} alt="Transparency reports" />}
-    <section className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-14">
+    <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:py-6">
     <div className="mb-8 max-w-3xl">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-700"><ShieldCheck className="h-4 w-4" /> Accountability & trust</p>
       <h1 className="mt-3 text-3xl font-bold text-emerald-950">Transparency reports</h1>

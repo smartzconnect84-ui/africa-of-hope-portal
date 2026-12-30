@@ -77,7 +77,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button type="button" onClick={onApply} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">Apply now</Button>
-                <Button type="button" variant="outline" className="border-white/25 text-white hover:bg-white/10" onClick={() => downloadIcs(next)}>
+                <Button type="button" variant="outline" className="border-white/25 !bg-white/10 text-white hover:!bg-white/20" onClick={() => downloadIcs(next)}>
                   <CalendarPlus data-icon="inline-start" /> Add to calendar (.ics)
                 </Button>
                 <a href={googleCalendarUrl(next)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-emerald-50 underline decoration-amber-300/60 underline-offset-4 hover:text-white">
@@ -90,7 +90,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
       </section>
       <PageHeroImage src={state.websiteSettings.pageImages?.["term-dates"]} alt="Term dates" />
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="mb-6 grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-2">
           <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-900/10">
             <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Online training — open now</p>

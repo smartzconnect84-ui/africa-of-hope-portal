@@ -49,7 +49,7 @@ export default function InstitutionSummarySection({
                 Explore programmes <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
-                href="/?section=support"
+                href="/?section=support&support=donation"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400 bg-amber-400 px-5 text-sm font-semibold text-emerald-950 shadow-sm transition hover:bg-amber-300 hover:border-amber-300"
               >
                 <HeartHandshake className="h-4 w-4" aria-hidden="true" /> Get involved

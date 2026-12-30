@@ -61,7 +61,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
       {heroImage ? <ExpandableImage src={heroImage} alt="Africa of Hope learning community" className="border-b bg-white" imgClassName="mx-auto h-64 w-full max-w-6xl object-cover sm:h-96" /> : null}
 
       {/* Mission body */}
-      <section className="bg-white py-12 sm:py-16">
+      <section className="bg-white py-5 sm:py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal>
             <div className="max-w-3xl">
@@ -91,7 +91,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
       </section>
 
       {/* Stories */}
-      <section className="bg-emerald-950 py-14 text-white sm:py-20">
+      <section className="bg-emerald-950 py-8 text-white sm:py-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -133,7 +133,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
 
       {/* Partners + CTA */}
       {(partners.length > 0 || stats.length > 4) && (
-        <section className="bg-white py-12 sm:py-16">
+        <section className="bg-white py-5 sm:py-6">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollReveal>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Community & partners</p>
@@ -164,7 +164,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
       )}
 
       {/* CTA band */}
-      <section className="bg-[#f6f8f7] pb-16 pt-2 sm:pb-20">
+      <section className="bg-[#f6f8f7] pb-8 pt-1 sm:pb-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-950 p-8 text-white sm:p-12">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Join the next cohort</p>

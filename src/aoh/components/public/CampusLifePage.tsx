@@ -309,7 +309,7 @@ export default function CampusLifePage() {
           <p className="mt-5 max-w-2xl text-base leading-8 text-amber-100/90">{cms.body || cms.subtitle}</p>
         </ScrollReveal>
       </section>
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div role="tablist" aria-label="Campus life sections" className="mb-8 flex gap-2 overflow-x-auto pb-2">
           {actualTabs.map((item) => {
             const Icon = item.icon;
@@ -330,7 +330,7 @@ export function CampusLifePreview() {
     .slice(0, 3);
 
   return (
-    <section className="bg-[#f6f8f7] py-12 sm:py-12" aria-labelledby="campus-life-preview-heading">
+    <section className="bg-[#f6f8f7] py-5 sm:py-6" aria-labelledby="campus-life-preview-heading">
       <div className="mx-auto max-w-6xl px-4">
         <div className="m-2 flex flex-col gap-4 p-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl p-3">

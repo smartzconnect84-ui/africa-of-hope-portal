@@ -108,7 +108,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
 
       <PageHeroImage src={state.websiteSettings.pageImages?.blog} alt="Blog" />
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         {categories.length > 2 && (
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (

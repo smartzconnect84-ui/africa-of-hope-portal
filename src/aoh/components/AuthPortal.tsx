@@ -719,7 +719,9 @@ function RegisterForm({ onDone }: { onDone: (email: string, status: DoneStatus) 
                         src={programImage(p)}
                         alt=""
                         loading="lazy"
-                        className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                        className={p.imageUrl
+                          ? "!h-12 w-12 shrink-0 rounded-lg object-cover"
+                          : "aoh-logo !h-12 w-12 shrink-0 rounded-lg bg-[#fdf9ec] object-contain p-1"}
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-800">{p.title}</span>

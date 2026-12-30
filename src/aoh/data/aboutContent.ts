@@ -106,7 +106,6 @@ export const ABOUT_PROFILE = {
       "Founded on the belief that every individual deserves dignity, opportunity, quality education, healthcare and the chance to build a better future, the organization addresses critical social and developmental challenges through practical interventions, community-centered initiatives, capacity building and sustainable development programs.",
       "Through its diverse development arms, AFRICA OF HOPE, INC. brings together education, professional training, rehabilitation, medical and healthcare initiatives, agriculture, media and entertainment, advocacy, and humanitarian development.",
       "Our approach recognizes that meaningful development requires more than one intervention. We therefore seek to connect education with health, economic empowerment, social awareness, agricultural development and humanitarian support to create lasting improvements in people's lives.",
-      "AFRICA OF HOPE, INC. is more than an organization; it is a commitment to humanity, a platform for transformation and a movement dedicated to making hope practical.",
     ],
     highlights: [
       { label: "Established", value: "2021" },

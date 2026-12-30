@@ -47,8 +47,8 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
 
   useEffect(() => {
     const onChange = () => {
-      const next = kindFromLocation(window.location.pathname, window.location.search, window.location.hash);
-      if (next) { setKind(next); setDone(null); setError(null); }
+      const next = kindFromLocation(window.location.pathname, window.location.search, window.location.hash) ?? "donation";
+      setKind(next); setDone(null); setError(null);
     };
     onChange();
     window.addEventListener("hashchange", onChange);
@@ -110,6 +110,20 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
   };
 
   const activeTab = tabs.find((t) => t.key === kind) ?? { label: "Support", cta: "Submit request", icon: HandHeart };
+
+  const chooseKind = (next: SupportKind) => {
+    setKind(next);
+    setDone(null);
+    setError(null);
+    window.requestAnimationFrame(() => {
+      const form = document.getElementById("support-form");
+      if (!form) return;
+      const rect = form.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > window.innerHeight * 0.5) {
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  };
   if (!copy.enabled) return null;
 
   return (
@@ -118,7 +132,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
       <div className="mx-auto max-w-6xl px-4">
         <ScrollReveal className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">{copy.eyebrow}</p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-amber-600 sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-amber-700 sm:text-4xl">
             {copy.title}
           </h2>
           <p className="mt-3 text-sm leading-6 text-black">
@@ -134,7 +148,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
                 <ScrollReveal key={tab.key} delay={i * 0.05}>
                   <button
                     type="button"
-                    onClick={() => { setKind(tab.key); setDone(null); setError(null); }}
+                    onClick={() => chooseKind(tab.key)}
                     aria-pressed={kind === tab.key}
                     className={cn(
                       "w-full rounded-2xl border p-5 text-left transition",

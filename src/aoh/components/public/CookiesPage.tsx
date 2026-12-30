@@ -30,7 +30,7 @@ const SECTIONS = [
 
 export default function CookiesPage() {
   return (
-    <section className="bg-[#f6f8f7] py-14 sm:py-20">
+    <section className="bg-[#f6f8f7] py-8 sm:py-10">
       <div className="mx-auto max-w-4xl px-4">
         <ScrollReveal>
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">

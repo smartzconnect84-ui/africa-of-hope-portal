@@ -132,7 +132,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
 
   return (
     <div className="min-h-[70dvh] bg-[#f6f8f7]">
-      <article className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+      <article className="mx-auto max-w-3xl px-4 py-5 sm:py-6">
         <a href="/blog" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:text-emerald-900">
           <ArrowLeft className="h-4 w-4" /> Back to blog
         </a>
@@ -247,7 +247,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
       </article>
 
       {more.length > 0 && (
-        <section className="border-t border-emerald-900/10 bg-white py-12">
+        <section className="border-t border-emerald-900/10 bg-white py-5 sm:py-6">
           <div className="mx-auto max-w-3xl px-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">More posts</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">

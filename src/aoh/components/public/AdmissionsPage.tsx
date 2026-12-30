@@ -56,7 +56,7 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
       <PageHeroImage src={state.websiteSettings.pageImages?.["admissions"]} alt="Admissions" />
 
       {brochure.enabled && (
-      <section className="mx-auto max-w-6xl px-4 pt-8 sm:pt-10">
+      <section className="mx-auto max-w-6xl px-4 pt-4 sm:pt-6">
         <div className="flex flex-col gap-4 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-start gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-900/10"><FileText className="h-5 w-5" /></span>
@@ -79,7 +79,7 @@ export default function AdmissionsPage({ onApply, onLogin }: { onApply: () => vo
       </section>
       )}
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-3">
           <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-900/10">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><MonitorSmartphone className="h-4 w-4" /> Enrol anytime</p>

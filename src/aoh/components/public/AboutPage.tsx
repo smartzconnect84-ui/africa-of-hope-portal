@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ArrowUp,
   Eye,
-  Quote,
   ShieldCheck,
   Sparkles,
   Target,
@@ -79,8 +78,7 @@ export default function AboutPage() {
   const logo = publicImage(profile.logo, "/logo/aoh-logo.png");
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  const lastWhoParagraph = profile.whoWeAre.paragraphs[profile.whoWeAre.paragraphs.length - 1];
-  const whoParagraphs = profile.whoWeAre.paragraphs.slice(0, -1);
+  const whoParagraphs = profile.whoWeAre.paragraphs;
 
   return (
     <div className="aoh-about bg-white text-[#121613]">
@@ -114,10 +112,7 @@ export default function AboutPage() {
             <h1 className="mt-7 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
               {profile.name}
             </h1>
-            <p className="mt-4 max-w-3xl text-xl font-bold leading-snug text-[#F4BE00] sm:text-2xl">
-              {profile.tagline}
-            </p>
-            <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{profile.positioning}</p>
+            <p className="mt-4 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{profile.positioning}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {profile.heroCtas.map((button, index) => {
                 const Icon = button.icon;
@@ -164,7 +159,7 @@ export default function AboutPage() {
       </nav>
 
       {/* ---------------------------- Who we are ---------------------------- */}
-      <section id={profile.whoWeAre.id} aria-labelledby="who-we-are-heading" className="scroll-mt-32 bg-white py-10 sm:py-14 lg:py-16">
+      <section id={profile.whoWeAre.id} aria-labelledby="who-we-are-heading" className="scroll-mt-32 bg-white py-5 sm:py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
             <ScrollReveal>
@@ -185,13 +180,6 @@ export default function AboutPage() {
                   </p>
                 ))}
               </div>
-              <blockquote className="relative mt-8 overflow-hidden rounded-3xl border border-[#16803C]/15 bg-gradient-to-br from-[#16803C] to-[#0e5c2b] p-6 text-white shadow-[0_20px_50px_-28px_rgba(22,128,60,0.7)] sm:p-8">
-                <Quote className="h-8 w-8 text-[#F4BE00]" aria-hidden="true" />
-                <p className="mt-3 text-lg font-semibold leading-8 sm:text-xl sm:leading-9">{lastWhoParagraph}</p>
-                <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[#F4BE00]">
-                  {profile.labels.quoteCaption}
-                </p>
-              </blockquote>
             </ScrollReveal>
 
             <ScrollReveal delay={0.08} className="lg:sticky lg:top-36 lg:self-start">
@@ -232,7 +220,7 @@ export default function AboutPage() {
       </section>
 
       {/* -------------------------- Vision & mission ------------------------- */}
-      <section id="vision-mission" aria-labelledby="vision-mission-heading" className="scroll-mt-32 bg-[#f6f8f7] py-10 sm:py-14 lg:py-16">
+      <section id="vision-mission" aria-labelledby="vision-mission-heading" className="scroll-mt-32 bg-[#f6f8f7] py-5 sm:py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-2xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
@@ -260,7 +248,7 @@ export default function AboutPage() {
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-[#F4BE00] ring-1 ring-white/25">
                   <Eye className="h-6 w-6" aria-hidden="true" />
                 </span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-[#F4BE00]">{profile.vision.label}</p>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-[#fff4cc]">{profile.vision.label}</p>
                 <h3 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{profile.vision.title}</h3>
                 <p className="mt-4 text-base leading-8 text-white/90">{profile.vision.statement}</p>
               </article>
@@ -285,7 +273,7 @@ export default function AboutPage() {
       </section>
 
       {/* ---------------------------- Core values --------------------------- */}
-      <section id={profile.values.id} aria-labelledby="core-values-heading" className="relative overflow-hidden bg-[#121613] py-10 text-white sm:py-14 lg:py-16">
+      <section id={profile.values.id} aria-labelledby="core-values-heading" className="relative overflow-hidden bg-[#121613] py-5 text-white sm:py-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full opacity-20 blur-3xl"
@@ -323,7 +311,7 @@ export default function AboutPage() {
       </section>
 
       {/* ------------------------- Development areas ------------------------ */}
-      <section id={profile.developmentAreas.id} aria-labelledby="development-areas-heading" className="scroll-mt-32 bg-white py-10 sm:py-14 lg:py-16">
+      <section id={profile.developmentAreas.id} aria-labelledby="development-areas-heading" className="scroll-mt-32 bg-white py-5 sm:py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-3xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
@@ -361,7 +349,7 @@ export default function AboutPage() {
       <section
         id={profile.schoolArm.id}
         aria-labelledby="school-arm-heading"
-        className="relative isolate scroll-mt-32 overflow-hidden bg-[#0e3d22] py-10 text-white sm:py-14 lg:py-16"
+        className="relative isolate scroll-mt-32 overflow-hidden bg-[#0e3d22] py-5 text-white sm:py-6"
       >
         <img
           src={profile.schoolArm.image}
@@ -423,7 +411,7 @@ export default function AboutPage() {
       <section
         id={profile.approach.id}
         aria-labelledby="how-we-create-change-heading"
-        className="scroll-mt-32 bg-[#f6f8f7] py-10 sm:py-14 lg:py-16"
+        className="scroll-mt-32 bg-[#f6f8f7] py-5 sm:py-6"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-3xl">
@@ -468,7 +456,7 @@ export default function AboutPage() {
       </section>
 
       {/* ------------------------- Partnerships ----------------------------- */}
-      <section id={profile.partnerships.id} aria-labelledby="partnerships-heading" className="scroll-mt-32 bg-white py-10 sm:py-14 lg:py-16">
+      <section id={profile.partnerships.id} aria-labelledby="partnerships-heading" className="scroll-mt-32 bg-white py-5 sm:py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <ScrollReveal className="max-w-3xl">
             <p className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#16803C]">
@@ -534,7 +522,7 @@ export default function AboutPage() {
       <section
         id={profile.finalCta.id}
         aria-labelledby="be-part-of-the-change-heading"
-        className="relative isolate scroll-mt-32 overflow-hidden bg-[#121613] py-10 text-white sm:py-14 lg:py-16"
+        className="relative isolate scroll-mt-32 overflow-hidden bg-[#121613] py-5 text-white sm:py-6"
       >
         <img
           src={profile.finalCta.image}

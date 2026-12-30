@@ -99,7 +99,7 @@ export default function ProgrammeDetailPage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-4 py-10 sm:py-12">
+      <section className="mx-auto max-w-4xl px-4 py-5 sm:py-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-emerald-950">

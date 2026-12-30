@@ -58,7 +58,7 @@ export default function CertificatePaymentPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-10 sm:py-12">
+      <section className="mx-auto max-w-5xl px-4 py-5 sm:py-6">
         <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-3xl border border-emerald-900/10 bg-white p-6 shadow-sm sm:p-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

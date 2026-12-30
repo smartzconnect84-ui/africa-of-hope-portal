@@ -816,14 +816,20 @@ html[data-portal-icons="filled"] .portal-icon {
 }
 html:not(.dark) body { background-color: var(--aoh-canvas); color: #0a0f0d; }
 html:not(.dark) .aoh-public { background-color: var(--aoh-canvas-soft) !important; color: #0a0f0d; }
-html:not(.dark) body :is(h1, h2, h3, h4) { color: #07130d; }
-/* Headings inside dark portal cards (classroom header, dashboard card) stay light. */
-html:not(.dark) body .portal-on-dark :is(h1, h2, h3, h4) { color: inherit; }
-html:not(.dark) .aoh-public :is(h1, h2, h3, h4) { color: #06281c !important; }
-/* Blog list hero uses a dark green gradient; keep its heading white. */
-html:not(.dark) .aoh-public .aoh-blog-hero :is(h1, h2, h3, h4) { color: #ffffff !important; }
-/* About page uses dark green/gold panels; headings there follow the panel text colour. */
-html:not(.dark) .aoh-public .aoh-about :is(h1, h2, h3, h4) { color: inherit !important; }
+/* Heading and label ink defaults live in the base layer so explicit Tailwind
+   text-colour utilities keep working. Light sections get deep green; dark or
+   photographic sections (plus the blog hero and About panels) inherit their
+   section colour instead of turning dark on a dark surface. */
+@layer base {
+  html:not(.dark) body :is(h1, h2, h3, h4) { color: #07130d; }
+  /* Headings inside dark portal cards (classroom header, dashboard card) stay light. */
+  html:not(.dark) body .portal-on-dark :is(h1, h2, h3, h4) { color: inherit; }
+  html:not(.dark) .aoh-public :is(h1, h2, h3, h4) { color: #06281c; }
+  html:not(.dark) .aoh-public :is(.text-white, [class*="text-white/"], .aoh-blog-hero, .aoh-about, .bg-black, .bg-emerald-950, .bg-emerald-900, [class*="bg-emerald-9"], [class*="from-emerald-9"], [class*="from-black"], [class*="from-\\[\\#121613\\]"], [class*="from-\\[\\#0b2f1b\\]"]) :is(h1, h2, h3, h4) { color: inherit; }
+  html:not(.dark) :is(label, legend) { color: #060d0a; }
+  html:not(.dark) .aoh-public :is(label, legend) { color: #06281c; }
+  html:not(.dark) .aoh-public :is(.text-white, [class*="text-white/"], .aoh-blog-hero, .aoh-about, .bg-black, .bg-emerald-950, .bg-emerald-900, [class*="bg-emerald-9"], [class*="from-emerald-9"], [class*="from-black"], [class*="from-\\[\\#121613\\]"], [class*="from-\\[\\#0b2f1b\\]"]) :is(label, legend) { color: inherit; }
+}
 html:not(.dark) body :is(p, li, span, div) { border-color: inherit; }
 /* Deep ink text: muted greys become deep black-green for AA contrast in light mode. */
 html:not(.dark) :is(.text-slate-500, .text-slate-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600, .text-neutral-500, .text-neutral-600, .text-slate-400, .text-gray-400) { color: #10231a !important; }
@@ -832,9 +838,7 @@ html:not(.dark) :is(.text-emerald-800, .text-emerald-900, .text-emerald-950) { c
 html:not(.dark) :is(.text-emerald-700, .text-emerald-600) { color: #06402c !important; }
 html:not(.dark) .aoh-public :is(.text-slate-500, .text-slate-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600) { color: #10231a !important; }
 html:not(.dark) .aoh-public :is(.text-slate-700, .text-slate-800, .text-slate-900, .text-gray-700, .text-gray-800, .text-gray-900) { color: #060d0a !important; }
-/* Form labels always deep ink in light mode. */
-html:not(.dark) :is(label, legend) { color: #060d0a; }
-html:not(.dark) .aoh-public :is(label, legend) { color: #06281c !important; }
+
 html:not(.dark) .aoh-public :is(.bg-white) { background-color: var(--aoh-surface) !important; }
 html:not(.dark) :is(.bg-white) { background-color: var(--aoh-surface); }
 html:not(.dark) :is(.bg-\[\#f6f8f7\], .bg-\[\#fafafa\], .bg-\[\#f8fafc\], .bg-slate-50, .bg-gray-50, .bg-stone-50, .bg-neutral-50) { background-color: var(--aoh-canvas-soft); }
@@ -1085,11 +1089,11 @@ html .aoh-public .aoh-text-secondary.aoh-text-secondary { color: var(--secondary
 /* ---- Home page: one shared content width, gutter and vertical rhythm (matches nav + hero) ---- */
 .home-block > section,
 .home-block > div > section {
-  padding-block: clamp(2.25rem, 4vw, 3.5rem);
+  padding-block: clamp(1.25rem, 2.25vw, 1.75rem);
 }
 .home-block.home-block--compact > section,
 .home-block.home-block--compact > div > section {
-  padding-block: clamp(1.5rem, 2.5vw, 2.25rem);
+  padding-block: clamp(0.875rem, 1.5vw, 1.125rem);
 }
 .home-block > section > .mx-auto,
 .home-block > div > section > .mx-auto,

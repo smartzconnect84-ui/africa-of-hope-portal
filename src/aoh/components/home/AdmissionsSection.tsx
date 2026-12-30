@@ -59,7 +59,7 @@ export default function AdmissionsSection({
           {w.admissionRequirements.length > 0 && (
             <Reveal delay={0.1}>
               <div className="aoh-card aoh-glass rounded-3xl p-6">
-                <h3 className="text-lg font-semibold text-amber-600">{w.publicCopy["admissions.requirements"]?.trim() || "What you need"}</h3>
+                <h3 className="text-lg font-semibold text-amber-700">{w.publicCopy["admissions.requirements"]?.trim() || "What you need"}</h3>
                 <ul className="mt-4 space-y-2.5">
                   {w.admissionRequirements.map((r) => (
                     <li key={r.id} className="flex items-start gap-2.5 text-sm text-black">

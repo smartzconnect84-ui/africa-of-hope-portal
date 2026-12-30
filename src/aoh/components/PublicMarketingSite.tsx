@@ -129,7 +129,7 @@ const TERM_DATES_RE = /^\/term-dates\/?$/i;
 const POLICIES_RE = /^\/policies\/?$/i;
 const ADMISSIONS_RE = /^\/(admissions|apply|apply-online)\/?$/i;
 const CAMPUS_RE = /^\/campus-life\/?$/i;
-const HOME_RE = /^\/(\?section=.*)?$/i;
+const HOME_RE = /^(#home|#|\/)$/i;
 const BLOG_RE = /^\/blog\/?$/i;
 
 type View = PublicView;
@@ -243,6 +243,27 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
   const footerCopyright = savedCopyright
     ? (/^©/.test(savedCopyright) ? savedCopyright : `© ${footerYear} ${savedCopyright.replace(/\s+-\s+/g, " · ")}`)
     : `© ${footerYear} ${displayName}. All rights reserved.${settings.accreditationNo?.trim() ? ` Accreditation ${settings.accreditationNo.trim()}.` : ""}`;
+  const footerExtraLinks = (w.footerLinks || [])
+    .map((l) => ({ id: l.id, label: t(l.label || ""), href: (l.href || "").trim() }))
+    .filter((l) => {
+      if (!l.label || !l.href || l.href === "#") return false;
+      if (l.href === "/" && !/^home$/i.test(l.label)) return false;
+      const key = pageKeyForHref(l.href);
+      return !key || isPublicPageEnabled(w, key);
+    });
+  const footerQuickLinks = [
+    ...footerExtraLinks,
+    ...(isPublicPageEnabled(w, "term-dates") ? [{ id: "footer-term-dates", label: w.publicCopy["footer.terms"] || "Term dates", href: "/term-dates" }] : []),
+    ...(isPublicPageEnabled(w, "transparency") ? [{ id: "footer-transparency", label: "Transparency", href: "/transparency" }] : []),
+    ...(isPublicPageEnabled(w, "policies") ? [{ id: "footer-policies", label: "Policies", href: "/policies" }] : []),
+    ...(isPublicPageEnabled(w, "cookies") ? [{ id: "footer-cookies", label: "Cookies", href: "/cookies" }] : []),
+    ...(isPublicPageEnabled(w, "contact") ? [{ id: "footer-contact-link", label: "Contact", href: "/?section=contact" }] : []),
+  ].filter((l, i, all) => all.findIndex((x) => x.href.toLowerCase() === l.href.toLowerCase()) === i);
+  const footerExploreLinks = navLinks.filter(
+    (l) =>
+      !footerQuickLinks.some((q) => q.href.toLowerCase() === (l.href || "").trim().toLowerCase()) &&
+      !/^\/verify\/?$/i.test((l.href || "").trim()),
+  );
   // Day mode only: night mode removed per branding — public site always renders light.
   const presentation = w.presentation || DEFAULT_PRESENTATION;
   const [menu, setMenu] = useState(false);
@@ -697,7 +718,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
                 </div>
               </HomeSectionFrame>
               {w.team.enabled && (
-                <section key="team" id="staff" className="scroll-mt-24 py-10 sm:py-14">
+                <section key="team" id="staff" className="scroll-mt-24 py-5 sm:py-6">
                   <div className="mx-auto max-w-6xl px-4">
                     <h2 className="text-3xl font-bold text-emerald-950">{w.team.title}</h2>
                     <p className="mt-3 text-black">{w.team.description}</p>
@@ -706,7 +727,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
                 </section>
               )}
 
-              <section key="blog" id="blog-preview" className="scroll-mt-20 bg-[#f6f8f7] py-10 sm:py-14">
+              <section key="blog" id="blog-preview" className="scroll-mt-20 bg-[#f6f8f7] py-5 sm:py-6">
                 <div className="mx-auto max-w-6xl px-4">
                   <ScrollReveal className="flex flex-wrap items-end justify-between gap-4">
                     <div>
@@ -799,7 +820,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           </div>
         </div>
 
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col items-start lg:col-span-1">
             <BrandLockup logoUrl={w.logos?.footer || w.logoUrl} academyName={displayName} tone="light" size="sm" showTagline={false} showName={false} className="self-start" />
             {w.socials.length > 0 && (
@@ -817,8 +838,8 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           <div>
             <p className="text-sm font-bold uppercase tracking-widest text-amber-400">{w.publicCopy["footer.explore"]}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
-              {navLinks.map((l) => (
-                <li key={l.id}><a href={l.href} className="transition hover:text-amber-300">{t(l.label)}</a></li>
+              {footerExploreLinks.map((l) => (
+                <li key={l.id}><a href={l.href} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {t(l.label)}</a></li>
               ))}
             </ul>
           </div>
@@ -833,12 +854,26 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
               <li><a href="/?section=support&support=volunteer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.volunteer']}</a></li>
               <li><a href="/?section=support&support=partner" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Partner</a></li>
               <li><a href="/?section=support&support=staff" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Join our staff</a></li>
-              <li><a href="/term-dates" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.terms']}</a></li>
               <li><a href="/verify" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.verify']}</a></li>
-              {!w.footerLinks.some(l => /\/transparency$/i.test(l.href)) && <li><a href="/transparency" className="inline-flex min-h-10 items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" />Transparency</a></li>}
-              {w.footerLinks.map((l) => (
-                <li key={l.id}><a href={l.href || "/"} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {l.label}</a></li>
-              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-bold uppercase tracking-widest text-amber-400">Quick links</p>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
+              {footerQuickLinks.map((l) => {
+                const external = /^(https?:)?\/\//i.test(l.href) || /^mailto:|^tel:/i.test(l.href);
+                return (
+                  <li key={l.id}>
+                    <a
+                      href={l.href}
+                      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" /> {l.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

@@ -14,7 +14,7 @@ export interface PublicNavLink {
   label: string;
 }
 
-const HOME_RE = /^(#home|#|\/(\?.*)?)$/i;
+const HOME_RE = /^(#home|#|\/)$/i;
 const PROGRAMMES_RE = /^(#(programmes|programs)|\/(programmes|programs)\/?)$/i;
 
 interface PublicNavProps {
@@ -262,7 +262,9 @@ export default function PublicNav({ links, programs, onHomeTop, maxDirect = 5, c
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-emerald-900/10"
+                          className={p.imageUrl
+                            ? "!h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-emerald-900/10"
+                            : "aoh-logo !h-10 w-10 shrink-0 rounded-lg bg-[#fdf9ec] object-contain p-1 ring-1 ring-emerald-900/10"}
                         />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-slate-800 group-hover:text-emerald-900">

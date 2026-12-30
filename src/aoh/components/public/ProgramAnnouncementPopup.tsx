@@ -169,6 +169,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
     saved.descriptionFallback?.trim() ||
     t("Practical, mentor-supported training with a verifiable certificate.");
   const image = saved.image?.trim() || (program ? programImage(program) : "");
+  const customImage = Boolean(saved.image?.trim() || program?.imageUrl);
   const exploreLabel = saved.exploreLabel?.trim() || t("Programs");
   const applyLabel = saved.applyLabel?.trim() || t("Apply Now");
 
@@ -194,8 +195,15 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
             className="aoh-glass pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-3xl shadow-2xl shadow-emerald-950/30"
           >
             <div className="relative">
-              <img src={image} alt="" className="h-32 w-full object-cover" loading="lazy" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/55 via-transparent to-transparent" />
+              <img
+                src={image}
+                alt=""
+                className={customImage ? "!h-32 w-full object-cover" : "aoh-logo !h-32 w-full bg-[#fdf9ec] object-contain p-3"}
+                loading="lazy"
+              />
+              {customImage && (
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/55 via-transparent to-transparent" />
+              )}
               <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-950">
                 <Megaphone className="h-3 w-3" aria-hidden="true" /> {badge}
               </span>

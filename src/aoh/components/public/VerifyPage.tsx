@@ -14,7 +14,7 @@ export default function VerifyPage({ serial }: { serial: string | null }) {
   return (
     <>
     <PageHeroImage src={state.websiteSettings.pageImages?.verify} alt="Verify a certificate" />
-    <section className="bg-[#f6f8f7] py-14 sm:py-20">
+    <section className="bg-[#f6f8f7] py-8 sm:py-10">
       <div className="mx-auto max-w-4xl px-4">
         <ScrollReveal>
           <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-800">

@@ -327,6 +327,8 @@ export const REMOVED_ABOUT_PHRASES = [
   'was established in 2021 with a commitment',
   'A people-centered vision',
   'A connected approach',
+  'more than an organization; it is a commitment to humanity',
+  'a movement dedicated to making hope practical',
 ];
 export const REPLACEMENT_ORG_PARAGRAPH =
   'We believe every person deserves dignity, opportunity, access to knowledge, and the chance to build a better future. Guided by this conviction, we pursue initiatives that respond to community needs, develop human potential, and contribute to meaningful social and economic progress.\n\nOur work spans education and professional training, healthcare initiatives, rehabilitation, agriculture, media and entertainment, advocacy, humanitarian outreach, and child welfare development.';

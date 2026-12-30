@@ -142,7 +142,12 @@ export default function ProgrammesCarousel({ programs, onApply }: { programs: Pr
               >
                 <article className="aoh-card aoh-glass group flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-900/10 shadow-sm">
                   <div className="aoh-zoom relative overflow-hidden">
-                    <img src={programImage(program)} alt="" className="h-40 w-full object-cover" loading="lazy" />
+                    <img
+                      src={programImage(program)}
+                      alt=""
+                      className={program.imageUrl ? "!h-40 w-full object-cover" : "aoh-logo !h-40 w-full bg-[#fdf9ec] object-contain p-5"}
+                      loading="lazy"
+                    />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                   </div>
                   <div className="flex flex-1 flex-col p-4">

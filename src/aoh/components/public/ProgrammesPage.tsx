@@ -114,7 +114,7 @@ export default function ProgrammesPage({
 
       <PageHeroImage src={state.websiteSettings.pageImages?.programmes} alt="Programmes" />
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -203,9 +203,9 @@ export default function ProgrammesPage({
                         <div className="relative">
                           <ExpandableImage
                             src={programImage(program)}
-                            alt={`${program.title} students at Africa of Hope`}
+                            alt={program.imageUrl ? `${program.title} students at Africa of Hope` : "Africa of Hope School of Professional Studies official mark"}
                             className="block"
-                            imgClassName="h-44 w-full object-cover"
+                            imgClassName={program.imageUrl ? "!h-44 w-full object-cover" : "aoh-logo !h-44 w-full bg-[#fdf9ec] object-contain p-4"}
                           />
                           <span className="absolute left-3 top-3 rounded-full bg-black px-2.5 py-1 text-[11px] font-bold text-white shadow">REG {cost.registration}</span>
                         </div>
@@ -289,7 +289,7 @@ export default function ProgrammesPage({
           </ScrollReveal>
         )}
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {availableModes.map((m) => (
             <div key={m} className="rounded-2xl border border-emerald-900/10 bg-white p-5">
               <p className="text-sm font-semibold text-emerald-950">{DELIVERY_META[m].label}</p>

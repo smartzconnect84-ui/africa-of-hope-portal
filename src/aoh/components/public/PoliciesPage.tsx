@@ -28,7 +28,7 @@ export default function PoliciesPage() {
   return (
     <>
     <PageHeroImage src={state.websiteSettings.pageImages?.policies} alt="School policies" />
-    <section className="bg-[#f6f8f7] py-14 sm:py-20">
+    <section className="bg-[#f6f8f7] py-8 sm:py-10">
       <div className="mx-auto max-w-6xl px-4">
         <ScrollReveal>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Governance</p>

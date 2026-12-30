@@ -18,7 +18,7 @@ export default function NewsletterAction({ action, params }: { action: 'confirm'
     catch (err) { setError(err instanceof Error ? err.message : 'Unable to process your request. Please retry.'); }
     finally { setBusy(false); }
   }
-  return <section className="bg-[#f6f8f7] px-4 py-16 sm:py-24">
+  return <section className="bg-[#f6f8f7] px-4 py-8 sm:py-10">
     <div className="aoh-card mx-auto max-w-xl rounded-2xl bg-white p-6 sm:p-10">
       {message ? <CheckCircle2 className="h-10 w-10 text-[#D4AF37]" aria-hidden="true" /> : <Mail className="h-10 w-10 text-[#D4AF37]" aria-hidden="true" />}
       <h1 className="mt-5 text-2xl font-bold text-[#D4AF37]!">{action === 'confirm' ? 'Confirm your newsletter subscription' : 'Unsubscribe from the newsletter'}</h1>
