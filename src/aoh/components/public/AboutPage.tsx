@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { ABOUT_META } from "@/aoh/data/aboutContent";
-import { DEFAULT_ABOUT, resolveAboutProfile, type ResolvedAboutProfile } from "@/aoh/data/publicPresentation";
+import { DEFAULT_ABOUT, resolveAboutProfile, type AboutContent, type ResolvedAboutProfile } from "@/aoh/data/publicPresentation";
 import { publicImage } from "@/aoh/lib/publicSettingsValidation";
 import { ScrollReveal } from "./motion";
 
@@ -18,6 +18,18 @@ const BRAND = {
   gold: "#F4BE00",
   black: "#121613",
 } as const;
+
+type Photo = { src: string; alt: string };
+
+/** A section background photo, or one card photo when cardId is given. */
+function aboutPhoto(content: AboutContent, sectionId: string, cardId?: string): Photo {
+  const section = content.sections.find((item) => item.id === sectionId);
+  const card = cardId ? section?.cards.find((item) => item.id === cardId) : undefined;
+  return {
+    src: (card ? card.image : section?.image)?.trim() || "",
+    alt: (card ? card.imageAlt : section?.imageAlt)?.trim() || "",
+  };
+}
 
 function DevelopmentCard({
   area,
@@ -76,6 +88,17 @@ export default function AboutPage() {
   const eyebrow = rawEyebrow === "About us · Established 2021" ? "About us" : rawEyebrow;
   const heroImage = publicImage(state.websiteSettings.pageImages?.about, "/about/hero-community.webp");
   const logo = publicImage(profile.logo, "/logo/aoh-logo.png");
+  const photo = (sectionId: string, cardId?: string) => aboutPhoto(content, sectionId, cardId);
+  const whoPhoto = photo("who-we-are");
+  const summaryPhoto = photo("about-summary");
+  const whoSectionPhoto = whoPhoto.src ? whoPhoto : summaryPhoto;
+  const visionMissionPhoto = photo("vision-mission");
+  const visionCardPhoto = photo("vision-mission", "vision");
+  const missionCardPhoto = photo("vision-mission", "mission");
+  const valuesPhoto = photo("core-values");
+  const devPhoto = photo("development-areas");
+  const approachPhoto = photo("how-we-create-change");
+  const partnershipsPhoto = photo("partnerships");
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   const whoParagraphs = profile.whoWeAre.paragraphs;
@@ -183,6 +206,15 @@ export default function AboutPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.08} className="lg:sticky lg:top-36 lg:self-start">
+              {whoSectionPhoto.src && (
+                <img
+                  src={whoSectionPhoto.src}
+                  alt={whoSectionPhoto.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className="mb-4 !h-56 w-full rounded-3xl object-cover object-center shadow-[0_24px_60px_-36px_rgba(18,22,19,0.45)] sm:!h-64"
+                />
+              )}
               <div className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-[#f6f8f7] shadow-[0_24px_60px_-36px_rgba(18,22,19,0.45)]">
                 <div className="relative bg-[#121613] px-6 py-8 text-center">
                   <div
@@ -237,6 +269,17 @@ export default function AboutPage() {
               <p className="mt-4 text-base leading-8 text-slate-600">{profile.visionMission.subtitle}</p>
             )}
           </ScrollReveal>
+          {visionMissionPhoto.src && (
+            <ScrollReveal className="mt-8">
+              <img
+                src={visionMissionPhoto.src}
+                alt={visionMissionPhoto.alt}
+                loading="lazy"
+                decoding="async"
+                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+              />
+            </ScrollReveal>
+          )}
           <div className="mt-10 grid gap-5 lg:grid-cols-2">
             <ScrollReveal>
               <article className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-[#16803C] p-7 text-white shadow-[0_28px_60px_-36px_rgba(22,128,60,0.75)] sm:p-9">
@@ -245,7 +288,16 @@ export default function AboutPage() {
                   className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-25 blur-2xl"
                   style={{ background: `radial-gradient(circle, ${BRAND.gold} 0%, transparent 70%)` }}
                 />
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-[#F4BE00] ring-1 ring-white/25">
+                {visionCardPhoto.src && (
+                  <img
+                    src={visionCardPhoto.src}
+                    alt={visionCardPhoto.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="relative mb-5 !h-36 w-full rounded-2xl object-cover object-center"
+                  />
+                )}
+                <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-[#F4BE00] ring-1 ring-white/25">
                   <Eye className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-[#fff4cc]">{profile.vision.label}</p>
@@ -260,7 +312,16 @@ export default function AboutPage() {
                   className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full opacity-25 blur-2xl"
                   style={{ background: `radial-gradient(circle, ${BRAND.green} 0%, transparent 70%)` }}
                 />
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F4BE00] text-[#121613]">
+                {missionCardPhoto.src && (
+                  <img
+                    src={missionCardPhoto.src}
+                    alt={missionCardPhoto.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="relative mb-5 !h-36 w-full rounded-2xl object-cover object-center"
+                  />
+                )}
+                <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-[#F4BE00] text-[#121613]">
                   <Target className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <p className="mt-5 text-xs font-bold uppercase tracking-[0.22em] text-[#F4BE00]">{profile.mission.label}</p>
@@ -274,6 +335,17 @@ export default function AboutPage() {
 
       {/* ---------------------------- Core values --------------------------- */}
       <section id={profile.values.id} aria-labelledby="core-values-heading" className="relative overflow-hidden bg-[#121613] py-5 text-white sm:py-6">
+        {valuesPhoto.src && (
+          <img
+            src={valuesPhoto.src}
+            alt={valuesPhoto.alt}
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            style={{ height: "100%", width: "100%" }}
+            className="pointer-events-none absolute inset-0 object-cover object-center opacity-20"
+          />
+        )}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full opacity-20 blur-3xl"
@@ -294,9 +366,19 @@ export default function AboutPage() {
             {profile.values.items.map((value, index) => {
               const Icon = value.icon;
               const wide = index === profile.values.items.length - 1;
+              const valuePhoto = photo("core-values", value.id);
               return (
                 <ScrollReveal key={value.id} delay={index * 0.04} className={wide ? "sm:col-span-2" : undefined}>
                   <article className="aoh-card aoh-glass-dark flex h-full flex-col rounded-2xl p-5 sm:p-6">
+                    {valuePhoto.src && (
+                      <img
+                        src={valuePhoto.src}
+                        alt={valuePhoto.alt}
+                        loading="lazy"
+                        decoding="async"
+                        className="mb-4 !h-32 w-full rounded-xl object-cover object-center"
+                      />
+                    )}
                     <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#16803C] text-[#F4BE00] ring-1 ring-white/15">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
@@ -326,6 +408,17 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-base leading-8 text-slate-600">{profile.developmentAreas.subtitle}</p>
           </ScrollReveal>
+          {devPhoto.src && (
+            <ScrollReveal className="mt-8">
+              <img
+                src={devPhoto.src}
+                alt={devPhoto.alt}
+                loading="lazy"
+                decoding="async"
+                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+              />
+            </ScrollReveal>
+          )}
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {profile.developmentAreas.items.map((area, index) => {
               const wide = index === 0 || index === profile.developmentAreas.items.length - 1;
@@ -392,12 +485,24 @@ export default function AboutPage() {
               <ul className="grid gap-3 sm:grid-cols-2">
                 {profile.schoolArm.highlights.map((item) => {
                   const Icon = item.icon;
+                  const itemPhoto = photo("school-arm", item.id);
                   return (
                     <li key={item.id} className="aoh-glass-dark flex items-start gap-3 rounded-2xl p-4">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#16803C] text-[#F4BE00] ring-1 ring-white/15">
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <span className="pt-1 text-sm font-semibold leading-6 text-white">{item.label}</span>
+                      <span className="min-w-0 flex-1 pt-1">
+                        {itemPhoto.src && (
+                          <img
+                            src={itemPhoto.src}
+                            alt={itemPhoto.alt}
+                            loading="lazy"
+                            decoding="async"
+                            className="mb-3 !h-24 w-full rounded-xl object-cover object-center"
+                          />
+                        )}
+                        <span className="block text-sm font-semibold leading-6 text-white">{item.label}</span>
+                      </span>
                     </li>
                   );
                 })}
@@ -427,6 +532,17 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-base leading-8 text-slate-600">{profile.approach.subtitle}</p>
           </ScrollReveal>
+          {approachPhoto.src && (
+            <ScrollReveal className="mt-8">
+              <img
+                src={approachPhoto.src}
+                alt={approachPhoto.alt}
+                loading="lazy"
+                decoding="async"
+                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+              />
+            </ScrollReveal>
+          )}
           <ol className="relative mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             <div
               aria-hidden="true"
@@ -434,10 +550,20 @@ export default function AboutPage() {
             />
             {profile.approach.steps.map((step, index) => {
               const Icon = step.icon;
+              const stepPhoto = photo("how-we-create-change", step.id);
               return (
                 <li key={step.id} className="relative">
                   <ScrollReveal delay={index * 0.08}>
                     <article className="aoh-card aoh-glass flex h-full flex-col rounded-3xl p-6 text-center shadow-sm">
+                      {stepPhoto.src && (
+                        <img
+                          src={stepPhoto.src}
+                          alt={stepPhoto.alt}
+                          loading="lazy"
+                          decoding="async"
+                          className="mb-4 !h-32 w-full rounded-2xl object-cover object-center"
+                        />
+                      )}
                       <span className="relative mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#F4BE00] text-[#121613] shadow-lg shadow-amber-500/20 ring-4 ring-white">
                         <Icon className="h-6 w-6" aria-hidden="true" />
                       </span>
@@ -471,10 +597,22 @@ export default function AboutPage() {
             </h2>
             <p className="mt-4 text-base leading-8 text-slate-600">{profile.partnerships.description}</p>
           </ScrollReveal>
+          {partnershipsPhoto.src && (
+            <ScrollReveal className="mt-8">
+              <img
+                src={partnershipsPhoto.src}
+                alt={partnershipsPhoto.alt}
+                loading="lazy"
+                decoding="async"
+                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+              />
+            </ScrollReveal>
+          )}
           <div className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-10">
             <ul className="grid gap-4 sm:grid-cols-2">
               {profile.partnerships.types.map((type, index) => {
                 const Icon = type.icon;
+                const typePhoto = photo("partnerships", type.id);
                 return (
                   <li key={type.id}>
                     <ScrollReveal delay={Math.min(index, 3) * 0.05}>
@@ -482,7 +620,16 @@ export default function AboutPage() {
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#16803C] text-[#F4BE00]">
                           <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
+                          {typePhoto.src && (
+                            <img
+                              src={typePhoto.src}
+                              alt={typePhoto.alt}
+                              loading="lazy"
+                              decoding="async"
+                              className="mb-3 !h-28 w-full rounded-xl object-cover object-center"
+                            />
+                          )}
                           <h3 className="text-[15px] font-bold leading-snug text-[#121613]">{type.title}</h3>
                           <p className="mt-1.5 text-sm leading-6 text-slate-600">{type.description}</p>
                         </div>

@@ -94,10 +94,10 @@ export default function AdminWebsiteSettings() {
     });
   }, [draft.admissionRequirements, dirty, state.websiteSettings.admissionRequirements]);
 
-  const patch = (fields: Partial<WebsiteSettings>) => {
+  const patch = (fields: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => {
     revision.current += 1;
     setErrors({});
-    setDraft((d) => ({ ...d, ...fields }));
+    setDraft((d) => ({ ...d, ...(typeof fields === "function" ? fields(d) : fields) }));
     setDirty(true);
   };
   const patchHeader = (fields: Partial<WebsiteSettings["header"]>) =>

@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 interface Props {
   draft: WebsiteSettings;
-  patch: (fields: Partial<WebsiteSettings>) => void;
+  patch: (fields: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => void;
 }
 
 const SECTION_LABELS: Record<HomeSectionKey, string> = {
@@ -130,11 +130,13 @@ export default function SiteModulesManager({ draft, patch }: Props) {
   };
 
   const patchPage = (key: string, fields: Record<string, unknown>) => {
-    const current = getPublicPage(draft, key);
-    const next = { ...current, ...fields };
-    patch({
-      pages: { ...(draft.pages ?? {}), [key]: next },
-      pageImages: { ...(draft.pageImages ?? {}), [key]: next.image || "" },
+    patch((currentDraft) => {
+      const current = getPublicPage(currentDraft, key);
+      const next = { ...current, ...fields };
+      return {
+        pages: { ...(currentDraft.pages ?? {}), [key]: next },
+        pageImages: { ...(currentDraft.pageImages ?? {}), [key]: next.image || "" },
+      };
     });
   };
 

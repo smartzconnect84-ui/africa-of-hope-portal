@@ -214,7 +214,7 @@ function Showcase() {
 
   return (
     <aside className="relative hidden overflow-hidden lg:block">
-      <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <img src={image} alt="" style={{ height: "100%", width: "100%" }} className="absolute inset-0 object-cover" />
       <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/95 via-emerald-900/85 to-emerald-950/70" />
       <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-amber-400/20 blur-3xl" />
 

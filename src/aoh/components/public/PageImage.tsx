@@ -130,7 +130,7 @@ export function PageHeroImage({ src, alt }: { src?: string; alt: string }) {
         src={src}
         alt={alt}
         className="rounded-2xl ring-1 ring-emerald-900/10"
-        imgClassName="aoh-photo h-52 w-full rounded-2xl object-cover object-center sm:h-72"
+        imgClassName="aoh-photo !h-52 w-full rounded-2xl object-cover object-center sm:!h-72"
       />
     </div>
   );

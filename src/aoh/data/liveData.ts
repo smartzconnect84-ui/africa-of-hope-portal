@@ -259,6 +259,16 @@ export function mergeWebsiteSettings(
   // instead of letting the defaults-only merge drop it.
   const savedCertificate =
     raw && typeof raw === "object" ? (raw as { certificate?: unknown }).certificate : undefined;
+  // pageImages is an open map (one key per public page), so the default-key
+  // merge above would drop every saved banner URL. Keep the saved map as-is.
+  const savedPageImages =
+    raw && typeof raw === "object" && isPlainObject((raw as { pageImages?: unknown }).pageImages)
+      ? (Object.fromEntries(
+          Object.entries((raw as { pageImages: Record<string, unknown> }).pageImages).filter(
+            ([, value]) => typeof value === "string" && value.trim().length > 0,
+          ),
+        ) as WebsiteSettings["pageImages"])
+      : ({} as WebsiteSettings["pageImages"]);
   const withCertificate = {
     ...merged,
     certificate: resolveCertificateBranding(savedCertificate),
@@ -304,10 +314,10 @@ export function mergeWebsiteSettings(
         ...((withCertificate as unknown as { campusLife?: { tabs?: object } }).campusLife?.tabs ?? {}),
       },
     },
-    pageImages: withCertificate.pageImages ?? {},
+    pageImages: savedPageImages,
     pages: normalizePublicPages(
       (withCertificate as unknown as Record<string, unknown>).pages,
-      (withCertificate.pageImages ?? {}) as Record<string, string>,
+      savedPageImages as Record<string, string>,
     ),
     header: {
       ...withCertificate.header,

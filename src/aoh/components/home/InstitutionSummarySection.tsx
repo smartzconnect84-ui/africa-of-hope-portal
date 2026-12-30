@@ -62,6 +62,17 @@ export default function InstitutionSummarySection({
             </p>
           </ScrollReveal>
           <div className="grid gap-4">
+            {headline?.image?.trim() && (
+              <ScrollReveal>
+                <img
+                  src={headline.image}
+                  alt={headline.imageAlt || ""}
+                  loading="lazy"
+                  decoding="async"
+                  className="!h-52 w-full rounded-2xl object-cover object-center shadow-sm sm:!h-64"
+                />
+              </ScrollReveal>
+            )}
             {cards.map((item) => {
               const Icon = item.icon;
               return (

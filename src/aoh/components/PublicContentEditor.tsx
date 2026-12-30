@@ -34,10 +34,17 @@ const SECTION_HINTS: Record<string, string> = {
   'be-part-of-the-change': 'The final buttons use the About button list above. Section image is the background photo. Image description is optional alt text.',
 };
 
-export default function PublicContentEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings>) => void; errors?: PublicSettingsErrors }) {
+export default function PublicContentEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => void; errors?: PublicSettingsErrors }) {
   const about = draft.aboutPage || DEFAULT_ABOUT;
   const presentation = draft.presentation || DEFAULT_PRESENTATION;
-  const update = (value: Partial<typeof about>) => patch({ aboutPage: { ...about, ...value } });
+  const update = (value: Partial<typeof about>) => patch(current => {
+    const latest = current.aboutPage || DEFAULT_ABOUT;
+    return { aboutPage: { ...latest, ...value } };
+  });
+  const updateSection = (sectionId: string, change: (section: typeof about.sections[number]) => typeof about.sections[number]) => patch(current => {
+    const latest = current.aboutPage || DEFAULT_ABOUT;
+    return { aboutPage: { ...latest, sections: latest.sections.map(section => section.id === sectionId ? change(section) : section) } };
+  });
   const labels = { ...DEFAULT_ABOUT_LABELS, ...(about.labels || {}) };
   const updateLabel = (key: keyof typeof labels, value: string) => update({ labels: { ...labels, [key]: value } });
   const heroCtas = about.heroCtas ?? DEFAULT_HERO_CTAS;
@@ -56,7 +63,7 @@ export default function PublicContentEditor({ draft, patch, errors = {} }: { dra
       <button type="button" className="mt-3 min-h-11 rounded-lg border px-4 text-sm" onClick={() => patch({ publicLayout: [...DEFAULT_LAYOUT] })}>Use recommended homepage order</button>
     </details>
     <div className="space-y-4 rounded-2xl border bg-white p-5"><h2 className="font-semibold">Page header images</h2><p className="text-sm text-slate-500">Upload one banner photo per public page. Empty pages simply show no banner. Click Publish changes to make uploads live; every image opens click-to-view on the site.</p>
-      <div className="grid gap-5 sm:grid-cols-2">{PUBLIC_PAGE_IMAGE_PAGES.map(page => <ImageBox key={page.key} label={page.label} folder={`pages/${page.key}`} value={draft.pageImages?.[page.key] || ''} onChange={value => patch({ pageImages: { ...(draft.pageImages || {}), [page.key]: value } })} />)}</div>
+      <div className="grid gap-5 sm:grid-cols-2">{PUBLIC_PAGE_IMAGE_PAGES.map(page => <ImageBox key={page.key} label={page.label} folder={`pages/${page.key}`} value={draft.pageImages?.[page.key] || ''} onChange={value => patch((current) => ({ pageImages: { ...(current.pageImages || {}), [page.key]: value } }))} />)}</div>
     </div>
 
     <div className="space-y-5 rounded-2xl border bg-white p-5">
@@ -111,8 +118,8 @@ export default function PublicContentEditor({ draft, patch, errors = {} }: { dra
         <Field label="Subtitle / highlighted line" value={section.subtitle} onChange={subtitle => change({ subtitle })} />
         <IconPicker value={section.icon} onChange={icon => change({ icon })} />
         <Area label="Body paragraphs" rows={6} value={section.body} onChange={body => change({ body })} />
-        <ImageBox label="Section image / background" folder="about/sections" value={section.image} error={errors[`aboutPage.sections.${index}.image`]} onChange={image => change({ image })} />
-        <Field label="Section image description (alt text)" value={section.imageAlt || ''} onChange={imageAlt => change({ imageAlt })} />
+        <ImageBox label="Section image / background" folder="about/sections" value={section.image} error={errors[`aboutPage.sections.${index}.image`]} onChange={image => updateSection(section.id, current => ({ ...current, image }))} />
+        <Field label="Section image description (alt text)" value={section.imageAlt || ''} onChange={imageAlt => updateSection(section.id, current => ({ ...current, imageAlt }))} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Button label (optional)" value={section.ctaLabel || ''} onChange={ctaLabel => change({ ctaLabel })} />
           <Field label="Button link (#page, /path or HTTPS URL)" value={section.ctaHref || ''} error={errors[`aboutPage.sections.${index}.ctaHref`]} onChange={ctaHref => change({ ctaHref })} />
@@ -126,7 +133,7 @@ export default function PublicContentEditor({ draft, patch, errors = {} }: { dra
             </div>
             <IconPicker value={card.icon} onChange={icon => edit({ icon })} />
             <Area label="Card body" rows={4} value={card.body} onChange={body => edit({ body })} />
-            <ImageBox label="Card image / photo" folder="about/cards" value={card.image || fallback?.image || ''} onChange={image => edit({ image })} />
+            <ImageBox label="Card image / photo" folder="about/cards" value={card.image || fallback?.image || ''} onChange={image => updateSection(section.id, current => ({ ...current, cards: current.cards.map(item => item.id === card.id ? { ...item, image } : item) }))} />
             <Field label="Card image description (alt text)" value={card.imageAlt ?? fallback?.imageAlt ?? ''} onChange={imageAlt => edit({ imageAlt })} />
             <Field label="Card note / badge (optional)" value={card.note ?? fallback?.note ?? ''} onChange={note => edit({ note })} />
           </>;
