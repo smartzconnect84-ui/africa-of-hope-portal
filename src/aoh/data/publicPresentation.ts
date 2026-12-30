@@ -417,7 +417,7 @@ export function resolveAboutProfile(content: AboutContent): ResolvedAboutProfile
 
   const devSec = section(fallback.developmentAreas.id);
   const devCards = cardsOf(fallback.developmentAreas.id);
-  const devItems = devCards.length
+  const devItems = devSec
     ? devCards.map((c, i) => {
         const code = fallback.developmentAreas.items.find((x) => x.id === c.id) ?? fallback.developmentAreas.items[i];
         return {

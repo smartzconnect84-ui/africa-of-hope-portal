@@ -120,7 +120,7 @@ export function pushPlatformTag(): Record<string, string> {
 const PORTAL_VIEWS = new Set([
   "dashboard", "course-player", "discussions", "study-calendar", "study-plan",
   "quizzes", "assignments", "certificates", "verification", "announcements",
-  "fees", "payments", "helpdesk", "grade-appeals", "profile", "academic-planning",
+  "fees", "helpdesk", "grade-appeals", "profile", "academic-planning",
   "notifications",
 ]);
 

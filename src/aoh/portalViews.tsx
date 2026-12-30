@@ -77,8 +77,6 @@ const MessagingWorkspace = lazy(() => import("./components/messaging/MessagingWo
 const BlogManager = lazy(() => import("./components/portal/BlogManager"));
 const SchoolPolicies = lazy(() => import("./components/policies/SchoolPolicies"));
 const RecommendedTraining = lazy(() => import("./components/portal/RecommendedTraining"));
-const StudentPayments = lazy(() => import("./components/portal/StudentPayments"));
-const PaymentsReview = lazy(() => import("./components/portal/PaymentsReview"));
 const EmailOutboxPanel = lazy(() => import("./components/portal/EmailOutboxPanel"));
 const EngagementInbox = lazy(() => import("./components/portal/EngagementInbox"));
 const OperationsHub = lazy(() => import("./components/OperationsHub"));
@@ -365,24 +363,20 @@ function ClassesHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string
   );
 }
 
-/** Finance hub: fees ledger, online payment, payment confirmation and documents. */
+/** Finance hub: fees ledger and finance documents. */
 function FinanceHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string }) {
   const isStudent = ctx.role === "Student";
   const tabs: HubTabDef[] = [];
   if (isStudent || ctx.canAny("fees.view", "fees.manage")) {
     tabs.push({ key: "ledger", label: isStudent ? "Fees & Receipts" : "Finance Ledger" });
+    tabs.push({ key: "documents", label: "Invoices & Receipts" });
   }
-  if (ctx.can("payments.submit") && !ctx.can("payments.confirm")) tabs.push({ key: "pay", label: "Pay Fees" });
-  if (ctx.can("payments.confirm")) tabs.push({ key: "review", label: "Payment Confirmations" });
-  if (isStudent || ctx.canAny("fees.view", "fees.manage")) tabs.push({ key: "documents", label: "Invoices & Receipts" });
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
   return (
     <div>
       <HubTabBar tabs={tabs} active={active} onChange={setTab} label="Finance sections" />
       {active === "ledger" && <FeeRegister />}
-      {active === "pay" && <StudentPayments />}
-      {active === "review" && <PaymentsReview />}
       {active === "documents" && <FinanceDocuments />}
     </div>
   );
@@ -691,26 +685,10 @@ export const PORTAL_VIEWS: PortalView[] = [
   },
   {
     key: "fees",
-    label: (ctx) => (ctx.role === "Student" ? "Fees & Payments" : "Finance & Payments"),
+    label: (ctx) => (ctx.role === "Student" ? "Fees & Receipts" : "Finance & Records"),
     icon: Banknote,
-    visible: (ctx) => ctx.role === "Student" || ctx.canAny("fees.view", "fees.manage", "payments.confirm", "payments.submit"),
+    visible: (ctx) => ctx.role === "Student" || ctx.canAny("fees.view", "fees.manage"),
     render: (ctx) => <FinanceHub ctx={ctx} />,
-  },
-  {
-    key: "payments",
-    label: "Pay fees",
-    icon: Smartphone,
-    visible: (ctx) => ctx.can("payments.submit") && !ctx.can("payments.confirm"),
-    sidebar: false,
-    render: (ctx) => <FinanceHub ctx={ctx} initial="pay" />,
-  },
-  {
-    key: "payment-review",
-    label: "Payment confirmations",
-    icon: ReceiptText,
-    visible: (ctx) => ctx.can("payments.confirm"),
-    sidebar: false,
-    render: (ctx) => <FinanceHub ctx={ctx} initial="review" />,
   },
   {
     key: "certificates",
@@ -894,8 +872,6 @@ export const NAV_PARENT_VIEW: Record<string, string> = {
   "study-calendar": "cohort-learning",
   "study-plan": "cohort-learning",
   "virtual-classroom": "cohort-learning",
-  "payments": "fees",
-  "payment-review": "fees",
   "finance-documents": "fees",
   "verification": "certificates",
   "promotions": "website",

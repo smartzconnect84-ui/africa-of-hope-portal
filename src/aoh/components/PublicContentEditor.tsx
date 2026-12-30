@@ -34,6 +34,74 @@ const SECTION_HINTS: Record<string, string> = {
   'be-part-of-the-change': 'The final buttons use the About button list above. Section image is the background photo. Image description is optional alt text.',
 };
 
+/**
+ * Dedicated About page editor for the "Our Seven Development Areas" section.
+ * Edits the section text, banner photo and each area card, including photo uploads.
+ */
+export function DevelopmentAreasEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => void; errors?: PublicSettingsErrors }) {
+  const about = draft.aboutPage || DEFAULT_ABOUT;
+  const defaults = DEFAULT_ABOUT.sections.find(section => section.id === 'development-areas')!;
+  const saved = about.sections.find(section => section.id === 'development-areas');
+  const section = saved || defaults;
+  const sectionIndex = about.sections.findIndex(item => item.id === 'development-areas');
+  const updateSection = (change: (current: typeof defaults) => typeof defaults) => patch(current => {
+    const latest = current.aboutPage || DEFAULT_ABOUT;
+    const existing = latest.sections.find(item => item.id === 'development-areas');
+    const base = existing || { ...defaults, cards: defaults.cards.map(card => ({ ...card })) };
+    const updated = change(base);
+    return {
+      aboutPage: {
+        ...latest,
+        sections: existing
+          ? latest.sections.map(item => item.id === 'development-areas' ? updated : item)
+          : [...latest.sections, updated],
+      },
+    };
+  });
+  const cards = section.cards || [];
+  const nextNumber = String(cards.length + 1).padStart(2, '0');
+  const sectionError = (field: string) => sectionIndex >= 0 ? errors[`aboutPage.sections.${sectionIndex}.${field}`] : undefined;
+  return <div className="space-y-5 rounded-2xl border bg-white p-5">
+    <div>
+      <h2 className="font-semibold">About page — Seven Development Areas</h2>
+      <p className="mt-1 text-sm text-slate-500">Edit the section label, heading, introduction, note and banner photo. Edit each area card: number, title, description, icon, badge and photo. Upload a new photo for any area or paste its URL. Click Publish changes to make edits live on the About page.</p>
+    </div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field label="Section label" value={section.eyebrow} onChange={eyebrow => updateSection(current => ({ ...current, eyebrow }))} />
+      <Field label="Section heading" maxLength={240} error={sectionError('title')} value={section.title} onChange={title => updateSection(current => ({ ...current, title }))} />
+    </div>
+    <Field label="Introduction under the heading" value={section.subtitle} onChange={subtitle => updateSection(current => ({ ...current, subtitle }))} />
+    <Area label="Note under the seven areas" rows={2} value={section.body} onChange={body => updateSection(current => ({ ...current, body }))} />
+    <ImageBox label="Section banner photo (optional)" folder="about/sections" value={section.image} error={sectionError('image')} onChange={image => updateSection(current => ({ ...current, image }))} />
+    <Field label="Banner photo description (alt text)" value={section.imageAlt || ''} onChange={imageAlt => updateSection(current => ({ ...current, imageAlt }))} />
+    <div className="border-t border-slate-100 pt-4">
+      <p className="mb-3 text-sm font-semibold text-slate-700">Seven Development Areas (cards)</p>
+      <ListEditor<PublicCard>
+        title="Development area"
+        items={cards}
+        onChange={next => updateSection(current => ({ ...current, cards: next }))}
+        addLabel="Add development area"
+        newItem={() => ({ id: genId('area'), eyebrow: nextNumber, title: '', body: '', icon: 'Sparkles', image: '', imageAlt: '', note: '' })}
+        renderItem={(card, edit) => {
+          const index = cards.findIndex(item => item.id === card.id);
+          const fallback = DEVELOPMENT_DEFAULTS[card.id];
+          return <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={`Area ${index + 1} number`} value={card.eyebrow} onChange={eyebrow => edit({ eyebrow })} />
+              <Field label={`Area ${index + 1} title`} value={card.title} onChange={title => edit({ title })} />
+            </div>
+            <IconPicker value={card.icon} onChange={icon => edit({ icon })} />
+            <Area label={`Area ${index + 1} description`} rows={3} value={card.body} onChange={body => edit({ body })} />
+            <ImageBox label={`Area ${index + 1} photo`} folder="about/cards" value={card.image || fallback?.image || ''} onChange={image => edit({ image })} />
+            <Field label={`Area ${index + 1} photo description (alt text)`} value={card.imageAlt ?? fallback?.imageAlt ?? ''} onChange={imageAlt => edit({ imageAlt })} />
+            <Field label={`Area ${index + 1} badge or note (optional)`} value={card.note ?? fallback?.note ?? ''} onChange={note => edit({ note })} />
+          </>;
+        }}
+      />
+    </div>
+  </div>;
+}
+
 export default function PublicContentEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => void; errors?: PublicSettingsErrors }) {
   const about = draft.aboutPage || DEFAULT_ABOUT;
   const presentation = draft.presentation || DEFAULT_PRESENTATION;

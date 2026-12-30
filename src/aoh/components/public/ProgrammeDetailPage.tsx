@@ -1,9 +1,8 @@
 import { Link } from "react-router";
-import { ArrowLeft, ArrowRight, Award, BadgeCheck, BookOpen, CheckCircle2, Clock3, Globe, MapPin, Phone, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, Clock3, Globe, MapPin, Phone, Wallet } from "lucide-react";
 import { COURSE_CATALOGUE, courseEntryForSlug, programSlug } from "@/aoh/lib/programSlugs";
 import type { Program } from "@/aoh/types";
 import { DELIVERY_META, costSummary, durationLabel, isCrashedCourse, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
-import { CRASH_COURSE_CERTIFICATE_PAYMENT_PATH } from "@/aoh/lib/certificatePayment";
 import { useApp } from "@/aoh/context/AppContext";
 
 /**
@@ -64,7 +63,7 @@ export default function ProgrammeDetailPage({
           "Click Apply for this crashed course and create an account or sign in.",
           "Complete the registration form — this course is already selected.",
           `Attend the ${durationLabel(program)} training: ${program.studyPlan || "follow the daily class schedule"}.`,
-          "Pay the certificate fee on the certificate payment page when you finish.",
+          "Complete the course and collect your verifiable certificate.",
         ]
       : [
           "Click Apply for this programme and create an account or sign in.",
@@ -124,14 +123,6 @@ export default function ProgrammeDetailPage({
             <p className="mt-2 text-sm leading-6 text-slate-600">{feesText}</p>
             {program?.certification && (
               <p className="mt-2 text-xs font-medium text-emerald-800">{program.certification}</p>
-            )}
-            {crashProgram && (
-              <Link
-                to={CRASH_COURSE_CERTIFICATE_PAYMENT_PATH}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 underline decoration-emerald-700/30 underline-offset-2 transition hover:text-emerald-900"
-              >
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Pay certificate fee
-              </Link>
             )}
           </div>
         </div>

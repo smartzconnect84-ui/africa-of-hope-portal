@@ -146,7 +146,6 @@ export const PORTAL_PAGE_OPTIONS: { value: string; label: string }[] = [
   { value: "programs", label: "Programmes" },
   { value: "cohorts", label: "Cohorts" },
   { value: "people", label: "People" },
-  { value: "payment-review", label: "Payment confirmations" },
   { value: "settings", label: "System Settings" },
 ];
 

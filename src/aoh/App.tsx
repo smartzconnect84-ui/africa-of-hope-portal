@@ -43,7 +43,7 @@ function isPublicDeepLink(): boolean {
     const path = window.location.pathname.toLowerCase();
     const search = new URLSearchParams(window.location.search);
     if (search.get("section")) return true;
-    return /^\/(donate|blog|programmes|programs|about|about-us|who-we-are|admissions|apply|apply-online|impact|our-impact|verify|policies|team|our-team|campus-life|campus|term-dates|transparency|cookies|newsletter|crash-course-certificate-payment|certificate-payment|certificate-fees|crash-course-payment)(\/|$)/.test(path);
+    return /^\/(donate|blog|programmes|programs|about|about-us|who-we-are|admissions|apply|apply-online|impact|our-impact|verify|policies|team|our-team|campus-life|campus|term-dates|transparency|cookies|newsletter)(\/|$)/.test(path);
   } catch { return false; }
 }
 

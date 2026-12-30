@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import PublicContentEditor from './PublicContentEditor';
+import PublicContentEditor, { DevelopmentAreasEditor } from './PublicContentEditor';
 import PwaSettingsEditor from './PwaSettingsEditor';
 import { resolvedPwa, validatePublicSettings, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
 import { DEFAULT_LAYOUT, DEFAULT_PROGRAM_POPUP, DEFAULT_PWA } from '@/aoh/data/publicPresentation';
@@ -32,7 +32,7 @@ const TABS: { key: string; label: string; icon: typeof Globe; hint: string }[] =
   { key: "pwa", label: "PWA & favicon", icon: Globe, hint: "Install icons, app name, launch screen and favicon" },
   { key: "hero", label: "Hero slides", icon: LayoutTemplate, hint: "Rotating hero banner" },
   { key: "sections", label: "Homepage sections", icon: Globe, hint: "Order and visibility" },
-  { key: "about", label: "About", icon: Star, hint: "Mission pillars" },
+  { key: "about", label: "About", icon: Star, hint: "Seven Development Areas and homepage pillars" },
   { key: "features", label: "Why choose us", icon: Star, hint: "Highlight grid" },
   { key: "impact", label: "Impact", icon: Quote, hint: "Stats, testimonials, partners" },
   { key: "admissions", label: "Admissions", icon: HelpCircle, hint: "Steps and requirements" },
@@ -640,22 +640,28 @@ export default function AdminWebsiteSettings() {
       )}
 
       {tab === "about" && (
-        <ListEditor
-          title="Mission pillar"
-          items={list("aboutPoints")}
-          onChange={(items) => setList("aboutPoints", items)}
-          addLabel="Add pillar"
-          newItem={() => ({ id: genId("pillar"), icon: "Target", title: "New pillar", body: "Short description." })}
-          renderItem={(p: WebsiteSettings["aboutPoints"][number], update) => (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Title" value={p.title} onChange={(v) => update({ title: v })} />
-                <Field label="Icon name" value={p.icon} placeholder={ICON_NAMES.join(", ")} onChange={(v) => update({ icon: v })} />
-              </div>
-              <Area label="Description" value={p.body} onChange={(v) => update({ body: v })} rows={2} />
-            </>
-          )}
-        />
+        <div className="space-y-5">
+          <DevelopmentAreasEditor draft={draft} patch={patch} errors={errors} />
+          <div className={`${panelClass} p-5`}>
+            <p className="mb-3 text-sm font-semibold text-slate-700">Homepage mission pillars</p>
+            <ListEditor
+              title="Mission pillar"
+              items={list("aboutPoints")}
+              onChange={(items) => setList("aboutPoints", items)}
+              addLabel="Add pillar"
+              newItem={() => ({ id: genId("pillar"), icon: "Target", title: "New pillar", body: "Short description." })}
+              renderItem={(p: WebsiteSettings["aboutPoints"][number], update) => (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Title" value={p.title} onChange={(v) => update({ title: v })} />
+                    <Field label="Icon name" value={p.icon} placeholder={ICON_NAMES.join(", ")} onChange={(v) => update({ icon: v })} />
+                  </div>
+                  <Area label="Description" value={p.body} onChange={(v) => update({ body: v })} rows={2} />
+                </>
+              )}
+            />
+          </div>
+        </div>
       )}
 
       {tab === "features" && (

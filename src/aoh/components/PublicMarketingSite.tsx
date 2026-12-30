@@ -45,7 +45,6 @@ import TermDatesPage from "./public/TermDatesPage";
 import AdmissionsPage from "./public/AdmissionsPage";
 import CampusLifePage, { CampusLifePreview } from "./public/CampusLifePage";
 import SupportSection from "./public/SupportSection";
-import CertificatePaymentPage from "./public/CertificatePaymentPage";
 import NewsletterSignup from "./public/NewsletterSignup";
 import NewsletterAction from "./public/NewsletterAction";
 import OrderedSections from './public/OrderedSections';
@@ -57,6 +56,38 @@ import { cachedPublicContentAt } from "@/aoh/lib/publicContentCache";
 import { format } from "date-fns";
 import { applyPublicSeo } from "@/aoh/lib/publicSeo";
 import { useDevice } from "@/aoh/hooks/useDevice";
+
+/** Stable key used to remove repeated footer links with the same target. */
+function footerLinkKey(href: string): string {
+  const raw = (href || "").trim();
+  if (!raw) return "";
+  const value = raw.startsWith("#") ? legacyHashToPath(raw) ?? raw : raw;
+  if (/^(https?:|mailto:|tel:)/i.test(value)) return value.toLowerCase().replace(/\/+$/, "");
+  try {
+    const url = new URL(value, "https://africaofhope.local");
+    let path = url.pathname.toLowerCase().replace(/\/+$/, "") || "/";
+    if (path === "/donate") return "/?section=support&support=donation";
+    const aliases: Record<string, string> = {
+      "/programs": "/programmes",
+      "/about-us": "/about",
+      "/who-we-are": "/about",
+      "/our-impact": "/impact",
+      "/apply": "/admissions",
+      "/apply-online": "/admissions",
+      "/our-team": "/team",
+      "/campus": "/campus-life",
+    };
+    path = aliases[path] || path;
+    const params = [...url.searchParams.entries()]
+      .filter(([, v]) => v !== "")
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${v}`)
+      .join("&");
+    return `${path}${params ? `?${params}` : ""}`;
+  } catch {
+    return value.toLowerCase();
+  }
+}
 
 function pageKeyForHref(href: string): string | null {
   const h = normalizePublicHref(href).toLowerCase();
@@ -251,19 +282,46 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       const key = pageKeyForHref(l.href);
       return !key || isPublicPageEnabled(w, key);
     });
-  const footerQuickLinks = [
+  // Every footer link target appears once. Quick links are collected first so
+  // curated labels win, then Explore and Get started skip anything already shown.
+  const footerSeen = new Set<string>();
+  const addFooterLinks = (items: { id: string; label: string; href: string }[]) =>
+    items.filter((item) => {
+      const key = footerLinkKey(item.href);
+      if (!key || footerSeen.has(key)) return false;
+      footerSeen.add(key);
+      return true;
+    });
+  const footerQuickLinks = addFooterLinks([
     ...footerExtraLinks,
     ...(isPublicPageEnabled(w, "term-dates") ? [{ id: "footer-term-dates", label: w.publicCopy["footer.terms"] || "Term dates", href: "/term-dates" }] : []),
     ...(isPublicPageEnabled(w, "transparency") ? [{ id: "footer-transparency", label: "Transparency", href: "/transparency" }] : []),
     ...(isPublicPageEnabled(w, "policies") ? [{ id: "footer-policies", label: "Policies", href: "/policies" }] : []),
     ...(isPublicPageEnabled(w, "cookies") ? [{ id: "footer-cookies", label: "Cookies", href: "/cookies" }] : []),
-    ...(isPublicPageEnabled(w, "contact") ? [{ id: "footer-contact-link", label: "Contact", href: "/?section=contact" }] : []),
-  ].filter((l, i, all) => all.findIndex((x) => x.href.toLowerCase() === l.href.toLowerCase()) === i);
-  const footerExploreLinks = navLinks.filter(
-    (l) =>
-      !footerQuickLinks.some((q) => q.href.toLowerCase() === (l.href || "").trim().toLowerCase()) &&
-      !/^\/verify\/?$/i.test((l.href || "").trim()),
+  ]);
+  const footerExploreLinks = addFooterLinks(
+    navLinks
+      .map((l) => ({ id: l.id, label: t(l.label), href: (l.href || "").trim() }))
+      .filter((l) => {
+        const key = footerLinkKey(l.href);
+        if (!key || key === "/" || key === "/verify") return false;
+        if (/^\/(policies|term-dates|transparency)$/.test(key)) return false;
+        if (key.startsWith("/?section=contact")) return false;
+        return true;
+      }),
   );
+  // Apply online and School portal buttons already sit in the footer brand column.
+  footerSeen.add("action:apply");
+  footerSeen.add("action:portal");
+  const footerStartedLinks = addFooterLinks([
+    ...(isPublicPageEnabled(w, "admissions") ? [{ id: "footer-apply", label: w.publicCopy["footer.apply"], href: "/admissions" }] : []),
+    ...(brochure.enabled ? [{ id: "footer-prospectus", label: `Prospectus ${settings.academicYear || "2027/2028"} (PDF)`, href: brochure.openUrl }] : []),
+    { id: "footer-donate", label: w.publicCopy["footer.donate"], href: "/?section=support&support=donation" },
+    { id: "footer-volunteer", label: w.publicCopy["footer.volunteer"], href: "/?section=support&support=volunteer" },
+    { id: "footer-partner", label: "Partner", href: "/?section=support&support=partner" },
+    { id: "footer-staff", label: "Join our staff", href: "/?section=support&support=staff" },
+    ...(isPublicPageEnabled(w, "verify") ? [{ id: "footer-verify", label: w.publicCopy["footer.verify"], href: "/verify" }] : []),
+  ]);
   // Day mode only: night mode removed per branding — public site always renders light.
   const presentation = w.presentation || DEFAULT_PRESENTATION;
   const [menu, setMenu] = useState(false);
@@ -676,7 +734,6 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
             </Suspense>
           )}
           {view.type === "campus" && <CampusLifePage />}
-          {view.type === "certificatePayment" && <CertificatePaymentPage />}
 
           {view.type === "home" && (
             <>
@@ -846,15 +903,20 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           <div>
             <p className="text-sm font-bold uppercase tracking-widest text-amber-400">{w.publicCopy["footer.started"]}</p>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
-              <li><a href="/admissions" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.apply"]}</a></li>
-              {brochure.enabled && <li><a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Prospectus {settings.academicYear || "2027/2028"} (PDF)</a></li>}
-              <li><a href="/crash-course-certificate-payment" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Pay certificate fee</a></li>
-              <li><button type="button" onClick={openLogin} className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy["footer.portal"]}</button></li>
-              <li><a href="/?section=support&support=donation" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.donate']}</a></li>
-              <li><a href="/?section=support&support=volunteer" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.volunteer']}</a></li>
-              <li><a href="/?section=support&support=partner" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Partner</a></li>
-              <li><a href="/?section=support&support=staff" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> Join our staff</a></li>
-              <li><a href="/verify" className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"><ChevronRight className="h-3.5 w-3.5" /> {w.publicCopy['footer.verify']}</a></li>
+              {footerStartedLinks.map((l) => {
+                const external = /^(https?:)?\/\//i.test(l.href) || /^mailto:|^tel:/i.test(l.href);
+                return (
+                  <li key={l.id}>
+                    <a
+                      href={l.href}
+                      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="inline-flex items-center gap-1.5 transition hover:text-emerald-800"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" /> {l.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
           <div>
@@ -881,8 +943,6 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-5 text-center text-[12px] leading-relaxed text-slate-600 sm:px-6 md:flex-row md:justify-between md:gap-5 md:text-left lg:px-8">
             <p className="max-w-2xl break-words text-balance md:flex-1">{footerCopyright}</p>
             <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 md:w-auto md:shrink-0 md:justify-end">
-              <a href="/cookies" className="inline-flex min-h-9 items-center underline decoration-slate-300 underline-offset-2 transition hover:text-emerald-800">Cookies</a>
-              <a href="/policies" className="inline-flex min-h-9 items-center underline decoration-slate-300 underline-offset-2 transition hover:text-emerald-800">Policies</a>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> Admissions {settings.academicYear || "2027/2028"} are open</span>
             </div>
           </div>

@@ -8,7 +8,6 @@ import {
   Target,
 } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
-import { ABOUT_META } from "@/aoh/data/aboutContent";
 import { DEFAULT_ABOUT, resolveAboutProfile, type AboutContent, type ResolvedAboutProfile } from "@/aoh/data/publicPresentation";
 import { publicImage } from "@/aoh/lib/publicSettingsValidation";
 import { ScrollReveal } from "./motion";
@@ -84,8 +83,6 @@ export default function AboutPage() {
   const reduce = useReducedMotion();
   const content = state.websiteSettings.aboutPage || DEFAULT_ABOUT;
   const profile = resolveAboutProfile(content);
-  const rawEyebrow = content.eyebrow || ABOUT_META.eyebrow;
-  const eyebrow = rawEyebrow === "About us · Established 2021" ? "About us" : rawEyebrow;
   const heroImage = publicImage(state.websiteSettings.pageImages?.about, "/about/hero-community.webp");
   const logo = publicImage(profile.logo, "/logo/aoh-logo.png");
   const photo = (sectionId: string, cardId?: string) => aboutPhoto(content, sectionId, cardId);
@@ -125,14 +122,7 @@ export default function AboutPage() {
         />
         <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
           <ScrollReveal>
-            <div className="inline-flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 pr-5 shadow-lg shadow-black/25 ring-1 ring-white/40">
-              <img src={logo} alt="AFRICA OF HOPE, INC. logo" style={{ height: 56, width: "auto", maxWidth: 140 }} className="object-contain" />
-              <span className="hidden h-10 w-px bg-emerald-900/15 sm:block" aria-hidden="true" />
-              <span className="hidden text-[11px] font-bold uppercase leading-4 tracking-[0.16em] text-[#16803C] sm:block">
-                {eyebrow}
-              </span>
-            </div>
-            <h1 className="mt-7 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
               {profile.name}
             </h1>
             <p className="mt-4 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{profile.positioning}</p>

@@ -126,12 +126,6 @@ export function StudentPortal() {
           <p className="mt-1 text-sm text-slate-600">Get study, fees or technology support in a private conversation with the school.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            className="bg-[#16803C] text-white hover:bg-emerald-800"
-            onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "payments" }))}
-          >
-            <Smartphone className="mr-1 h-4 w-4" /> Pay my fees
-          </Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new Event("aoh-open-appeals"))}>Appeal a grade</Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new Event("aoh-open-helpdesk"))}>Open student helpdesk</Button>
           <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-helpdesk", { detail: "Report" }))}>Report / Complain to Admin</Button>
@@ -455,14 +449,7 @@ export function FeeRegister() {
             <Button onClick={openCreate} className="bg-emerald-700 hover:bg-emerald-800">
               <Plus className="mr-1 h-4 w-4" /> Log payment
             </Button>
-          ) : (
-            <Button
-              onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "payments" }))}
-              className="bg-[#16803C] hover:bg-emerald-800"
-            >
-              <Smartphone className="mr-1 h-4 w-4" /> Pay fees now
-            </Button>
-          )
+          ) : undefined
         }
       />
 

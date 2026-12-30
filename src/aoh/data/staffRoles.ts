@@ -174,9 +174,9 @@ const CORE_ROLE_GUIDE: StaffRoleGuide[] = [
   },
   {
     role: "Finance Officer",
-    mission: "Fee collection and the finance ledger: records payments, confirms mobile-money receipts and reviews balances.",
+    mission: "Fee records and the finance ledger: records payments, issues receipts and reviews balances.",
     limits: "No student approval, no staff accounts, no website content, no settings. Cannot delete payment records.",
-    modules: ["Dashboard", "Finance Ledger", "Payment confirmations", "Donations & vacancies", "Certificates (view only)"],
+    modules: ["Dashboard", "Finance Ledger", "Invoices & Receipts", "Donations & vacancies", "Certificates (view only)"],
     accountsNote: "Create via Staff & Students → Add staff. Cannot change staff roles or system settings.",
   },
   {

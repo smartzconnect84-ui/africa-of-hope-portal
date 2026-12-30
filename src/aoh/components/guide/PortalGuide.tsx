@@ -51,7 +51,7 @@ const TOPICS: Topic[] = [
     title: "Fees, invoices and receipts",
     audience: ["student"],
     steps: [
-      "Open Pay Fees to send a payment and attach your proof.",
+      "Open Fees & Receipts to see payments recorded for you at the finance office.",
       "Open Invoices and Receipts to see your invoice, registration slip and every payment receipt.",
       "Press Print or Save PDF to keep a copy.",
     ],
@@ -73,7 +73,6 @@ const TOPICS: Topic[] = [
     steps: [
       "Open Finance Ledger to record payments. Choose the student, category, amount and method.",
       "Open Invoices and Receipts, choose a student, then edit the school details, extra lines and discount before printing.",
-      "Open Payment Confirmations to approve or reject payments students submitted.",
       "To delete a ledger entry, press and hold its row, then confirm.",
     ],
   },

@@ -27,7 +27,7 @@ const SEARCH_HINTS: Record<string, string> = {
   "course-player": "my learning courses lessons course player lesson builder study materials training library self paced course plan academic approvals",
   assignments: "assessments assignments grade evaluation quizzes exams report card grade appeals grade sheets results",
   "cohort-learning": "classes schedule cohorts timetable study calendar study plan virtual classroom",
-  fees: "finance fees receipts pay payments invoices payment confirmations",
+  fees: "finance fees receipts invoices ledger records",
   "certificates": "certificates awards diploma verification credentials",
   helpdesk: "help support helpdesk tickets reference letters policies portal guide",
   "notifications": "notifications alerts settings notification centre",
