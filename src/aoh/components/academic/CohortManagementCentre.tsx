@@ -120,6 +120,7 @@ export default function CohortManagementCentre() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | CohortConfigStatus>("all");
   const [reloadKey, setReloadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [configDialog, setConfigDialog] = useState<{ open: boolean; cohort: Cohort | null }>({ open: false, cohort: null });
   const [rosterCohort, setRosterCohort] = useState<Cohort | null>(null);
@@ -127,7 +128,7 @@ export default function CohortManagementCentre() {
   const [cloneCohortSource, setCloneCohortSource] = useState<Cohort | null>(null);
   const [releaseCohort, setReleaseCohort] = useState<Cohort | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     setError("");
     try {
@@ -139,14 +140,28 @@ export default function CohortManagementCentre() {
       setSettings(settingsMap(s));
       setFacilitators(f);
       setUnits(u);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load cohort management data.");
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { void load(); }, [load, reloadKey]);
+
+  const reloadAll = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const [localOk, refreshed] = await Promise.all([load(), refresh(true)]);
+      if (localOk && refreshed) toast.success("Cohorts refreshed.");
+      else toast.error("Some cohort data could not be refreshed. Try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const staffUsers = useMemo(
     () => state.users.filter((u) => u.role !== "Student" && u.status === "Active").sort((a, b) => a.name.localeCompare(b.name)),
@@ -207,8 +222,8 @@ export default function CohortManagementCentre() {
           : "Your assigned cohorts, schedules and weekly release tools."}
         action={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)} disabled={loading}>
-              <RefreshCw className={cn("mr-1.5 h-4 w-4", loading && "animate-spin")} /> Refresh
+            <Button variant="outline" size="sm" onClick={() => void reloadAll()} disabled={loading || refreshing}>
+              <RefreshCw className={cn("mr-1.5 h-4 w-4", (loading || refreshing) && "animate-spin")} /> Refresh
             </Button>
             {canManage && (
               <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={() => setConfigDialog({ open: true, cohort: null })}>

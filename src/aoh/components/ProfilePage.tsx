@@ -402,13 +402,16 @@ function DocumentsPanel({ user }: { user: User }) {
   const [confirm, setConfirm] = useState<ProfileDocument | null>(null);
   const [previewDoc, setPreviewDoc] = useState<ProfileDocument | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (notify = false) => {
     setLoading(true);
     try {
       setDocs(await listDocuments(user.id));
       setLoadError(null);
+      if (notify) toast.success("Documents refreshed.");
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Could not load your documents");
+      const message = e instanceof Error ? e.message : "Could not load your documents";
+      setLoadError(message);
+      if (notify) toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -528,7 +531,7 @@ function DocumentsPanel({ user }: { user: User }) {
             <h3 className="text-base font-semibold text-slate-900">My documents</h3>
             <p className="text-sm text-slate-500">{docs.length} file{docs.length === 1 ? "" : "s"}</p>
           </div>
-          <Button type="button" variant="outline" onClick={() => void load()} disabled={loading} className="h-9 rounded-xl">
+          <Button type="button" variant="outline" onClick={() => void load(true)} disabled={loading} className="h-9 rounded-xl">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /> Refresh
           </Button>
         </div>

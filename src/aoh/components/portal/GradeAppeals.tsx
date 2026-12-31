@@ -42,7 +42,7 @@ function useRemote<T,>(loader: () => Promise<T>, interval = 30000) {
       const result = await loader();
       if (mounted.current && token === request.current) { setData(result); setError(''); }
     } catch (err) {
-      if (mounted.current && token === request.current) { setData(undefined); setError(message(err)); }
+      if (mounted.current && token === request.current) setError(message(err));
     } finally { if (mounted.current && token === request.current) setLoading(false); }
   }, [loader]);
   useEffect(() => {
@@ -248,7 +248,7 @@ function AppealWorkspace({ student, manage }: { student: boolean; manage: boolea
           <option value="assignment">Assignments</option>
           <option value="quiz">Quizzes</option>
         </select>
-        <Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className="mr-2 h-4 w-4" />Refresh queue</Button>
+        <Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh queue</Button>
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh queue to retry. If setup is pending, ask an administrator to review the grade appeals migration.</p>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

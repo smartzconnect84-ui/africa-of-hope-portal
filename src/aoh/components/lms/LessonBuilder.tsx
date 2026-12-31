@@ -370,6 +370,8 @@ export default function LessonBuilder() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [progressKey, setProgressKey] = useState(0);
+  const [refreshingData, setRefreshingData] = useState(false);
   const [cohortId, setCohortId] = useState("");
   const [selectedUnitId, setSelectedUnitId] = useState("");
   const [unitForm, setUnitForm] = useState<UnitFormState>(emptyUnitForm());
@@ -581,6 +583,20 @@ export default function LessonBuilder() {
     if (canApproveAny && !loading) void loadQueue();
   }, [canApproveAny, loading, reloadKey, loadQueue]);
 
+  const refreshData = async () => {
+    if (refreshingData) return;
+    setRefreshingData(true);
+    try {
+      const result = await loadData(true);
+      if (result) {
+        toast.success("Course data refreshed.");
+        if (canApproveAny) void loadQueue();
+      }
+    } finally {
+      setRefreshingData(false);
+    }
+  };
+
   const manageableIdsKey = manageableCohorts.map((c) => c.id).join(",");
   useEffect(() => {
     if (tab !== "progress" || !manageableCohorts.length) { setProgressRows([]); return; }
@@ -593,7 +609,7 @@ export default function LessonBuilder() {
       .finally(() => { if (!cancelled) setProgressLoading(false); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, manageableIdsKey, reloadKey]);
+  }, [tab, manageableIdsKey, progressKey]);
 
   // Sibling ordering map for drag-and-drop.
   const siblingMap = useMemo(() => {
@@ -1490,7 +1506,7 @@ export default function LessonBuilder() {
               <aside className={cn(panelClass, "h-fit min-w-0 p-4 xl:sticky xl:top-4")}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-900">Course structure</h2>
-                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setReloadKey((k) => k + 1)} title="Refresh data"><RefreshCw className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => void refreshData()} disabled={refreshingData} title="Refresh data" aria-label="Refresh course data"><RefreshCw className={cn("h-3.5 w-3.5", refreshingData && "animate-spin")} /></Button>
                 </div>
                 <div className="mt-2">{cohortSelect}</div>
                 {selectedProgram && selectedCohort && (
@@ -1937,7 +1953,7 @@ export default function LessonBuilder() {
                   <p className="text-lg font-bold text-emerald-900">{cohortProgressData.average}%</p>
                   <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Average completion</p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)} disabled={progressLoading}><RefreshCw className={cn("mr-1.5 h-4 w-4", progressLoading && "animate-spin")} /> Refresh</Button>
+                <Button variant="outline" size="sm" onClick={() => setProgressKey((k) => k + 1)} disabled={progressLoading}><RefreshCw className={cn("mr-1.5 h-4 w-4", progressLoading && "animate-spin")} /> Refresh</Button>
               </div>
             </div>
             {progressError && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{progressError}</p>}

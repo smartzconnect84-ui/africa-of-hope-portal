@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { Award, CheckCircle2, Clock, XCircle, Trash2, Building2 } from "lucide-react";
 
 export interface RefLetter {
@@ -174,7 +175,7 @@ export function ReferenceLetterQueue() {
   const [filter, setFilter] = useState<"all" | RefLetter["status"]>("all");
   const [notes, setNotes] = useState<Record<string, string>>({});
 
-  const refresh = () => setItems(load());
+  const refresh = () => { setItems(load()); toast.success("Reference list refreshed."); };
   const visible = useMemo(() => (filter === "all" ? items : items.filter((r) => r.status === filter)), [items, filter]);
   const counts = useMemo(
     () => ({

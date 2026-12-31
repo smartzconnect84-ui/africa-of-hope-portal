@@ -448,10 +448,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       live,
       reloadKey,
       refresh,
-      reloadLiveData: async () => {
-        setReloadKey((key) => key + 1);
-        return refresh();
-      },
+      reloadLiveData: async () => refresh(),
       login: async (emailOrUserId, password) => {
         if (!password) return "Enter your portal password to sign in.";
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -1219,7 +1216,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         throw new Error("Browser backup imports are disabled for live records. Use a reviewed, backed-up server restoration instead.");
       },
       resetDemoData: async () => {
-        setReloadKey((k) => k + 1);
         const id = toast.loading("Refreshing portal data from the live database…");
         const ok = await refresh(true);
         if (ok) toast.success("Portal data is up to date.", { id });

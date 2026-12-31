@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/aoh/components/ui/button';
 import { Field, Area } from '../CmsPrimitives';
@@ -16,11 +17,19 @@ export default function NewsletterManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState('');
-  const load = async () => {
+  const load = async (notify = false) => {
     setLoading(true);
-    try { setData(await loadNewsletterAdmin()); setError(''); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Could not load newsletter data.'); }
-    finally { setLoading(false); }
+    try {
+      setData(await loadNewsletterAdmin());
+      setError('');
+      if (notify) toast.success('Newsletter data refreshed.');
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not load newsletter data.';
+      setError(message);
+      if (notify) toast.error(message);
+      return false;
+    } finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
   const change = (key: keyof typeof blank, value: string) => { setForm(previous => ({ ...previous, [key]: value })); setSaved(''); };
@@ -45,7 +54,7 @@ export default function NewsletterManager() {
     finally { setBusy(false); }
   };
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold text-slate-900">Email templates & newsletter</h2><p className="text-sm text-slate-500">Only email-confirmed, consenting subscribers receive campaigns. Messages are plain text in the academy email layout.</p></div><Button variant="outline" onClick={() => void load()} disabled={busy || loading}>Refresh</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold text-slate-900">Email templates & newsletter</h2><p className="text-sm text-slate-500">Only email-confirmed, consenting subscribers receive campaigns. Messages are plain text in the academy email layout.</p></div><Button variant="outline" onClick={() => void load(true)} disabled={busy || loading}>{loading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}Refresh</Button></div>
     {error && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
     {loading && <p role="status" className="text-sm text-slate-500">Loading newsletter…</p>}
     {data && <>

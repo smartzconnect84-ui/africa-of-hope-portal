@@ -5,6 +5,7 @@ import { Button } from '@/aoh/components/ui/button';
 import { Input } from '@/aoh/components/ui/input';
 import { Label } from '@/aoh/components/ui/label';
 import { COUNTRY_CURRENCIES, currencyCodeForCountry, fetchReferenceRates, openCurrencyConverter, referenceConversion, type ReferenceRates } from '@/aoh/lib/currency';
+import { cn } from '@/aoh/lib/utils';
 
 const COMMON_CODES = ['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'AED', 'CNY', 'INR', 'JPY', 'ZAR', 'NGN', 'GHS', 'KES', 'LRD', 'XOF', 'XAF'];
 
@@ -169,7 +170,7 @@ export default function CurrencyConverter() {
           {rates && <p className="mt-3 text-xs text-slate-600">Rates updated {new Date(rates.date).toLocaleString()}. USD-based reference rates.</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" disabled={loading} onClick={() => setRetry((n) => n + 1)}><RefreshCw className="mr-2 h-4 w-4" /> Retry rates</Button>
+          <Button type="button" variant="outline" disabled={loading} onClick={() => setRetry((n) => n + 1)}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} /> {loading ? "Loading rates…" : "Retry rates"}</Button>
           <Button type="button" variant="outline" onClick={swap}><ArrowLeftRight className="mr-2 h-4 w-4" /> Swap currencies</Button>
         </div>
         <p className="text-xs leading-5 text-slate-600">Estimates exclude provider fees and bank or mobile-money spreads. Use the original transaction currency when paying or recording money. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-800 underline">Rates by ExchangeRate-API</a>. Only a generic rate request is sent to the provider, not your entered amounts.</p>

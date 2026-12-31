@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Bell,
   BookOpen,
@@ -50,7 +50,7 @@ function Notifications({ rows, onRead }: { rows: PortalNotification[]; onRead: (
   );
 }
 
-function StudentPlanning({ reloadKey }: { reloadKey: number }) {
+function StudentPlanning({ reloadKey, onLoaded }: { reloadKey: number; onLoaded?: () => void }) {
   const { state, currentUser } = useApp();
   const [enrollments, setEnrollments] = useState<CourseEnrollment[]>([]);
   const [sessions, setSessions] = useState<ClassSession[]>([]);
@@ -73,7 +73,7 @@ function StudentPlanning({ reloadKey }: { reloadKey: number }) {
       ]);
       setEnrollments(enrollmentRows); setSessions(sessionRows); setUnits(unitRows); setMaterials(materialRows);
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
-    finally { setLoading(false); }
+    finally { setLoading(false); onLoaded?.(); }
   }, [currentUser]);
   useEffect(() => { void load(); }, [load, reloadKey]);
 
@@ -122,7 +122,7 @@ function StudentPlanning({ reloadKey }: { reloadKey: number }) {
   );
 }
 
-function TeacherPlanning({ reloadKey }: { reloadKey: number }) {
+function TeacherPlanning({ reloadKey, onLoaded }: { reloadKey: number; onLoaded?: () => void }) {
   const { state, currentUser } = useApp();
   const cohorts = state.cohorts.filter((row) => row.teacherId === currentUser?.id);
   const [plans, setPlans] = useState<CoursePlan[]>([]); const [sessions, setSessions] = useState<ClassSession[]>([]); const [units, setUnits] = useState<LearningUnit[]>([]); const [materials, setMaterials] = useState<TrainingMaterial[]>([]);
@@ -156,7 +156,7 @@ function TeacherPlanning({ reloadKey }: { reloadKey: number }) {
     window.addEventListener("aoh:assistant-material", onImport);
     return () => window.removeEventListener("aoh:assistant-material", onImport);
   }, []);
-  const load = useCallback(async () => { if (!currentUser) return; setError(""); try { const ids = cohorts.map((c) => c.id); const [p,s,u,m] = await Promise.all([academicApi.plans(currentUser.id), academicApi.sessions(ids), academicApi.units(undefined, ids), academicApi.materials(undefined, ids)]); setPlans(p); setSessions(s); setUnits(u); setMaterials(m); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } }, [currentUser, cohorts.map((c) => c.id).join(",")]);
+  const load = useCallback(async () => { if (!currentUser) { onLoaded?.(); return; } setError(""); try { const ids = cohorts.map((c) => c.id); const [p,s,u,m] = await Promise.all([academicApi.plans(currentUser.id), academicApi.sessions(ids), academicApi.units(undefined, ids), academicApi.materials(undefined, ids)]); setPlans(p); setSessions(s); setUnits(u); setMaterials(m); } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { onLoaded?.(); } }, [currentUser, cohorts.map((c) => c.id).join(",")]);
   useEffect(() => { void load(); }, [load, reloadKey]);
   const run = async (task: () => Promise<unknown>, message: string) => { setBusy(true); try { await task(); toast.success(message); await load(); } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); } };
   const revisePlan = (row: CoursePlan) => { const overview = window.prompt("Revise the course plan overview", row.overview); if (overview === null) return; const trainingPlan = window.prompt("Revise the training plan", row.training_plan); if (trainingPlan === null) return; void run(async () => { await academicApi.revise("course_plan", row.id, { overview, training_plan: trainingPlan }); await academicApi.submit("course_plan", row.id); }, "Revised course plan submitted."); };
@@ -177,9 +177,9 @@ function TeacherPlanning({ reloadKey }: { reloadKey: number }) {
   </Tabs><MaterialPreviewDialog material={preview} open={!!preview} onOpenChange={(open)=>!open&&setPreview(null)} /></>;
 }
 
-function AdminApprovals({ reloadKey }: { reloadKey: number }) {
+function AdminApprovals({ reloadKey, onLoaded }: { reloadKey: number; onLoaded?: () => void }) {
   const [items,setItems]=useState<ApprovalItem[]>([]); const [error,setError]=useState(""); const [selected,setSelected]=useState<ApprovalItem|null>(null); const [note,setNote]=useState(""); const [busy,setBusy]=useState(false);
-  const load=useCallback(async()=>{setError("");try{setItems(await academicApi.approvalQueue());}catch(err){setError(err instanceof Error?err.message:String(err));}},[]);
+  const load=useCallback(async()=>{setError("");try{setItems(await academicApi.approvalQueue());}catch(err){setError(err instanceof Error?err.message:String(err));}finally{onLoaded?.();}},[]);
   useEffect(()=>{void load();},[load,reloadKey]);
   const review=async(decision:"approved"|"rejected"|"revision_requested")=>{if(!selected)return;setBusy(true);try{await academicApi.review(selected.entity_type,selected.entity_id,decision,note);toast.success(`Submission ${decision.replaceAll("_"," ")}.`);setSelected(null);setNote("");await load();}catch(err){toast.error(err instanceof Error?err.message:String(err));}finally{setBusy(false);}};
   if(error)return <SetupError message={error} retry={()=>void load()}/>;
@@ -187,11 +187,25 @@ function AdminApprovals({ reloadKey }: { reloadKey: number }) {
 }
 
 export default function AcademicPlanning() {
-  const { currentUser } = useApp(); const [notifications,setNotifications]=useState<PortalNotification[]>([]); const [reloadKey,setReloadKey]=useState(0);
+  const { currentUser, refresh } = useApp(); const [notifications,setNotifications]=useState<PortalNotification[]>([]); const [reloadKey,setReloadKey]=useState(0); const [refreshing,setRefreshing]=useState(false); const refreshPending=useRef(false);
   const loadNotifications=useCallback(async()=>{if(!currentUser)return;try{setNotifications(await academicApi.notifications(currentUser.id));}catch{/* the main panel reports missing migrations */}},[currentUser]);
   useEffect(()=>{void loadNotifications();},[loadNotifications,reloadKey]);
+  const finishRefresh = () => {
+    if (!refreshPending.current) return;
+    refreshPending.current = false;
+    setRefreshing(false);
+    toast.success("Academic planning refreshed.");
+  };
+  const refreshAll = async () => {
+    if (refreshing) return;
+    refreshPending.current = true;
+    setRefreshing(true);
+    setReloadKey((key) => key + 1);
+    const [, refreshed] = await Promise.all([loadNotifications(), refresh(true)]);
+    if (!refreshed) toast.error("Portal data could not be fully refreshed. Try again.");
+  };
   const markRead=async(id:string)=>{try{await academicApi.markNotificationRead(id);setNotifications(rows=>rows.map(row=>row.id===id?{...row,read_at:new Date().toISOString()}:row));}catch(err){toast.error(err instanceof Error?err.message:String(err));}};
   const title=currentUser?.role==="Student"?"My Course Plan":currentUser?.role==="Teacher-Instructor"?"Course Planning Studio":"Academic Approval Centre";
   const subtitle=currentUser?.role==="Student"?"Plan multiple courses, check timetable conflicts, follow lessons and track attendance.":currentUser?.role==="Teacher-Instructor"?"Build plans, lessons, official timetables and approved training resources.":"Review student plans, Instructors schedules, lessons and training materials.";
-  return <div className="space-y-5"><SectionHeader title={title} subtitle={subtitle} action={<Button variant="outline" size="sm" onClick={()=>setReloadKey(k=>k+1)}><RefreshCw className="mr-1 h-3.5 w-3.5"/>Refresh</Button>}/>{currentUser?.role==="Student"?<StudentPlanning reloadKey={reloadKey}/>:currentUser?.role==="Teacher-Instructor"?<TeacherPlanning reloadKey={reloadKey}/>:<AdminApprovals reloadKey={reloadKey}/>}<Notifications rows={notifications} onRead={(id)=>void markRead(id)}/></div>;
+  return <div className="space-y-5"><SectionHeader title={title} subtitle={subtitle} action={<Button variant="outline" size="sm" onClick={()=>void refreshAll()} disabled={refreshing}>{refreshing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin"/> : <RefreshCw className="mr-1 h-3.5 w-3.5"/>}{refreshing ? "Refreshing…" : "Refresh"}</Button>}/>{currentUser?.role==="Student"?<StudentPlanning reloadKey={reloadKey} onLoaded={finishRefresh}/>:currentUser?.role==="Teacher-Instructor"?<TeacherPlanning reloadKey={reloadKey} onLoaded={finishRefresh}/>:<AdminApprovals reloadKey={reloadKey} onLoaded={finishRefresh}/>}<Notifications rows={notifications} onRead={(id)=>void markRead(id)}/></div>;
 }

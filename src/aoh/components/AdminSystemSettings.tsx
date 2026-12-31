@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { displayRole } from "@/aoh/lib/roleDisplay";
 import {
-  AlertTriangle, Building2, Database, Download, Globe, Lock, Mail, Megaphone, Paintbrush, Palette,
+  AlertTriangle, Building2, Database, Download, Globe, Loader2, Lock, Mail, Megaphone, Paintbrush, Palette,
   Percent, RefreshCw, Save, ShieldCheck, Trash2, Undo2, Upload, Users,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -88,6 +88,7 @@ export default function AdminSystemSettings() {
 
   const [saving, setSaving] = useState(false);
   const [themeSaving, setThemeSaving] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [draft, setDraft] = useState<SystemSettings>(state.settings);
   const [themeDraft, setThemeDraft] = useState<PortalThemeSettings>(state.themeSettings);
   const [moduleLabel, setModuleLabel] = useState("");
@@ -235,12 +236,23 @@ export default function AdminSystemSettings() {
     e.target.value = "";
   };
 
-  const runConfirm = () => {
+  const runConfirm = async () => {
     if (confirm === "clear") {
       const message = clearTransactionalData();
       if (message) toast.error(message);
-    } else if (confirm === "reset") {
-      resetDemoData();
+      setConfirm(null);
+      return;
+    }
+    if (confirm === "reset") {
+      if (reloading) return;
+      setReloading(true);
+      try {
+        await resetDemoData();
+      } finally {
+        setReloading(false);
+        setConfirm(null);
+      }
+      return;
     }
     setConfirm(null);
   };
@@ -751,8 +763,8 @@ export default function AdminSystemSettings() {
                       Re-reads every record straight from the connected Supabase project.
                     </p>
                   </div>
-                  <Button variant="outline" className="border-rose-300 text-rose-700 hover:bg-rose-100" onClick={() => setConfirm("reset")}>
-                    <RefreshCw className="mr-1.5 h-4 w-4" /> Reload
+                  <Button variant="outline" className="border-rose-300 text-rose-700 hover:bg-rose-100" onClick={() => setConfirm("reset")} disabled={reloading}>
+                    {reloading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />} Reload
                   </Button>
                 </div>
               </div>
@@ -831,12 +843,14 @@ export default function AdminSystemSettings() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setConfirm(null)} disabled={reloading}>Cancel</Button>
             <Button
               className={confirm === "reset" ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-700 hover:bg-emerald-800"}
-              onClick={runConfirm}
+              onClick={() => void runConfirm()}
+              disabled={reloading}
             >
-              {confirm === "reset" ? "Reload records" : "Close"}
+              {reloading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+              {confirm === "reset" ? (reloading ? "Reloading…" : "Reload records") : "Close"}
             </Button>
           </DialogFooter>
         </DialogContent>

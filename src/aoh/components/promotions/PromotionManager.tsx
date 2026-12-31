@@ -119,6 +119,11 @@ export default function PromotionManager() {
   const [stats, setStats] = useState<PromotionStatsRow[]>([]);
   const [activity, setActivity] = useState<PromotionActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState("");
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState("");
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"campaigns" | "analytics" | "categories" | "activity">("campaigns");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -137,37 +142,72 @@ export default function PromotionManager() {
   const [toDate, setToDate] = useState("");
   const [reportId, setReportId] = useState("all");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     setError("");
     try {
       const [list, cats] = await Promise.all([listAllPromotions(), listPromotionCategories()]);
       setPromotions(list);
       setCategories(cats);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load promotions.");
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const loadStats = useCallback(async (from: string, to: string) => {
+  const loadStats = useCallback(async (from: string, to: string, notify = false): Promise<boolean> => {
+    setStatsLoading(true);
+    setStatsError("");
     try {
       const fromIso = from ? new Date(`${from}T00:00:00`).toISOString() : undefined;
       const toIso = to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined;
       setStats(await loadPromotionStats(fromIso, toIso));
-    } catch {
-      setStats([]);
+      if (notify) toast.success("Promotion report refreshed.");
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not load the promotion report.";
+      setStatsError(message);
+      if (notify) toast.error(message);
+      return false;
+    } finally {
+      setStatsLoading(false);
     }
   }, []);
 
-  const loadActivity = useCallback(async () => {
+  const loadActivity = useCallback(async (notify = false): Promise<boolean> => {
+    setActivityLoading(true);
+    setActivityError("");
     try {
       setActivity(await listPromotionActivity());
-    } catch {
-      setActivity([]);
+      if (notify) toast.success("Promotion activity refreshed.");
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not load promotion activity.";
+      setActivityError(message);
+      if (notify) toast.error(message);
+      return false;
+    } finally {
+      setActivityLoading(false);
     }
   }, []);
+
+  const refreshCurrent = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const loadOk = await load();
+      const extras: boolean[] = [];
+      if (tab === "analytics") extras.push(await loadStats(fromDate, toDate, true));
+      else if (tab === "activity") extras.push(await loadActivity(true));
+      if (loadOk && extras.every(Boolean)) toast.success("Promotions refreshed.");
+      else if (!loadOk) toast.error("Could not load promotions.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (tab === "analytics") void loadStats(fromDate, toDate); }, [tab, fromDate, toDate, loadStats]);
@@ -353,7 +393,7 @@ export default function PromotionManager() {
         subtitle="Create, schedule, preview and measure promotional campaigns for the public website and portal."
         action={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn("mr-1 h-4 w-4", loading && "animate-spin")} /> Refresh</Button>
+            <Button variant="outline" onClick={() => void refreshCurrent()} disabled={loading || refreshing}><RefreshCw className={cn("mr-1 h-4 w-4", (loading || refreshing) && "animate-spin")} /> Refresh</Button>
             <Button onClick={openCreate} className="bg-emerald-700 hover:bg-emerald-800"><Plus className="mr-1 h-4 w-4" /> New campaign</Button>
           </div>
         }
@@ -458,8 +498,9 @@ export default function PromotionManager() {
                 </SelectContent>
               </Select>
             </div>
-            <Button variant="outline" onClick={() => void loadStats(fromDate, toDate)}><RefreshCw className="mr-1 h-4 w-4" /> Refresh report</Button>
+            <Button variant="outline" onClick={() => void loadStats(fromDate, toDate, true)} disabled={statsLoading}><RefreshCw className={cn("mr-1 h-4 w-4", statsLoading && "animate-spin")} /> Refresh report</Button>
           </div>
+          {statsError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{statsError}</p>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {[
               { label: "Total impressions", value: totals.impressions },
@@ -519,7 +560,8 @@ export default function PromotionManager() {
 
       {tab === "activity" && (
         <div className={cn(panelClass, "overflow-x-auto p-4")}>
-          {activity.length === 0 ? <p className="p-4 text-sm text-slate-500">No administrative activity logged yet.</p> : (
+          {activityError && <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{activityError}</p>}
+          {activityLoading ? <p role="status" className="p-4 text-sm text-slate-500">Loading activity…</p> : activity.length === 0 ? <p className="p-4 text-sm text-slate-500">No administrative activity logged yet.</p> : (
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-slate-500"><tr><th className="p-2">When</th><th className="p-2">Action</th><th className="p-2">Campaign</th><th className="p-2">Administrator</th></tr></thead>
               <tbody>

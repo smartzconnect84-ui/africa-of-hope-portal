@@ -39,6 +39,8 @@ export default function BackendStatusCard() {
     setChecking(true);
     try {
       setResult(await checkSupabaseHealth());
+    } catch {
+      setResult(null);
     } finally {
       setChecking(false);
     }

@@ -59,11 +59,12 @@ export default function InteractivePlayer({ activity, materialId, title, student
 
   const loadAttempts = useCallback(async () => {
     if (!studentMode) return;
+    setLoadingAttempts(true);
     try {
       const rows = await academicApi.interactiveAttempts(materialId);
       setAttempts(rows);
     } catch {
-      setAttempts([]);
+      /* Keep the last loaded attempts when a refresh fails. */
     } finally {
       setLoadingAttempts(false);
     }
@@ -542,7 +543,7 @@ export default function InteractivePlayer({ activity, materialId, title, student
             </ul>
           )}
           {attempts.length > 0 && !result && (
-            <Button type="button" variant="ghost" size="sm" className="mt-2 h-7 text-xs" onClick={() => void loadAttempts()}><RefreshCw className="mr-1 h-3 w-3" /> Refresh</Button>
+            <Button type="button" variant="ghost" size="sm" className="mt-2 h-7 text-xs" onClick={() => void loadAttempts()} disabled={loadingAttempts}><RefreshCw className={cn("mr-1 h-3 w-3", loadingAttempts && "animate-spin")} /> Refresh</Button>
           )}
         </div>
       )}

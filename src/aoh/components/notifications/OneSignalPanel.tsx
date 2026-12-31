@@ -22,21 +22,31 @@ function safeMsg(e: unknown) { return e instanceof Error ? e.message : "Request 
 export default function OneSignalPanel({ compact = false }: { compact?: boolean }) {
   const { currentUser } = useApp();
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
   const [status, setStatus] = useState<{ subscribed: boolean; permission: string } | null>(null);
   const native = isNativeWrapper();
   const supported = native || webPushSupported();
 
-  const refresh = async () => {
+  const refresh = async (): Promise<boolean> => {
     try {
       if (native) {
         const s = await nativeStatus();
         setStatus({ subscribed: s.subscribed, permission: s.permission });
-        return;
+        return true;
       }
       const s = await webPushState(currentUser?.id);
       setStatus({ subscribed: s.subscribed, permission: s.permissionLabel });
-    } catch { /* best-effort */ }
+      return true;
+    } catch { return false; }
+  };
+
+  const refreshStatus = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    const ok = await refresh();
+    setNotice(ok ? "Notification status refreshed." : "Could not refresh notification status. Try again.");
+    setRefreshing(false);
   };
 
   useEffect(() => {
@@ -117,7 +127,7 @@ export default function OneSignalPanel({ compact = false }: { compact?: boolean 
       {isIos() && !isStandalone() && (
         <p className="flex gap-1.5 items-start text-amber-700"><Smartphone size={14} className="mt-0.5 shrink-0" />On iPhone/iPad, enable this from the installed app: Safari → Share → Add to Home Screen, open it there, then press Enable (iOS 16.4+).</p>
       )}
-      {!compact && <Button size="sm" variant="ghost" onClick={() => void refresh()}>Refresh status</Button>}
+      {!compact && <Button size="sm" variant="ghost" onClick={() => void refreshStatus()} disabled={busy || refreshing}>{refreshing ? <Loader2 className="animate-spin" size={14} /> : null} Refresh status</Button>}
       {notice && <p role="status" className="rounded bg-muted px-2 py-1.5">{notice}</p>}
     </section>
   );

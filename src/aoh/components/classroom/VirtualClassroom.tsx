@@ -98,7 +98,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function VirtualClassroom() {
-  const { state, currentUser } = useApp();
+  const { state, currentUser, refresh } = useApp();
   const perms = usePermissions();
   const isStudent = currentUser?.role === "Student";
 
@@ -144,21 +144,40 @@ export default function VirtualClassroom() {
       || perms.can("cohorts.manage");
   }, [currentUser, isStudent, state.cohorts, perms]);
 
-  const load = useCallback(async (showSpinner = false) => {
+  const load = useCallback(async (showSpinner = false): Promise<boolean> => {
     if (showSpinner) setLoading(true);
     const [classRes, recRes] = await Promise.all([
       supabase.from("virtual_classes").select("*").order("scheduled_start", { ascending: true }),
       supabase.from("virtual_recordings").select("*").order("synced_at", { ascending: false }),
     ]);
+    let ok = true;
     if (classRes.error) {
+      ok = false;
       setLoadError(classRes.error.message);
     } else {
       setLoadError("");
       setClasses((classRes.data ?? []) as VirtualClassRow[]);
     }
-    if (!recRes.error) setRecordings((recRes.data ?? []) as VirtualRecordingRow[]);
+    if (recRes.error) {
+      ok = false;
+      setLoadError((previous) => previous || recRes.error?.message || "Could not load recordings.");
+    } else {
+      setRecordings((recRes.data ?? []) as VirtualRecordingRow[]);
+    }
     setLoading(false);
+    return ok;
   }, []);
+
+  const refreshAll = async () => {
+    if (loading) return;
+    const [classesOk, refreshed] = await Promise.all([
+      load(true),
+      refresh(true),
+      classroomApi.status().then(setStatus).catch(() => { setStatus(null); return null; }),
+    ]);
+    if (classesOk && refreshed) toast.success("Virtual classroom refreshed.");
+    else toast.error("Some classroom data could not be refreshed. Try again.");
+  };
 
   useEffect(() => {
     void load(true);
@@ -506,7 +525,7 @@ export default function VirtualClassroom() {
           : "Schedule, start and manage live Zoho Meeting AV SDK classes for your courses and cohorts."}
         action={
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => void load(true)} disabled={loading}>
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => void refreshAll()} disabled={loading}>
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /> Refresh
             </Button>
             {canSchedule && (

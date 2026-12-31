@@ -35,12 +35,12 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   institutionName: "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES",
   parentName: "AFRICA OF HOPE, INC.",
   descriptor: "SCHOOL OF PROFESSIONAL STUDIES (ONLINE/ON-SITE)",
-  motto: "We are here to heal, educate and empower",
+  motto: "“We are here to heal, educate and empower”",
   tagline: "",
   presentationLine: "IS PROUDLY PRESENTED TO",
-  // Tokens: {duration} 13-week · {course} · {award} · {institution} · {type} · {honors}
+  // Exact wording from the official certificate document. Tokens are optional.
   completionLine:
-    "For successfully completing the required or prescribed manuals, curriculum and training modules, and assessment and evaluations for the {duration} {course} programme offered by {institution}.",
+    "For successfully completing the required or prescribed manuals, curriculum and training modules and assessment and evaluations offered by {institution}.",
   awardingLine: "offered by AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES.",
   dateLabel: "Date of completion",
   serialLabel: "Certificate ID",
@@ -48,12 +48,12 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   awardLabel: "Award classification",
   // Tokens: {verifyUrl} · {email} · {phone} · {website} · {address}
   reportNotice:
-    "Report any alteration/fraud to the registrar or verify online via website: {verifyUrl} • Email: {email} • Tel: {phone}",
-  websiteUrl: "https://www.africaofhopelr.org",
-  contactEmail: "",
-  contactPhone: "",
-  contactAddress: "",
-  verificationBaseUrl: "",
+    "Report any alteration/fraud to the registrar or verify online using via website: {verifyUrl} • Email: {email} • Tel: {phone}",
+  websiteUrl: "https://africaofhopelr.org",
+  contactEmail: "admin@africaofhopelr.org",
+  contactPhone: "+23-776679963 | 888061379",
+  contactAddress: "BoysTown, Lower-Margibi, Republic Of Liberia.",
+  verificationBaseUrl: "https://africaofhopelr.org/verify",
   sealCaption: "AFRICA OF HOPE",
   signatories: [
     { id: "director", name: "", title: "Director of Education", signatureUrl: "" },

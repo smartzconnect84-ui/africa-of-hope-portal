@@ -4,6 +4,7 @@ import {
   GraduationCap, HeartHandshake, Loader2, Megaphone, MessageSquare, RefreshCw,
   Settings, ShieldCheck, Users, Wallet, Wrench,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { dispatchPushNavigate } from "@/aoh/lib/androidPush";
@@ -74,17 +75,20 @@ export default function NotificationCenter() {
   const feedState = useKnockFeedState(ctx?.feed);
   const [dbRows, setDbRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
 
   const loadDb = useCallback(async () => {
-    if (!currentUser?.id) return;
-    const { data } = await supabase
+    if (!currentUser?.id) { setLoading(false); return; }
+    const { data, error } = await supabase
       .from("notifications")
       .select("id, kind, title, body, url, read_at, created_at")
       .eq("recipient_id", currentUser.id)
       .order("created_at", { ascending: false })
       .limit(200);
+    if (error) throw new Error(error.message || "Could not load notifications.");
     setDbRows((data ?? []).map((r) => {
       const row = r as { id: string; kind: string; title: string; body: string | null; url: string | null; read_at: string | null; created_at: string };
       return {
@@ -99,10 +103,34 @@ export default function NotificationCenter() {
         origin: "db" as const,
       };
     }));
+    setLoadError("");
     setLoading(false);
   }, [currentUser?.id]);
 
-  useEffect(() => { void loadDb(); }, [loadDb]);
+  useEffect(() => {
+    void loadDb().catch((err) => {
+      setLoadError(err instanceof Error ? err.message : "Could not load notifications.");
+      setLoading(false);
+    });
+  }, [loadDb]);
+
+  const refreshAll = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const tasks: Promise<unknown>[] = [loadDb()];
+      if (ctx?.feed) tasks.push(Promise.resolve(ctx.feed.fetch()));
+      const results = await Promise.allSettled(tasks);
+      if (results.some((result) => result.status === "rejected")) {
+        throw new Error("Some notifications could not be refreshed. Try again.");
+      }
+      toast.success("Notifications refreshed.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not refresh notifications.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const rows = useMemo<Row[]>(() => {
     if (!ctx || !feedState) return dbRows;
@@ -179,8 +207,8 @@ export default function NotificationCenter() {
         subtitle="Everything the school has sent you, across every category."
         action={
           <div className="flex gap-2">
-            <button type="button" onClick={() => { void loadDb(); void ctx?.feed.fetch(); }} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            <button type="button" onClick={() => void refreshAll()} disabled={refreshing} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+              <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} /> {refreshing ? "Refreshing…" : "Refresh"}
             </button>
             <button type="button" disabled={busy || unread === 0} onClick={() => void markAll()} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
               <CheckCheck className="h-3.5 w-3.5" /> Mark all read
@@ -188,6 +216,8 @@ export default function NotificationCenter() {
           </div>
         }
       />
+
+      {loadError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{loadError} Use Refresh to retry.</p>}
 
       <div className="flex flex-wrap gap-1.5">
         <button type="button" onClick={() => setFilter("all")} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", filter === "all" ? "bg-emerald-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}>

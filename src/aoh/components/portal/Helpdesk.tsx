@@ -31,7 +31,7 @@ function useRemote<T,>(loader: () => Promise<T>, interval = 30000) {
       const result = await loader();
       if (mounted.current && token === request.current) { setData(result); setError(''); }
     } catch (err) {
-      if (mounted.current && token === request.current) { setData(undefined); setError(message(err)); }
+      if (mounted.current && token === request.current) setError(message(err));
     } finally { if (mounted.current && token === request.current) setLoading(false); }
   }, [loader]);
   useEffect(() => {
@@ -84,7 +84,7 @@ function TicketThread({ id, manage, onChanged }: { id: string; manage: boolean; 
     finally { setBusy(false); }
   };
   return <section aria-label="Ticket conversation" className={cn(panelClass, 'min-w-0 p-5')}>
-    <div className="mb-4 flex justify-end"><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void reload()}><RefreshCw className="mr-2 h-4 w-4" />Refresh conversation</Button></div>
+    <div className="mb-4 flex justify-end"><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void reload()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh conversation</Button></div>
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh conversation to retry.</p>}
     {!data && !error && <p role="status" className="text-sm text-slate-600">Loading conversation…</p>}
     {data && <>
@@ -159,7 +159,7 @@ function HelpdeskWorkspace({ student, manage }: { student: boolean; manage: bool
       <Input aria-label="Search tickets" placeholder={manage ? 'Subject, student name or full ticket ID…' : 'Subject or full ticket ID…'} value={search} onChange={e => setSearch(e.target.value)} />
       <select aria-label="Filter ticket status" className={selectClass} value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}><option value="all">All statuses</option><option value="open">Open</option><option value="closed">Closed</option></select>
       <select aria-label="Filter ticket category" className={selectClass} value={category} onChange={e => { setCategory(e.target.value); setPage(0); }}><option value="all">All categories</option>{TICKET_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
-      <Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className="mr-2 h-4 w-4" />Refresh queue</Button>
+      <Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh queue</Button>
     </div>
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh queue to retry. If setup is pending, ask an administrator to review the helpdesk migration.</p>}
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

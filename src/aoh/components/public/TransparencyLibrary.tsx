@@ -30,11 +30,18 @@ export default function TransparencyLibrary({ management = false }: { management
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const load = useCallback(async () => {
+  const load = useCallback(async (notify = false) => {
     setLoading(true); setError('');
-    try { setReports(await listReports(manage)); }
-    catch (err) { setReports([]); setError(err instanceof Error ? err.message : 'Unable to load reports.'); }
-    finally { setLoading(false); }
+    try {
+      setReports(await listReports(manage));
+      if (notify) toast.success('Reports refreshed.');
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to load reports.';
+      setError(message);
+      if (notify) toast.error(message);
+      return false;
+    } finally { setLoading(false); }
   }, [manage]);
   useEffect(() => { void load(); }, [load, currentUser?.id]);
   const reset = () => { setEditing(null); setForm(empty()); setFile(null); if (fileRef.current) fileRef.current.value = ''; };
@@ -91,7 +98,7 @@ export default function TransparencyLibrary({ management = false }: { management
       <Input aria-label="Search reports" placeholder="Search reports…" value={search} onChange={e => setSearch(e.target.value)} />
       <select aria-label="Filter report category" className={selectClass} value={category} onChange={e => setCategory(e.target.value)}><option value="all">All categories</option>{REPORT_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
       <select aria-label="Filter reporting year" className={selectClass} value={year} onChange={e => setYear(e.target.value)}><option value="all">All years</option>{[...new Set(reports.map(r => r.reporting_year))].sort((a,b) => b-a).map(y => <option key={y}>{y}</option>)}</select>
-      <Button variant="outline" disabled={loading || busy} onClick={load}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
+      <Button variant="outline" disabled={loading || busy} onClick={() => void load(true)}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
     </div>
     {error && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh to retry.</p>}
     {loading ? <p role="status" className="py-8 text-slate-600">Loading reports…</p> : !error && !visible.length ? <div className="rounded-2xl border border-dashed border-emerald-900/20 bg-white p-10 text-center text-slate-600"><FileText className="mx-auto mb-3 h-8 w-8 text-emerald-700" /><p>{reports.length ? 'No reports match these filters.' : manage ? 'No reports yet. Add your first approved PDF above.' : 'No reports have been published yet. Please check back for official documents.'}</p></div> : <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{visible.map(report => <article key={report.id} className="aoh-card flex min-w-0 flex-col rounded-2xl bg-white p-6 text-slate-900">
