@@ -3,6 +3,7 @@ import type {
   AppState,
   PortalThemeSettings,
   Program,
+  PublicSiteSnapshot,
   SystemSettings,
   WebsiteSettings,
 } from '@/aoh/types';
@@ -51,6 +52,31 @@ const PUBLIC_SETTING_KEYS: (keyof SystemSettings)[] = [
   'intakeStatus',
   'featuredProgramIds',
 ];
+
+/**
+ * Builds the complete Version-1 public-site snapshot written to Supabase on
+ * every admin publish. It carries every public slice in one versioned object so
+ * a single publish makes the whole site current everywhere.
+ */
+export function buildPublicSiteSnapshot(
+  state: AppState,
+  websiteSettings: WebsiteSettings,
+  extra: Pick<PublicSiteSnapshot, 'blogPosts'> = {},
+): PublicSiteSnapshot {
+  const { publicSnapshot: _previous, ...publicWebsite } = websiteSettings;
+  void _previous;
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    siteRevision: websiteSettings.siteRevision ?? Date.now(),
+    settings: pickPublicSettings(state.settings),
+    websiteSettings: publicWebsite as WebsiteSettings,
+    themeSettings: state.themeSettings,
+    programs: state.programs.filter(isPublicProgram).slice(0, MAX_PROGRAMS),
+    announcements: state.announcements.slice(0, MAX_ANNOUNCEMENTS),
+    ...extra,
+  };
+}
 
 export interface PublicContentSnapshot {
   /** ISO time the snapshot was written from a live read. */

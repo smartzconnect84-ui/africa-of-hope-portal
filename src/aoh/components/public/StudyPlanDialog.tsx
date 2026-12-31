@@ -143,7 +143,7 @@ export default function StudyPlanDialog({
               </span>
             </div>
             <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">
-              Your official training plan is submitted and approved in your student portal under <strong>My Training Plan</strong>. Pending plans are not enrolled until an administrator approves them.
+              Your study plan has been sent to admissions for approval. Complete your registration next. You are enrolled and can start learning only after an administrator approves your training plan.
             </p>
             <Button onClick={() => { onOpenChange(false); setDone(false); onApply(program.id); }} className="h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800">
               Continue to registration now <ArrowRight className="h-4 w-4" />

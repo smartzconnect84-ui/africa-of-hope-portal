@@ -119,6 +119,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [warmIndex, setWarmIndex] = useState(-1);
   const prefersReducedMotion = useReducedMotion();
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const touchX = useRef<number | null>(null);
@@ -153,24 +154,32 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
   }, [paused, prefersReducedMotion, safeSlides.length, current]);
 
   const firstImage = safeSlides[0]?.image;
-  const secondImage = safeSlides[1]?.image;
   useEffect(() => {
+    if (!firstImage) return;
     try {
-      [firstImage, secondImage].forEach((src, i) => {
-        if (!src) return;
-        const l = document.createElement("link");
-        l.rel = "preload";
-        l.as = "image";
-        l.href = src;
-        if (i === 0) l.setAttribute("fetchpriority", "high");
-        document.head.appendChild(l);
-      });
+      const l = document.createElement("link");
+      l.rel = "preload";
+      l.as = "image";
+      l.href = firstImage;
+      l.setAttribute("fetchpriority", "high");
+      document.head.appendChild(l);
     } catch {
       /* best-effort */
     }
-  }, [firstImage, secondImage]);
+  }, [firstImage]);
 
   const idx = current % safeSlides.length;
+  // Warm only the next slide image after the page has loaded, instead of
+  // downloading every hero photo during first paint.
+  useEffect(() => {
+    if (safeSlides.length < 2) return;
+    const nextIdx = (idx + 1) % safeSlides.length;
+    let timer: number | undefined;
+    const warm = () => { timer = window.setTimeout(() => setWarmIndex(nextIdx), 700); };
+    if (typeof document !== "undefined" && document.readyState === "complete") warm();
+    else if (typeof window !== "undefined") window.addEventListener("load", warm, { once: true });
+    return () => { if (timer) window.clearTimeout(timer); };
+  }, [idx, safeSlides.length]);
   const slide = safeSlides[idx];
   const lines = sentences(slide.title);
 
@@ -251,22 +260,25 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
     >
       {/* Background image slider */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        {safeSlides.map((s, i) => (
-          <img
-            key={`${s.image}-${i}`}
-            src={s.image}
-            alt=""
-            draggable={false}
-            loading={i === 0 ? "eager" : "lazy"}
-            fetchPriority={i === 0 ? "high" : "low"}
-            decoding="async"
-            className={cn(
-              "aoh-hero-media absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-out",
-              i === idx ? "opacity-100" : "opacity-0",
-              i === idx && !prefersReducedMotion ? "aoh-hero-kenburns" : "",
-            )}
-          />
-        ))}
+        {safeSlides.map((s, i) => {
+          if (i !== idx && i !== warmIndex) return null;
+          return (
+            <img
+              key={`${s.image}-${i}`}
+              src={s.image}
+              alt=""
+              draggable={false}
+              loading={i === idx ? "eager" : "lazy"}
+              fetchPriority={i === idx ? "high" : "low"}
+              decoding="async"
+              className={cn(
+                "aoh-hero-media absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-out",
+                i === idx ? "opacity-100" : "opacity-0",
+                i === idx && !prefersReducedMotion ? "aoh-hero-kenburns" : "",
+              )}
+            />
+          );
+        })}
 
         {/* Light brand scrim: enough ink behind the copy to stay legible while
             the photography reads clearly across the rest of the frame. */}

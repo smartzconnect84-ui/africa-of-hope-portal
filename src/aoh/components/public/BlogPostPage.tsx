@@ -198,7 +198,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
                 onClick={() => onApply?.(program?.id)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
-                {crashProgram ? "Apply for this crashed course" : program ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
+                {crashProgram ? "Apply for this crashed course" : program ? "Plan & Apply" : "Apply now"} <ArrowRight className="h-4 w-4" />
               </button>
             )}
           </div>

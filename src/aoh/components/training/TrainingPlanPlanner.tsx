@@ -119,7 +119,14 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
   const [sites, setSites] = useState<TrainingSite[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState<Draft>(() => makeDraft(guessResidence(currentUser?.address)));
+  const [draft, setDraft] = useState<Draft>(() => {
+    let initialProgram = "";
+    try { initialProgram = sessionStorage.getItem("aoh-plan-program")?.trim() ?? ""; } catch { /* optional */ }
+    return makeDraft(guessResidence(currentUser?.address), initialProgram);
+  });
+  useEffect(() => {
+    try { sessionStorage.removeItem("aoh-plan-program"); } catch { /* optional */ }
+  }, []);
   const [preview, setPreview] = useState<PlanValidation | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [submitting, setSubmitting] = useState(false);

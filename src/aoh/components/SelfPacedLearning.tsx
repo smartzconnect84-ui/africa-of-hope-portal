@@ -6,6 +6,7 @@ import { uploadDocument, documentUrl, DOCUMENT_TYPES, isVideoFile } from "@/aoh/
 import { academicApi, inferMimeFromName, TRAINING_MATERIAL_ACCEPT, validateTrainingMaterialFile, type TrainingMaterial } from "@/aoh/lib/academics";
 import { materialKind, type ViewerState } from "@/aoh/lib/multimedia";
 import { useUploadPercent } from "@/aoh/lib/uploadProgress";
+import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import type { LearningMemory } from "@/aoh/lib/learningMemory";
 import {
   approveParticipation,
@@ -70,6 +71,7 @@ export default function SelfPacedLearning() {
   const uploadPercent = useUploadPercent();
   const { currentUser, state, updateProgram, issueCertificate } = useApp();
   const [participations, setParticipations] = useState<SelfPacedParticipation[]>([]);
+  const [approvedPlanPrograms, setApprovedPlanPrograms] = useState<string[]>([]);
   const [selectedProgramId, setSelectedProgramId] = useState("");
   const [adminProgramId, setAdminProgramId] = useState("");
   const [weeks, setWeeks] = useState<SelfPacedWeek[]>([]);
@@ -192,13 +194,16 @@ export default function SelfPacedLearning() {
     const staff = isInstructor(currentUser.role);
     const loader = staff ? listParticipations() : listParticipations(currentUser.id);
     const progressLoader = staff ? Promise.resolve([]) : listAllProgress(currentUser.id).catch(() => []);
-    void Promise.all([loader, progressLoader])
-      .then(([items, rows]) => {
+    const plansLoader = staff ? Promise.resolve([]) : trainingPlansApi.myPlans(currentUser.id).catch(() => []);
+    void Promise.all([loader, progressLoader, plansLoader])
+      .then(([items, rows, plans]) => {
         if (!active) return;
         setParticipations(items);
         mergeProgressRows(rows);
         if (!staff) {
-          const activeParts = items.filter((p) => p.status === "active");
+          const approved = new Set(plans.filter((plan) => plan.status === "approved").map((plan) => plan.program_id));
+          setApprovedPlanPrograms([...approved]);
+          const activeParts = items.filter((p) => p.status === "active" && approved.has(p.programId));
           if (activeParts.length) {
             let local: { programId?: string; weekId?: string } | null = null;
             try { local = JSON.parse(localStorage.getItem(`aoh-self-paced-last:${currentUser.id}`) || "null") as { programId?: string; weekId?: string } | null; } catch { /* ignore */ }
@@ -229,8 +234,8 @@ export default function SelfPacedLearning() {
         .filter((cohort) => cohort.studentIds.includes(currentUser.id))
         .map((cohort) => cohort.programId),
     );
-    return selfPaced.filter((p) => enrolledPrograms.has(p.id) || cohortPrograms.has(p.id));
-  }, [state.programs, state.cohorts, currentUser]);
+    return selfPaced.filter((p) => approvedPlanPrograms.includes(p.id) && (enrolledPrograms.has(p.id) || cohortPrograms.has(p.id)));
+  }, [state.programs, state.cohorts, currentUser, approvedPlanPrograms]);
 
   // Admin: toggle self-paced on a program
   async function toggleProgramSelfPaced(programId: string, enabled: boolean) {
@@ -304,6 +309,10 @@ export default function SelfPacedLearning() {
     const prog = state.programs.find((p) => p.id === programId);
     const requires = prog?.selfPacedRequiresApproval === true;
     if (currentUser.role === "Student") {
+      if (!approvedPlanPrograms.includes(programId)) {
+        toast.error("Your training plan for this course must be approved before you start self-paced learning.");
+        return;
+      }
       const enrolledPrograms = new Set(currentUser.programIds ?? []);
       const inActiveCohort = state.cohorts.some(
         (cohort) => cohort.programId === programId && cohort.studentIds.includes(currentUser.id),

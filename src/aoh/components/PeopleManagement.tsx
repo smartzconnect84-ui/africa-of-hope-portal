@@ -58,8 +58,8 @@ import { loadEntrancePasses, loadRequirePass } from "@/aoh/lib/entranceTest";
 import { cn } from "@/aoh/lib/utils";
 import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 
-const TH = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500";
-const TD = "px-3 py-2 text-sm text-slate-700";
+const TH = "px-3 py-2 text-left align-top text-[11px] font-semibold uppercase tracking-wide text-slate-500";
+const TD = "px-3 py-3 align-top text-sm text-slate-700";
 
 function statusBadge(status: string) {
   const map: Record<string, string> = {
@@ -74,7 +74,7 @@ function statusBadge(status: string) {
     "Awaiting Payment": "bg-amber-100 text-amber-800",
   };
   return (
-    <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", map[status] ?? "bg-slate-100 text-slate-600")}>
+    <span className={cn("inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold", map[status] ?? "bg-slate-100 text-slate-600")}>
       {status}
     </span>
   );
@@ -95,7 +95,7 @@ export default function PeopleManagement({ initialTab = "staff" }: { initialTab?
   const canSeeStudents = can("students.manage") || can("people.view");
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <SectionHeader
         title="Staff & Students"
         subtitle="Everyone with an account on the portal, in one directory."
@@ -201,9 +201,9 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
         </div>
       </div>
 
-      <div className={cn(panelClass, "hidden overflow-hidden md:block")}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px]">
+      <div className={cn(panelClass, "hidden min-w-0 overflow-hidden min-[1400px]:block")}>
+        <div className="min-w-0 overflow-hidden">
+          <table className="w-full">
             <thead className="border-b border-slate-100 bg-slate-50/70">
               <tr>
                 <th className={TH}>Name</th>
@@ -241,8 +241,8 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
                       </div>
                     </td>
                     <td className={TD}>
-                      <span className="block text-slate-600">{u.email}</span>
-                      <span className="block text-[11px] text-slate-400">{u.phone}</span>
+                      <span className="block break-words text-slate-600">{u.email}</span>
+                      <span className="block break-words text-[11px] text-slate-400">{u.phone}</span>
                     </td>
                     <td className={TD}>
                       {canManage && !isSelf && !lockedByRank ? (
@@ -250,7 +250,7 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
                           value={u.role}
                           onValueChange={(v) => run(u.id, "update", { role: v })}
                         >
-                          <SelectTrigger className="h-8 w-40" data-component-id={`people-edit-role-${rowSlug}`}>
+                          <SelectTrigger className="h-8 w-36 xl:w-44" data-component-id={`people-edit-role-${rowSlug}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -289,7 +289,7 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
         </div>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-3 min-[1400px]:hidden">
         {filtered.length === 0 && (
           <div className={cn(panelClass, "p-4")}>
             <EmptyState icon={Users} title="No staff match this filter" hint="Adjust the search or role filter." />
@@ -310,7 +310,7 @@ function StaffTab({ currentUser, isSuperAdmin }: { currentUser: User | null; isS
                   </button>
                   <p className="break-all font-mono text-[10px] text-emerald-800">ID: {accountId(u)}</p>
                   {u.title && <p className="text-[11px] text-slate-500">{u.title}</p>}
-                  <p className="mt-1 break-all text-xs text-slate-600">{u.email}</p>
+                  <p className="mt-1 break-words text-xs text-slate-600">{u.email}</p>
                   <p className="text-[11px] text-slate-400">{u.phone}</p>
                 </div>
                 <div className="shrink-0">{statusBadge(u.status)}</div>
@@ -612,9 +612,9 @@ function StudentsTab() {
         </div>
       </div>
 
-      <div className={cn(panelClass, "hidden overflow-hidden md:block")}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px]">
+      <div className={cn(panelClass, "hidden min-w-0 overflow-hidden min-[1400px]:block")}>
+        <div className="min-w-0 overflow-hidden">
+          <table className="w-full">
             <thead className="border-b border-slate-100 bg-slate-50/70">
               <tr>
                 <th className={TH}>Name</th>
@@ -642,10 +642,10 @@ function StudentsTab() {
                       </div>
                     </td>
                     <td className={TD}>
-                      <span className="block text-slate-600">{u.email}</span>
-                      <span className="block text-[11px] text-slate-400">{u.phone}</span>
+                      <span className="block break-words text-slate-600">{u.email}</span>
+                      <span className="block break-words text-[11px] text-slate-400">{u.phone}</span>
                     </td>
-                    <td className={TD}>
+                    <td className={cn(TD, "break-words")}>
                       {u.programIds.map((p) => state.programs.find((x) => x.id === p)?.title).filter(Boolean).join(", ") || "-"}
                     </td>
                     <td className={TD}>{statusBadge(u.status)}</td>
@@ -692,7 +692,7 @@ function StudentsTab() {
         </div>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-3 min-[1400px]:hidden">
         {filtered.length === 0 && (
           <div className={cn(panelClass, "p-4")}>
             <EmptyState icon={Users} title="No students match this filter" hint="Adjust the search or filters." />
@@ -709,10 +709,11 @@ function StudentsTab() {
                     <span className="min-w-0 break-words">{u.name}</span>
                   </button>
                   <p className="break-all font-mono text-[10px] text-emerald-800">ID: {accountId(u)}</p>
-                  <p className="mt-1 break-all text-xs text-slate-600">
+                  <p className="mt-1 break-words text-xs text-slate-600">{u.email}</p>
+                  <p className="break-words text-[11px] text-slate-400">{u.phone || "No phone"}</p>
+                  <p className="mt-1 break-words text-xs font-medium text-emerald-800">
                     {u.programIds.map((p) => state.programs.find((x) => x.id === p)?.title).filter(Boolean).join(", ") || "No programme yet"}
                   </p>
-                  <p className="mt-0.5 break-all text-[11px] text-slate-400">{u.email}</p>
                 </div>
                 <div className="shrink-0">{statusBadge(u.status)}</div>
               </div>

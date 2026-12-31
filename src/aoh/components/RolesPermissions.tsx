@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, KeyRound, Lock, RotateCcw, Search, ShieldCheck, Users } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { usePermissions } from "../hooks/usePermission";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, permissionLabelsFor, roleListFrom, type PermissionKey } from "../lib/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, roleListFrom, type PermissionKey } from "../lib/permissions";
 import type { Role } from "../types";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Button } from "@/aoh/components/ui/button";
@@ -72,20 +72,20 @@ export default function RolesPermissions() {
         subtitle="Every switch takes effect immediately, enforced in the database as well as here."
       />
 
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Staff & student roles", value: String(staffAndStudentRoles.length), icon: Users },
+          { label: "Roles", value: String(staffAndStudentRoles.length), icon: Users },
           { label: "Permissions", value: String(catalogue.length), icon: KeyRound },
-          { label: "Permission groups", value: String(groups.length), icon: ShieldCheck },
+          { label: "Groups", value: String(groups.length), icon: ShieldCheck },
           { label: "Locked role", value: "Super Admin", icon: Lock },
         ].map((box) => (
-          <div key={box.label} className={cn(panelClass, "flex items-center gap-3 p-3.5")}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
+          <div key={box.label} className={cn(panelClass, "flex min-w-0 items-center gap-2 p-2.5 sm:gap-3 sm:p-3")}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800 sm:h-10 sm:w-10">
               <box.icon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">{box.value}</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{box.label}</p>
+              <p className="break-words text-sm font-bold leading-5 text-slate-900">{box.value}</p>
+              <p className="text-[9px] font-semibold uppercase leading-4 tracking-normal text-slate-500 sm:text-[10px] sm:tracking-wide">{box.label}</p>
             </div>
           </div>
         ))}
@@ -103,8 +103,8 @@ export default function RolesPermissions() {
               aria-label="Search roles"
             />
           </div>
-          <Badge variant="secondary" className="bg-emerald-50 text-emerald-800">
-            <Lock className="mr-1 h-3 w-3" /> Super Admin always has every permission
+          <Badge variant="secondary" className="h-auto max-w-full whitespace-normal break-words bg-emerald-50 py-1 text-left text-emerald-800">
+            <Lock className="mr-1 h-3 w-3 shrink-0" /> <span className="min-w-0">Super Admin always has every permission</span>
           </Badge>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -132,8 +132,8 @@ export default function RolesPermissions() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-emerald-950">{displayRole(role)}</p>
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
+                    <p className="break-words text-sm font-bold text-emerald-950">{displayRole(role)}</p>
+                    <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-slate-600">
                       {guide?.duty || "Custom role from the live role list."}
                     </p>
                   </div>
@@ -202,9 +202,9 @@ export default function RolesPermissions() {
                       )}
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-800">{perm.label}</p>
-                        <p className="mt-0.5 text-[11px] leading-5 text-slate-500">{perm.description}</p>
-                        <code className="text-[10px] text-slate-400">{perm.key}</code>
+                        <p className="break-words text-sm font-semibold text-slate-800">{perm.label}</p>
+                        <p className="mt-0.5 break-words text-[11px] leading-5 text-slate-500">{perm.description}</p>
+                        <code className="break-all text-[10px] text-slate-400">{perm.key}</code>
                       </div>
                       <Switch
                         checked={checked}
@@ -233,53 +233,6 @@ export default function RolesPermissions() {
             </div>
           )}
         </div>
-      </Reveal>
-
-      <Reveal delay={0.06} className={cn(panelClass, "p-4")}>
-        <SectionHeader
-          title="What each role can do now"
-          subtitle="The duty text is fixed. The permission list is read from the switches above, so the two always match."
-        />
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {STAFF_ROLE_GUIDE.map((g) => (
-            <button
-              key={g.role}
-              type="button"
-              onClick={() => {
-                const role = g.role as Exclude<Role, "Super Admin">;
-                if (staffAndStudentRoles.includes(role)) setActiveRole(role);
-              }}
-              className="flex h-full flex-col rounded-2xl border border-emerald-900/10 bg-white p-4 text-left transition hover:border-emerald-700/30 hover:shadow-md"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-emerald-950">{displayRole(g.role)}</p>
-                <span className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
-                  safeActiveRole === g.role ? "bg-emerald-800 text-white" : "bg-slate-100 text-slate-600",
-                )}>
-                  {grants(g.role as Exclude<Role, "Super Admin">).length} permissions
-                </span>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-slate-600">{g.duty}</p>
-              <p className="mt-3 text-[11px] font-bold uppercase tracking-wide text-emerald-800">Can do now</p>
-              {permissionLabelsFor(g.role as Role, state.rolePermissions).length === 0 ? (
-                <p className="mt-1 text-xs text-slate-500">No permission is on for this role yet.</p>
-              ) : (
-                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-5 text-slate-600">
-                  {permissionLabelsFor(g.role as Role, state.rolePermissions).map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-3 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] leading-5 text-amber-900">
-                <span className="font-semibold">Cannot do: </span>{g.limits}
-              </p>
-            </button>
-          ))}
-        </div>
-        <p className="mt-3 text-xs leading-5 text-slate-500">
-          Create one account per person in Staff and Students (People), picking the matching role. Each email can hold only one account. The switches above decide what the role can do; the boxes only describe the default.
-        </p>
       </Reveal>
     </div>
   );

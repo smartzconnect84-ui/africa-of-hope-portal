@@ -264,6 +264,11 @@ export function mergeWebsiteSettings(
   const rawPublish = raw && typeof raw === "object" ? (raw as { siteRevision?: unknown; sitePublishedAt?: unknown }) : null;
   merged.siteRevision = typeof rawPublish?.siteRevision === "number" ? rawPublish.siteRevision : 0;
   merged.sitePublishedAt = typeof rawPublish?.sitePublishedAt === "string" ? rawPublish.sitePublishedAt : "";
+  const savedSnapshot = raw && typeof raw === "object" ? (raw as { publicSnapshot?: unknown }).publicSnapshot : undefined;
+  merged.publicSnapshot =
+    savedSnapshot && typeof savedSnapshot === "object"
+      ? (savedSnapshot as WebsiteSettings["publicSnapshot"])
+      : undefined;
   const savedPageImages =
     raw && typeof raw === "object" && isPlainObject((raw as { pageImages?: unknown }).pageImages)
       ? (Object.fromEntries(
@@ -678,6 +683,17 @@ export async function fetchState(
   if (bad("fee_transactions")) state.fees = previous.fees;
   if (bad("certificates")) state.certificates = previous.certificates;
   if (bad("announcements")) state.announcements = previous.announcements;
+  // A saved public-site snapshot in Supabase is the full fallback when an
+  // individual public table cannot be read.
+  const publicSnapshot = settingsPair.websiteSettings.publicSnapshot;
+  if (publicSnapshot) {
+    if (bad("programs", "program_modules") && Array.isArray(publicSnapshot.programs) && publicSnapshot.programs.length > 0) {
+      state.programs = publicSnapshot.programs;
+    }
+    if (bad("announcements") && Array.isArray(publicSnapshot.announcements)) {
+      state.announcements = publicSnapshot.announcements;
+    }
+  }
   if (bad("system_settings")) {
     state.settings = previous.settings;
     state.websiteSettings = previous.websiteSettings;

@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { Input } from "@/aoh/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
 import { DELIVERY_META, durationLabel, modesPresent, programModes } from "@/aoh/lib/programDelivery";
-import StudyPlanDialog from "./StudyPlanDialog";
 import type { DeliveryMode, Program } from "@/aoh/types";
 import { ScrollReveal, StaggerGroup } from "./motion";
 import { useApp } from "@/aoh/context/AppContext";
@@ -34,8 +33,6 @@ export default function ProgrammesPage({
   const [track, setTrack] = useState("All");
   const [skill, setSkill] = useState("All");
   const [mode, setMode] = useState<"All" | DeliveryMode | "self_paced">("All");
-  const [plannerOpen, setPlannerOpen] = useState(false);
-  const [planProgram, setPlanProgram] = useState<Program | null>(null);
 
   const tracks = useMemo(() => {
     const set = new Set<string>();
@@ -77,11 +74,6 @@ export default function ProgrammesPage({
     });
     return Array.from(map.entries());
   }, [filtered]);
-
-  const openPlanner = (program: Program) => {
-    setPlanProgram(program);
-    setPlannerOpen(true);
-  };
 
   return (
     <div className="min-h-[70dvh] bg-[#f6f8f7]">
@@ -200,7 +192,7 @@ export default function ProgrammesPage({
                 </ScrollReveal>
                 <StaggerGroup className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((program) => (
-                    <ProgramCard key={program.id} program={program} onPlan={openPlanner} />
+                    <ProgramCard key={program.id} program={program} onApply={onApply} />
                   ))}
                 </StaggerGroup>
               </div>
@@ -224,13 +216,6 @@ export default function ProgrammesPage({
 
         <LearningArrangementCards />
       </section>
-
-      <StudyPlanDialog
-        program={planProgram}
-        open={plannerOpen}
-        onOpenChange={setPlannerOpen}
-        onApply={onApply}
-      />
     </div>
   );
 }

@@ -379,11 +379,18 @@ function PendingNotice({ user, onSignOut }: { user: User; onSignOut: () => void 
 export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPublic: () => void; initialTab: AuthTab }) {
   const { currentUser, logout } = useApp();
   const [view, setView] = useState(() => {
+    try {
+      const pending = sessionStorage.getItem("aoh-portal-open-view");
+      if (pending) return pending;
+    } catch { /* optional */ }
     const remembered = peekNavSlot("portalView");
     if (remembered) return remembered;
     try { return localStorage.getItem("aoh-portal-view") || "dashboard"; }
     catch { return "dashboard"; }
   });
+  useEffect(() => {
+    try { sessionStorage.removeItem("aoh-portal-open-view"); } catch { /* optional */ }
+  }, []);
   // Back / Forward (browser, Android button, swipe) move between portal modules.
   useNavSlot("portalView", view, setView);
   const { ctx, views } = useVisiblePortalViews();

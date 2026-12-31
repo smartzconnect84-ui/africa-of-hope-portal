@@ -206,7 +206,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                       onClick={() => onApply?.(fp?.id)}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
                     >
-                      {crash ? "Apply for this crashed course" : fp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" />
+                      {crash ? "Apply for this crashed course" : fp ? "Plan & Apply" : "Apply now"} <ArrowRight className="h-4 w-4" />
                     </button>
                   )}
                 </div>
@@ -259,7 +259,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                         onClick={() => { if (!closed) onApply?.(cp?.id); }}
                         className={closed ? "inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-300 px-4 py-2 text-sm font-semibold text-slate-700" : "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"}
                       >
-                        {closed ? "Closed" : <>{crash ? "Apply for this crashed course" : cp ? "Apply for this programme" : "Apply now"} <ArrowRight className="h-4 w-4" /></>}
+                        {closed ? "Closed" : <>{crash ? "Apply for this crashed course" : cp ? "Plan & Apply" : "Apply now"} <ArrowRight className="h-4 w-4" /></>}
                       </button>
                     </div>
                   );

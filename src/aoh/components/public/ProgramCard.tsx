@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { ChevronRight, Clock3, Globe, Laptop, MapPin, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { useApp } from "@/aoh/context/AppContext";
 import { programCode } from "@/aoh/lib/identifiers";
 import { programSlug } from "@/aoh/lib/programSlugs";
 import {
-  DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, isProgramClosed, programModes,
+  DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, isCrashedCourse, isProgramClosed, programModes,
 } from "@/aoh/lib/programDelivery";
 import type { DeliveryMode, Program } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
@@ -28,18 +29,31 @@ export default function ProgramCard({
   onApply,
   compact = false,
   className,
+  editable = false,
+  titleBadge,
+  extra,
+  adminActions,
 }: {
   program: Program;
   onPlan?: (program: Program) => void;
   onApply?: (programId?: string) => void;
   compact?: boolean;
   className?: string;
+  /** Builder mode: show the upload/reset cover controls. */
+  editable?: boolean;
+  /** Builder-only badge beside the title (for example Draft). */
+  titleBadge?: ReactNode;
+  /** Extra builder-only details such as schedule and modules. */
+  extra?: ReactNode;
+  /** Builder-only action row; replaces the public Apply/Share buttons. */
+  adminActions?: ReactNode;
 }) {
   const { state } = useApp();
   const closed = isProgramClosed(program);
+  const crash = isCrashedCourse(program);
   const cost = costSummary(program, state.settings);
   const modes = programModes(program);
-  const primaryLabel = onPlan ? "Plan & Apply" : "Apply";
+  const primaryLabel = crash ? "Apply" : "Plan & Apply";
   const runPrimary = () => {
     if (closed) return;
     if (onPlan) onPlan(program);
@@ -54,7 +68,7 @@ export default function ProgramCard({
       )}
     >
       <div className="relative">
-        <ProgramCover program={program} className="aoh-card-media" />
+        <ProgramCover program={program} editable={editable} className="aoh-card-media" />
         <span className="absolute left-3 top-3 z-10 rounded-full bg-emerald-950/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-300 shadow lg:backdrop-blur">
           {closed ? "Closed" : `Registration ${cost.registration}`}
         </span>
@@ -63,9 +77,12 @@ export default function ProgramCard({
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
           {program.category || "Certificate programme"}
         </p>
-        <h3 className={cn("mt-2 font-bold leading-tight tracking-tight text-emerald-950", compact ? "line-clamp-2 text-lg" : "text-xl")}>
-          {program.title}
-        </h3>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
+          <h3 className={cn("font-bold leading-tight tracking-tight text-emerald-950", compact ? "line-clamp-2 text-lg" : "text-xl")}>
+            {program.title}
+          </h3>
+          {titleBadge ? <div className="flex shrink-0 flex-wrap justify-end gap-1">{titleBadge}</div> : null}
+        </div>
         <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-emerald-800">
           <Clock3 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
           {durationLabel(program)} · {modes.map((m) => DELIVERY_META[m].short).join(" · ")}
@@ -101,24 +118,29 @@ export default function ProgramCard({
             </div>
           </dl>
         )}
-        <div className="mt-4 flex items-center justify-between gap-3 text-[11px] text-slate-500">
-          <span className="min-w-0 truncate font-mono">Code {programCode(program)}</span>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <span className="min-w-0 break-all font-mono">Program code: {programCode(program)}</span>
           <a href={`/programmes/${programSlug(program.title, program.id)}`} className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700 underline-offset-2 hover:underline">
             View details <ChevronRight className="h-3.5 w-3.5" />
           </a>
         </div>
-        <div className="mt-5 flex flex-col gap-2">
-          <motion.button
-            type="button"
-            onClick={runPrimary}
-            disabled={closed}
-            {...buttonMotionProps}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-          >
-            {closed ? "Applications closed" : primaryLabel} {!closed && <ChevronRight className="h-4 w-4" />}
-          </motion.button>
-          <WhatsAppShareButton program={program} label="Share to WhatsApp" />
-        </div>
+        {extra}
+        {adminActions ? (
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-emerald-900/10 pt-3">{adminActions}</div>
+        ) : (
+          <div className="mt-5 flex flex-col gap-2">
+            <motion.button
+              type="button"
+              onClick={runPrimary}
+              disabled={closed}
+              {...buttonMotionProps}
+              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+            >
+              {closed ? "Applications closed" : primaryLabel} {!closed && <ChevronRight className="h-4 w-4" />}
+            </motion.button>
+            <WhatsAppShareButton program={program} label="Share to WhatsApp" />
+          </div>
+        )}
       </div>
     </article>
   );

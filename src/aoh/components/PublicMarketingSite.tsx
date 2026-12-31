@@ -23,6 +23,9 @@ import Marquee from "./animata/container/marquee";
 import BrandLockup from "./brand/BrandLockup";
 import ProgrammesPage from "./public/ProgrammesPage";
 import ProgrammeDetailPage from "./public/ProgrammeDetailPage";
+import StudyPlanDialog from "./public/StudyPlanDialog";
+import { isCrashedCourse } from "@/aoh/lib/programDelivery";
+import type { Program } from "@/aoh/types";
 import PoliciesPage from "./public/PoliciesPage";
 import CookiesPage from "./public/CookiesPage";
 import AboutPage from "./public/AboutPage";
@@ -217,7 +220,7 @@ function HomeAnchorScroll({ anchor, reduceMotion, supportReady, scrollKey }: { a
 }
 
 export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: (tab?: AuthTab) => void }) {
-  const { state, live, loading, reloadKey } = useApp();
+  const { state, live, loading, reloadKey, currentUser } = useApp();
   const { t } = useLocale();
   // The site reads its copy from the live database. If that read fails, the last
   // saved copy is shown; say so instead of passing it off as current.
@@ -346,11 +349,46 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
   }, []);
   const reduceMotion = useReducedMotion();
   const { device } = useDevice();
-  const openApply = (programId?: string) => {
+  const [planProgram, setPlanProgram] = useState<Program | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
+  const proceedApply = (programId?: string) => {
     // Generic CTA buttons pass this directly as onClick, so React would hand a
     // MouseEvent in as the first argument — only persist real string ids.
     if (typeof programId === "string" && programId.trim()) setPendingProgramApply(programId.trim());
     onEnterPortal("register");
+  };
+  const openApply = (programId?: string) => {
+    // Every programme Apply button opens the study-plan step first, except a
+    // short Crashed Course, which goes straight to registration.
+    // Signed-in applicants go directly to the portal training-plan planner.
+    if (typeof programId === "string" && programId.trim()) {
+      const id = programId.trim();
+      const program = publicPrograms.find((p) => p.id === id);
+      if (program && !isCrashedCourse(program)) {
+        if (currentUser) {
+          try {
+            sessionStorage.setItem("aoh-plan-program", id);
+            sessionStorage.setItem("aoh-portal-open-view", "training-plans");
+          } catch { /* optional */ }
+          onEnterPortal("signin");
+          return;
+        }
+        setPlanProgram(program);
+        setPlanOpen(true);
+        return;
+      }
+      proceedApply(id);
+      return;
+    }
+    if (currentUser) {
+      try {
+        sessionStorage.removeItem("aoh-plan-program");
+        sessionStorage.setItem("aoh-portal-open-view", "training-plans");
+      } catch { /* optional */ }
+      onEnterPortal("signin");
+      return;
+    }
+    proceedApply();
   };
   const openLogin = () => onEnterPortal("signin");
 
@@ -990,6 +1028,12 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
         hidden={view.type === "blog" || view.type === "blogPost" || view.type === "institutional-profile"}
         onExplore={() => { navigate("/programmes"); }}
         onApply={openApply}
+      />
+      <StudyPlanDialog
+        program={planProgram}
+        open={planOpen}
+        onOpenChange={(open) => { setPlanOpen(open); if (!open) setPlanProgram(null); }}
+        onApply={proceedApply}
       />
       <PromotionSpotlight
         surface="public"

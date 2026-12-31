@@ -36,7 +36,7 @@ import { defaultSettings, defaultThemeSettings, defaultWebsiteSettings, initialS
 import { DEFAULT_ROLE_PERMISSIONS, type PermissionKey } from "../lib/permissions";
 import { certificatesApi } from "../lib/certificates";
 import { academicApi } from "../lib/academics";
-import { applyCachedPublicContent, savePublicContent } from "../lib/publicContentCache";
+import { applyCachedPublicContent, buildPublicSiteSnapshot, savePublicContent } from "../lib/publicContentCache";
 import { PENDING_APPLICATION_STATUSES } from "../lib/applicationStatus";
 
 // v5: the roles & permissions migration tightens RLS considerably, so a
@@ -375,14 +375,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(() => {
     const currentUser = state.users.find((u) => u.id === sessionUserId) ?? null;
 
-    const publishWebsiteSettings = async (websiteSettings: WebsiteSettings) => {
+    const publishWebsiteSettings = async (websiteSettings: WebsiteSettings, stateOverride?: Partial<AppState>) => {
       // Every publish writes a complete, versioned public-site snapshot to the
       // newest system_settings row. The revision lets every open public page
       // detect the new version through realtime (and the safety poll).
-      const published: WebsiteSettings = {
+      const base: WebsiteSettings = {
         ...websiteSettings,
         siteRevision: Date.now(),
         sitePublishedAt: new Date().toISOString(),
+      };
+      let blogPosts: unknown[] | undefined;
+      try {
+        const { data: blogRows } = await supabase
+          .from("blog_posts")
+          .select("*")
+          .order("published_at", { ascending: false })
+          .limit(250);
+        if (blogRows) blogPosts = blogRows as unknown[];
+      } catch {
+        /* public snapshot stays valid without the blog archive */
+      }
+      const snapshotState: AppState = {
+        ...stateRef.current,
+        ...stateOverride,
+        websiteSettings: base,
+      };
+      const published: WebsiteSettings = {
+        ...base,
+        publicSnapshot: buildPublicSiteSnapshot(snapshotState, base, { blogPosts }),
       };
       // Save only this column so parallel system/appearance saves are preserved.
       const error = await persistSettingsPatch({ website_settings: published });
@@ -390,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState((s) => ({ ...s, websiteSettings: published }));
         // Publish the new copy to this device immediately: the public preview and
         // the offline copy must never show the previous version after a save.
-        savePublicContent({ ...stateRef.current, websiteSettings: published }, { programs: false, announcements: false });
+        savePublicContent({ ...stateRef.current, ...stateOverride, websiteSettings: published }, { programs: false, announcements: false });
       }
       return error;
     };
@@ -785,12 +805,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
               },
             },
           };
+          const nextPrograms = [...stateRef.current.programs, program];
           setState((s) => ({
             ...s,
-            programs: [...s.programs, program],
+            programs: nextPrograms,
             websiteSettings: nextWebsiteSettings,
           }));
-          await publishWebsiteSettings(nextWebsiteSettings);
+          await publishWebsiteSettings(nextWebsiteSettings, { programs: nextPrograms });
           await refresh();
           return null;
         } catch (err) {
@@ -873,12 +894,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
               },
             },
           };
+          const nextPrograms2 = stateRef.current.programs.map((p) => (p.id === id ? { ...p, ...rest, ...(nextModules ? { modules: nextModules } : null) } : p));
           setState((s) => ({
             ...s,
-            programs: s.programs.map((p) => (p.id === id ? { ...p, ...rest, ...(nextModules ? { modules: nextModules } : null) } : p)),
+            programs: nextPrograms2,
             websiteSettings: nextWebsiteSettings2,
           }));
-          await publishWebsiteSettings(nextWebsiteSettings2);
+          await publishWebsiteSettings(nextWebsiteSettings2, { programs: nextPrograms2 });
           await refresh();
           return null;
         } catch (err) {
@@ -900,12 +922,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
               },
             },
           };
+          const nextPrograms3 = stateRef.current.programs.filter((p) => p.id !== id);
           setState((s) => ({
             ...s,
-            programs: s.programs.filter((p) => p.id !== id),
+            programs: nextPrograms3,
             websiteSettings: nextWebsiteSettings3,
           }));
-          await publishWebsiteSettings(nextWebsiteSettings3);
+          await publishWebsiteSettings(nextWebsiteSettings3, { programs: nextPrograms3 });
           await refresh();
           return null;
         } catch (err) {

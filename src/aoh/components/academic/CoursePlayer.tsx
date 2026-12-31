@@ -30,6 +30,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow, type TrainingMaterial } from "@/aoh/lib/academics";
 import { computeLeafLocks, settingsMap } from "@/aoh/lib/cohorts";
 import { useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
+import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import {
   LESSON_TYPE_LABEL,
   buildUnitTree,
@@ -191,6 +192,7 @@ export default function CoursePlayer() {
   const [materials, setMaterials] = useState<TrainingMaterial[]>([]);
   const [progress, setProgress] = useState<StudentProgressRow[]>([]);
   const [cohortSettingMap, setCohortSettingMap] = useState<Record<string, CohortSettings>>({});
+  const [approvedProgramIds, setApprovedProgramIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cohortId, setCohortId] = useState("");
@@ -238,6 +240,8 @@ export default function CoursePlayer() {
       setError("");
       try {
         const staff = currentUser.role !== "Student";
+        const plans = staff ? [] : await trainingPlansApi.myPlans(currentUser.id).catch(() => []);
+        const approved = new Set(plans.filter((plan) => plan.status === "approved").map((plan) => plan.program_id));
         const [u, m, p, cs] = await Promise.all([
           staff ? academicApi.units() : academicApi.units(currentUser.programIds, currentUser.cohortIds),
           staff ? academicApi.materials() : academicApi.materials(currentUser.programIds, currentUser.cohortIds),
@@ -245,8 +249,10 @@ export default function CoursePlayer() {
           academicApi.cohortSettings().catch(() => [] as CohortSettings[]),
         ]);
         if (cancelled) return;
-        setUnits(u.filter((row) => row.status === "approved" && !row.archived_at));
-        setMaterials(m.filter((row) => row.status === "approved" && !row.archived_at));
+        const allowed = (programId: string) => staff || approved.has(programId);
+        setApprovedProgramIds([...approved]);
+        setUnits(u.filter((row) => row.status === "approved" && !row.archived_at && allowed(row.program_id)));
+        setMaterials(m.filter((row) => row.status === "approved" && !row.archived_at && allowed(row.program_id)));
         setProgress(p);
         setCohortSettingMap(settingsMap(cs));
       } catch (err) {
@@ -262,14 +268,14 @@ export default function CoursePlayer() {
   useEffect(() => { try { localStorage.setItem(LOW_DATA_KEY, lowData ? "1" : "0"); } catch { /* storage unavailable */ } }, [lowData]);
 
   const availableCohorts = useMemo(() => {
-    const list = state.cohorts.filter((c) => (isStudent ? Boolean(currentUser?.cohortIds.includes(c.id)) : true));
+    const list = state.cohorts.filter((c) => (isStudent ? Boolean(currentUser?.cohortIds.includes(c.id)) && approvedProgramIds.includes(c.programId) : true));
     return [...list].sort((a, b) => {
       const aHas = units.some((u) => u.cohort_id === a.id) ? 0 : 1;
       const bHas = units.some((u) => u.cohort_id === b.id) ? 0 : 1;
       if (aHas !== bHas) return aHas - bHas;
       return a.name.localeCompare(b.name);
     });
-  }, [state.cohorts, isStudent, currentUser?.cohortIds, units]);
+  }, [state.cohorts, isStudent, currentUser?.cohortIds, units, approvedProgramIds]);
 
   // Restore the last opened course when the student returns, unless a lesson resume already chose one.
   useEffect(() => {

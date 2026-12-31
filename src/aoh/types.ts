@@ -423,7 +423,21 @@ export interface CertificateBranding {
   signatories: CertificateSignatory[];
 }
 
+export interface PublicSiteSnapshot {
+  version: 1;
+  savedAt: string;
+  siteRevision: number;
+  settings: Partial<SystemSettings>;
+  websiteSettings: WebsiteSettings;
+  themeSettings: PortalThemeSettings;
+  programs: Program[];
+  announcements: Announcement[];
+  blogPosts?: unknown[];
+}
+
 export interface WebsiteSettings {
+  /** Complete published public-site snapshot stored in Supabase on every publish. */
+  publicSnapshot?: PublicSiteSnapshot;
   aboutPage?: import('./data/publicPresentation').AboutContent;
   /** Editable public programme announcement popup (text, image, buttons, timing and promoted programmes). */
   programPopup?: import('./data/publicPresentation').ProgramPopupSettings;

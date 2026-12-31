@@ -399,7 +399,18 @@ export async function fetchPublishedInstitutionalProfile(): Promise<Institutiona
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(explainError(error.message));
-  return (data as InstitutionalProfileVersionRow | null) ?? null;
+  const row = data as InstitutionalProfileVersionRow | null;
+  if (!row) return null;
+  // Merge the current code defaults into every published payload so newly
+  // added cover fields (such as the ambassador portrait and caption) appear
+  // immediately on older published versions without re-publishing.
+  const fallback = createDefaultInstitutionalProfile();
+  return {
+    ...row,
+    document: normalizeDocument(row.document, fallback.document),
+    design: normalizeDesign(row.design, fallback.design),
+    settings: normalizeExportSettings(row.settings, fallback.settings),
+  };
 }
 
 // ── Media library ----------------------------------------------------------------

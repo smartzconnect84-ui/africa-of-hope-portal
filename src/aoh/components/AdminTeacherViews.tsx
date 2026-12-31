@@ -36,7 +36,7 @@ import {
   validateGradeEvalSettings,
   type GradeEvalSettings,
 } from "@/aoh/lib/gradeEvaluation";
-import ProgramCover from "./ProgramCover";
+import ProgramCard from "./public/ProgramCard";
 import TermReportCards from "./academic/TermReportCards";
 import ClassroomDashboardCard from "./classroom/ClassroomDashboardCard";
 
@@ -460,68 +460,50 @@ export function ProgramBuilder() {
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {state.programs.map((p) => (
-          <Reveal key={p.id} className="aoh-card aoh-glass flex flex-col overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-[0_22px_50px_-34px_rgba(18,22,19,0.5)]">
-            <div className="relative">
-              <ProgramCover program={p} editable className="aoh-card-media" />
-              <span className="absolute left-3 top-3 z-10 rounded-full bg-emerald-950/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-300 shadow lg:backdrop-blur">
-                {isProgramClosed(p) ? "Closed" : `Registration ${formatCurrency(p.tuition)}`}
-              </span>
-            </div>
-            <div className="flex flex-1 flex-col p-5 sm:p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">{p.category || "Certificate programme"}</p>
-              <div className="mt-2 flex items-start justify-between gap-3">
-                <h3 className="text-lg font-bold leading-tight tracking-tight text-emerald-950">{p.title}</h3>
-                <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                  {(p.published ?? true) ? null : <Badge variant="secondary">Draft</Badge>}
-                  {isProgramClosed(p) && <Badge variant="secondary" className="bg-rose-100 text-rose-800">Closed</Badge>}
-                </div>
-              </div>
-              <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(p)}</p>
-              <p className="mt-2 text-sm font-medium text-emerald-800">
-                {p.durationWeeks || p.durationDays ? durationLabel(p) : "Duration not set"} · {programModes(p).map((m) => DELIVERY_META[m].short).join(" · ")}
-              </p>
-              <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{p.description}</p>
-              <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-emerald-900/10 pt-4">
-                <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Registration</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-emerald-950">{formatCurrency(p.tuition)}</dd>
-                </div>
-                <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Duration</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-emerald-950">{p.durationWeeks || p.durationDays ? durationLabel(p) : "Not set"}</dd>
-                </div>
-              </dl>
-              <p className="mt-3 text-[11px] leading-5 text-slate-500">
-                {programModes(p).map((m) => `${DELIVERY_META[m].short}: ${scheduleLabel(m)}`).join(" · ")}
-              </p>
-              {p.expiresAt && (
-                <p className="mt-1 text-[11px] text-slate-500">{isProgramClosed(p) ? "Closed" : "Closes"} {new Date(p.expiresAt).toLocaleString()}</p>
-              )}
-              <div className="mt-4 space-y-2 border-t border-emerald-900/10 pt-3">
-                {p.modules.map((m) => (
-                  <div key={m.id} className="flex items-start gap-3 text-sm">
-                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-emerald-800/10 text-[11px] font-semibold text-emerald-800">
-                      {m.weeks}w
-                    </span>
-                    <span>
-                      <span className="block font-medium text-slate-800">{m.title}</span>
-                      <span className="block text-xs text-slate-500">{m.summary}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-                <GraduationCap className="h-4 w-4 text-amber-500" /> {p.certification}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-emerald-900/10 pt-3">
-                <Button size="sm" variant="outline" onClick={() => openEdit(p.id)}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit full setup</Button>
-                <Button size="sm" variant="outline" onClick={() => togglePublish(p.id)}>{(p.published ?? true) ? "Hide" : "Publish"}</Button>
-                <Button size="sm" variant="outline" onClick={() => void toggleClosed(p)}>
-                  {isProgramClosed(p) ? <><Unlock className="mr-1 h-3.5 w-3.5" /> Reopen</> : <><Lock className="mr-1 h-3.5 w-3.5" /> Close</>}
-                </Button>
-                <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700" onClick={() => removeProgram(p.id)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Delete</Button>
-              </div>
-            </div>
+          <Reveal key={p.id} className="h-full">
+            <ProgramCard
+              program={p}
+              editable
+              titleBadge={(p.published ?? true) ? null : <Badge variant="secondary">Draft</Badge>}
+              extra={
+                <>
+                  <p className="mt-3 text-[11px] leading-5 text-slate-500">
+                    {programModes(p).map((m) => `${DELIVERY_META[m].short}: ${scheduleLabel(m)}`).join(" · ")}
+                  </p>
+                  {p.expiresAt && (
+                    <p className="mt-1 text-[11px] text-slate-500">{isProgramClosed(p) ? "Closed" : "Closes"} {new Date(p.expiresAt).toLocaleString()}</p>
+                  )}
+                  {p.modules.length > 0 && (
+                    <div className="mt-4 space-y-2 border-t border-emerald-900/10 pt-3">
+                      {p.modules.map((m) => (
+                        <div key={m.id} className="flex items-start gap-3 text-sm">
+                          <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-emerald-800/10 text-[11px] font-semibold text-emerald-800">
+                            {m.weeks}w
+                          </span>
+                          <span>
+                            <span className="block font-medium text-slate-800">{m.title}</span>
+                            <span className="block text-xs text-slate-500">{m.summary}</span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
+                    <GraduationCap className="h-4 w-4 text-amber-500" /> {p.certification}
+                  </p>
+                </>
+              }
+              adminActions={
+                <>
+                  <Button size="sm" variant="outline" onClick={() => openEdit(p.id)}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit full setup</Button>
+                  <Button size="sm" variant="outline" onClick={() => togglePublish(p.id)}>{(p.published ?? true) ? "Hide" : "Publish"}</Button>
+                  <Button size="sm" variant="outline" onClick={() => void toggleClosed(p)}>
+                    {isProgramClosed(p) ? <><Unlock className="mr-1 h-3.5 w-3.5" /> Reopen</> : <><Lock className="mr-1 h-3.5 w-3.5" /> Close</>}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-rose-600 hover:text-rose-700" onClick={() => removeProgram(p.id)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Delete</Button>
+                </>
+              }
+            />
           </Reveal>
         ))}
       </div>

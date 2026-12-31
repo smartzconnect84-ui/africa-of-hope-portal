@@ -67,10 +67,10 @@ export default function ProgrammeDetailPage({
           "Complete the course and collect your verifiable certificate.",
         ]
       : [
-          "Click Apply for this programme and create an account or sign in.",
-          "Complete the online form and choose your learning arrangement.",
-          "Pay the registration package (or half to reserve a seat), then submit your training plan in your portal for administrative approval.",
-          "Finish within the course duration to receive your verifiable certificate.",
+          "Click Plan & Apply for this programme to open the study plan.",
+          "Choose your learning arrangement and weekly schedule, then send the plan to admissions for approval.",
+          "Create your account and pay the registration package (or half to reserve a seat).",
+          "Start learning after an administrator approves your training plan, and finish within the course duration to receive your verifiable certificate.",
         ]
     : [
         "Open the Admissions page and complete the online form in minutes.",
@@ -202,7 +202,7 @@ export default function ProgrammeDetailPage({
               onClick={() => onApply(program?.id)}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-amber-300"
             >
-              {crashProgram ? "Apply for this crashed course" : program ? "Apply for this programme" : "Apply for this course"}{" "}
+              {crashProgram ? "Apply for this crashed course" : program ? "Plan & Apply" : "Apply for this course"}{" "}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <a

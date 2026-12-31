@@ -44,6 +44,7 @@ import {
 import { useApp } from "./context/AppContext";
 import { usePermissions, type PermissionsApi } from "./hooks/usePermission";
 import type { PermissionKey } from "./lib/permissions";
+import { trainingPlansApi } from "./lib/trainingPlans";
 import type { Role, User } from "./types";
 
 const AdminDashboard = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.AdminDashboard })));
@@ -271,6 +272,56 @@ const QUIZ_PERMISSIONS: PermissionKey[] = [
   "quizzes.view_results",
 ];
 
+function useStudentPlanGate(enabled: boolean, userId: string | undefined, refreshKey: string) {
+  const [gate, setGate] = useState<"loading" | "ok" | "blocked">(enabled ? "loading" : "ok");
+  useEffect(() => {
+    if (!enabled || !userId) { setGate("ok"); return; }
+    let mounted = true;
+    const check = () => {
+      trainingPlansApi.myPlans(userId)
+        .then((rows) => {
+          if (mounted) setGate(rows.some((plan) => plan.status === "approved") ? "ok" : "blocked");
+        })
+        .catch(() => { if (mounted) setGate("blocked"); });
+    };
+    check();
+    const onFocus = () => { if (document.visibilityState === "visible") check(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      mounted = false;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [enabled, userId, refreshKey]);
+  return gate;
+}
+
+function PlanApprovalGate({ gate, onOpenPlan }: { gate: "loading" | "ok" | "blocked"; onOpenPlan: () => void }) {
+  return (
+    <div className="mx-auto max-w-xl rounded-3xl border border-amber-900/15 bg-amber-50 p-6 text-center">
+      {gate === "loading" ? (
+        <p className="text-sm font-semibold text-amber-900">Checking your training plan status…</p>
+      ) : (
+        <>
+          <CalendarRange className="mx-auto h-8 w-8 text-amber-700" aria-hidden="true" />
+          <h2 className="mt-3 text-lg font-bold text-emerald-950">Training plan approval required</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-700">
+            Submit your study plan in My Training Plan. An administrator must approve it before you can enrol or start any course, study material or self-paced learning.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenPlan}
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            Go to My Training Plan
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Learning hub: courses, plans, builder, materials, self-paced study and library. */
 function LearningHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string }) {
   const isStudent = ctx.role === "Student";
@@ -291,15 +342,26 @@ function LearningHub({ ctx, initial }: { ctx: PortalViewContext; initial?: strin
   }
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
+  const planGate = useStudentPlanGate(isStudent, ctx.currentUser?.id, active);
+  const learningLocked = isStudent && active !== "plan" && active !== "builder" && planGate !== "ok";
   return (
     <div>
       <HubTabBar tabs={tabs} active={active} onChange={setTab} label="Learning sections" />
-      {active === "courses" && <CoursePlayer />}
-      {active === "plan" && <AcademicPlanning />}
-      {active === "builder" && <LessonBuilder />}
-      {active === "materials" && <MyStudyMaterials />}
-      {active === "self-paced" && <SelfPacedLearning />}
-      {active === "library" && <RecommendedTraining />}
+      {learningLocked ? (
+        <PlanApprovalGate
+          gate={planGate}
+          onOpenPlan={() => { setTab("plan"); window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "training-plans" })); }}
+        />
+      ) : (
+        <Suspense fallback={<div className="grid min-h-[30vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
+          {active === "courses" && <CoursePlayer />}
+          {active === "plan" && (isStudent ? <TrainingPlanPlanner /> : <AcademicPlanning />)}
+          {active === "builder" && <LessonBuilder />}
+          {active === "materials" && <MyStudyMaterials />}
+          {active === "self-paced" && <SelfPacedLearning />}
+          {active === "library" && <RecommendedTraining />}
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -326,15 +388,26 @@ function AssessmentsHub({ ctx, initial }: { ctx: PortalViewContext; initial?: st
   }
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
+  const planGate = useStudentPlanGate(isStudent, ctx.currentUser?.id, active);
+  const assessmentLocked = isStudent && (active === "assignments" || active === "quizzes") && planGate !== "ok";
   return (
     <div>
       <HubTabBar tabs={tabs} active={active} onChange={setTab} label="Assessment and results sections" />
-      {active === "assignments" && (isStudent ? <AssignmentInbox /> : <GradeEvaluation />)}
-      {active === "assignment-inbox" && <AssignmentInbox />}
-      {active === "quizzes" && (isStudent ? <StudentQuizzes /> : <QuizBuilder />)}
-      {active === "reports" && <TermReportCards />}
-      {active === "appeals" && <GradeAppeals key={`${ctx.currentUser?.id}:${ctx.role}`} />}
-      {active === "sheets" && <GradeSheetSamples />}
+      {assessmentLocked ? (
+        <PlanApprovalGate
+          gate={planGate}
+          onOpenPlan={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "training-plans" }))}
+        />
+      ) : (
+        <Suspense fallback={<div className="grid min-h-[30vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
+          {active === "assignments" && (isStudent ? <AssignmentInbox /> : <GradeEvaluation />)}
+          {active === "assignment-inbox" && <AssignmentInbox />}
+          {active === "quizzes" && (isStudent ? <StudentQuizzes /> : <QuizBuilder />)}
+          {active === "reports" && <TermReportCards />}
+          {active === "appeals" && <GradeAppeals key={`${ctx.currentUser?.id}:${ctx.role}`} />}
+          {active === "sheets" && <GradeSheetSamples />}
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -354,14 +427,25 @@ function ClassesHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string
   if (ctx.isSignedIn) tabs.push({ key: "classroom", label: "Virtual Classroom" });
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
+  const planGate = useStudentPlanGate(isStudent, ctx.currentUser?.id, active);
+  const classLocked = isStudent && active !== "plan" && planGate !== "ok";
   return (
     <div>
       <HubTabBar tabs={tabs} active={active} onChange={setTab} label="Class and schedule sections" />
-      {active === "cohorts" && <CohortLearning canManage={ctx.can("cohorts.manage")} />}
-      {active === "timetable" && <CohortTimetable />}
-      {active === "calendar" && <StudentCalendar />}
-      {active === "plan" && <StudyPlanner />}
-      {active === "classroom" && <VirtualClassroom />}
+      {classLocked ? (
+        <PlanApprovalGate
+          gate={planGate}
+          onOpenPlan={() => { setTab("plan"); window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "training-plans" })); }}
+        />
+      ) : (
+        <Suspense fallback={<div className="grid min-h-[30vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
+          {active === "cohorts" && <CohortLearning canManage={ctx.can("cohorts.manage")} />}
+          {active === "timetable" && <CohortTimetable />}
+          {active === "calendar" && <StudentCalendar />}
+          {active === "plan" && <StudyPlanner />}
+          {active === "classroom" && <VirtualClassroom />}
+        </Suspense>
+      )}
     </div>
   );
 }
