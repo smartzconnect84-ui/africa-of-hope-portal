@@ -109,10 +109,10 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     canDisable: true,
     defaults: {
       enabled: true,
-      title: "Term dates & intake countdown.",
+      title: "Term dates & Cohort-3 opening.",
       eyebrow: "Academic calendar",
-      subtitle: "Cohort and self-paced training calendar.",
-      body: "Our school offers four learning arrangements: strictly online cohorts (2 days a week), blended online/on-site cohorts (one online day plus compulsory Friday 2:00–4:00 PM on-site), strictly on-site cohorts (every Saturday, 10:00 AM – 4:00 PM at the Monrovia or BoysTown Training Site, depending on site availability), and self-paced learning (any 2 days Mon–Sat). The next intake dates are published on the Term dates page.",
+      subtitle: "Cohort-3 opening and self-paced learning.",
+      body: "The school officially opens on January 15, 2027 for all cohort-based learning and blended physical learning. This opening is Cohort-3 for all courses. Self-paced learning is open to apply and start immediately — choose any 2 days from Monday to Saturday and study 2 hours daily.",
       image: "",
     },
   },

@@ -9,56 +9,26 @@ export interface TermEntry {
   kind: "intake" | "term" | "cohort" | "deadline";
 }
 
+/** Official school opening for all cohort-based and blended physical learning. */
+export const COHORT_3_OPENING_DATE = "2027-01-15";
+
 /**
- * f35: public term dates fed from the same live dates as the student calendar —
- * cohort start/end dates and assignment due dates — with sensible 2027/2028
- * fallback terms when the portal has no live cohorts yet.
+ * Public term calendar. The school officially opens on 15 January 2027 for all
+ * cohort-based learning and blended physical learning. This opening is
+ * Cohort-3 for every course. Self-paced learning is open now and starts
+ * immediately, so it is not tied to this opening date.
  */
-export function buildTermDates(state: AppState): TermEntry[] {
-  const entries: TermEntry[] = [];
-  const cohorts = [...state.cohorts].sort((a, b) => a.startDate.localeCompare(b.startDate));
-  for (const c of cohorts.slice(0, 8)) {
-    if (!c.startDate) continue;
-    entries.push({
-      id: `cohort-${c.id}`,
-      label: `${c.name} begins`,
-      start: c.startDate.slice(0, 10),
-      end: (c.endDate || c.startDate).slice(0, 10),
-      note: `${state.programs.find((p) => p.id === c.programId)?.title ?? "Programme"}${c.room ? ` · ${c.room}` : ""}`,
-      kind: "cohort",
-    });
-  }
-  const dueDates = [...state.assignments]
-    .filter((a) => a.dueDate)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, 4);
-  for (const a of dueDates) {
-    entries.push({
-      id: `due-${a.id}`,
-      label: a.title,
-      start: a.dueDate.slice(0, 10),
-      end: a.dueDate.slice(0, 10),
-      note: `Assignment deadline · ${a.maxMarks} marks`,
-      kind: "deadline",
-    });
-  }
-  if (entries.length > 0) return entries;
-
-  // Fallback 2027/2028 academic calendar (Liberia-style semesters).
-  const year = (state.settings.academicYear || "2027/2028").trim() || "2027/2028";
-  const first = year.slice(0, 4) || "2027";
-  const second = year.includes("/") ? year.split("/")[1] : String(Number(first) + 1);
+export function buildTermDates(_state?: AppState): TermEntry[] {
   return [
-    { id: "intake-1", label: `${year} First intake opens`, start: `${first}-09-07`, end: `${first}-09-07`, note: "Applications open online in minutes", kind: "intake" },
-    { id: "term-1", label: "First semester classes begin", start: `${first}-09-21`, end: `${first}-12-18`, note: state.settings.semester || "First Semester", kind: "term" },
-    { id: "term-2", label: "Second semester classes begin", start: `${second}-01-18`, end: `${second}-05-14`, note: "Cohort-based certificate programmes", kind: "term" },
-    { id: "intake-2", label: `${second} mid-year intake`, start: `${second}-06-07`, end: `${second}-06-07`, note: "Late applications close when cohorts fill", kind: "intake" },
+    {
+      id: "cohort-3-opening",
+      label: "Official school opening — Cohort-3",
+      start: COHORT_3_OPENING_DATE,
+      end: COHORT_3_OPENING_DATE,
+      note: "All cohort-based learning and blended physical learning open for every course. This is Cohort-3. Self-paced learning is open now.",
+      kind: "intake",
+    },
   ];
-}
-
-export function nextUpcoming(entries: TermEntry[]): TermEntry | null {
-  const today = new Date().toISOString().slice(0, 10);
-  return entries.filter((e) => e.start >= today).sort((a, b) => a.start.localeCompare(b.start))[0] ?? null;
 }
 
 /** Minimal .ics download so visitors can add a date to any calendar app. */
