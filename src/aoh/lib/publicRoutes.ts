@@ -24,6 +24,7 @@ export type PublicView =
   | { type: "team" }
   | { type: "newsletter"; action: "confirm" | "unsubscribe"; params: string }
   | { type: "verify"; serial: string | null }
+  | { type: "institutional-profile" }
   | { type: "blogPost"; slug: string };
 
 const stripSlash = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -46,6 +47,7 @@ export function parsePublicPath(pathname: string, search = ""): PublicView {
   if (path === "/term-dates") return { type: "term-dates" };
   if (path === "/policies") return { type: "policies" };
   if (path === "/transparency") return { type: "transparency" };
+  if (path === "/institutional-profile" || path === "/institutional_profile") return { type: "institutional-profile" };
   if (path === "/cookies") return { type: "cookies" };
   // Giving now lives in the Home support section.
   if (path === "/donate" || path.startsWith("/donate/")) {
@@ -95,6 +97,8 @@ export function viewToPath(view: PublicView): string {
       return "/policies";
     case "transparency":
       return "/transparency";
+    case "institutional-profile":
+      return "/institutional-profile";
     case "cookies":
       return "/cookies";
     case "blog":
@@ -135,6 +139,7 @@ export function legacyHashToPath(hash: string): string | null {
   if (/^#cookies\/?$/i.test(h)) return "/cookies";
   if (/^#donate\/?$/i.test(h)) return "/?section=support&support=donation";
   if (/^#transparency\/?$/i.test(h)) return "/transparency";
+  if (/^#institutional[-_]profile\/?$/i.test(h)) return "/institutional-profile";
   if (/^#\/?(team|our-team)\/?$/i.test(h)) return "/team";
   if (/^#(admissions|apply|apply-online)\/?$/i.test(h)) return "/admissions";
   if (/^#(impact|our-impact)\/?$/i.test(h)) return "/impact";

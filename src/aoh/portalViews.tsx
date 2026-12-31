@@ -90,6 +90,7 @@ const AssignmentInbox = lazy(() => import("./components/academic/AssignmentInbox
 const CompletionCertificates = lazy(() => import("./components/academic/CompletionCertificates"));
 const TeacherInsights = lazy(() => import("./components/academic/TeacherInsights"));
 const TransparencyLibrary = lazy(() => import("./components/public/TransparencyLibrary"));
+const InstitutionalProfileManager = lazy(() => import("./components/institutional/InstitutionalProfileManager"));
 const Helpdesk = lazy(() => import("./components/portal/Helpdesk"));
 const GradeAppeals = lazy(() => import("./components/portal/GradeAppeals"));
 const TermReportCards = lazy(() => import("./components/academic/TermReportCards"));
@@ -780,6 +781,13 @@ export const PORTAL_VIEWS: PortalView[] = [
     render: (ctx) => <WebsiteHub ctx={ctx} />,
   },
   {
+    key: "institutional-profile",
+    label: "Institutional Profile Manager",
+    icon: FileText,
+    visible: (ctx) => ctx.canAny("cms.manage", "settings.manage"),
+    render: () => <InstitutionalProfileManager />,
+  },
+  {
     key: "settings",
     label: "System Settings",
     icon: Settings,
@@ -873,6 +881,7 @@ const NAV_RELEVANCE_ORDER = [
   "operations",
   "email-outbox",
   "broadcasts",
+  "institutional-profile",
   "settings",
   "profile",
 ];
@@ -956,6 +965,6 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
   {
     id: "system",
     label: "System & Resources",
-    keys: ["website", "operations", "email-outbox", "broadcasts", "settings"],
+    keys: ["website", "institutional-profile", "operations", "email-outbox", "broadcasts", "settings"],
   },
 ];

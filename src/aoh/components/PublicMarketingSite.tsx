@@ -32,6 +32,7 @@ import BlogListPage from "./public/BlogListPage";
 const BlogPostPage = lazy(() => import("./public/BlogPostPage"));
 const VerifyPage = lazy(() => import("./public/VerifyPage"));
 const TransparencyLibrary = lazy(() => import("./public/TransparencyLibrary"));
+const InstitutionalProfilePage = lazy(() => import("./public/InstitutionalProfilePage"));
 const ImpactPage = lazy(() => import("./public/ImpactPage"));
 import { ScrollReveal, StaggerGroup } from "./public/motion";
 import { buttonMotionProps, fadeUpVariants } from "./public/motionConstants";
@@ -296,6 +297,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
     ...footerExtraLinks,
     ...(isPublicPageEnabled(w, "term-dates") ? [{ id: "footer-term-dates", label: w.publicCopy["footer.terms"] || "Term dates", href: "/term-dates" }] : []),
     ...(isPublicPageEnabled(w, "transparency") ? [{ id: "footer-transparency", label: "Transparency", href: "/transparency" }] : []),
+    { id: "footer-institutional-profile", label: "Institutional Profile", href: "/institutional-profile" },
     ...(isPublicPageEnabled(w, "policies") ? [{ id: "footer-policies", label: "Policies", href: "/policies" }] : []),
     ...(isPublicPageEnabled(w, "cookies") ? [{ id: "footer-cookies", label: "Cookies", href: "/cookies" }] : []),
   ]);
@@ -740,6 +742,11 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
               <TransparencyLibrary />
             </Suspense>
           )}
+          {view.type === "institutional-profile" && (
+            <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading the institutional profile…</section>}>
+              <InstitutionalProfilePage />
+            </Suspense>
+          )}
           {view.type === "impact" && (
             <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading impact stories…</section>}>
               <ImpactPage onApply={openApply} />
@@ -980,7 +987,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
       <ProgramAnnouncementPopup
         programs={publicPrograms}
         paused={menu}
-        hidden={view.type === "blog" || view.type === "blogPost"}
+        hidden={view.type === "blog" || view.type === "blogPost" || view.type === "institutional-profile"}
         onExplore={() => { navigate("/programmes"); }}
         onApply={openApply}
       />
