@@ -35,14 +35,16 @@ function useRemote<T,>(loader: () => Promise<T>, interval = 30000) {
   const [error, setError] = useState('');
   const request = useRef(0);
   const mounted = useRef(false);
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<boolean> => {
     const token = ++request.current;
     setLoading(true);
     try {
       const result = await loader();
-      if (mounted.current && token === request.current) { setData(result); setError(''); }
+      if (mounted.current && token === request.current) { setData(result); setError(''); return true; }
+      return false;
     } catch (err) {
       if (mounted.current && token === request.current) setError(message(err));
+      return false;
     } finally { if (mounted.current && token === request.current) setLoading(false); }
   }, [loader]);
   useEffect(() => {
@@ -224,6 +226,18 @@ function AppealWorkspace({ student, manage }: { student: boolean; manage: boolea
   useEffect(() => { const timer = window.setTimeout(() => { setTerm(search); setPage(0); }, 300); return () => window.clearTimeout(timer); }, [search]);
   const loader = useCallback(() => listAppeals({ search: term, status, kind, page }), [term, status, kind, page, reloadKey]);
   const { data, loading, error, reload } = useRemote(loader);
+  const [notice, setNotice] = useState('');
+  useEffect(() => { setNotice(''); }, [loader]);
+  const refreshQueue = async () => {
+    setNotice('');
+    const ok = await reload();
+    if (ok) {
+      setNotice('Appeal queue refreshed.');
+      toast.success('Appeal queue refreshed.');
+    } else {
+      toast.error('Could not refresh the appeal queue. The last loaded appeals stay visible.');
+    }
+  };
   const active = data?.appeals.find((item) => item.id === selected) ?? null;
 
   return (
@@ -248,13 +262,14 @@ function AppealWorkspace({ student, manage }: { student: boolean; manage: boolea
           <option value="assignment">Assignments</option>
           <option value="quiz">Quizzes</option>
         </select>
-        <Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh queue</Button>
+        <Button variant="outline" disabled={loading} onClick={() => void refreshQueue()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh queue</Button>
       </div>
-      {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh queue to retry. If setup is pending, ask an administrator to review the grade appeals migration.</p>}
+      {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh queue to retry. If setup is pending, ask an administrator to review the grade appeals migration.{data ? ' The last loaded appeals stay visible below.' : ''}</p>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className={cn(panelClass, 'min-w-0 p-4')}>
           <h2 className="mb-3 font-semibold text-slate-900">{manage ? 'Appeal queue' : 'Your appeals'}{data ? ` (${data.count})` : ''}</h2>
           {loading && <p role="status" className="mb-3 text-sm text-slate-600">Refreshing appeals…</p>}
+          {notice && !loading && !error && <p role="status" className="mb-3 text-sm font-medium text-emerald-700">{notice}</p>}
           {!loading && data && !data.appeals.length && (
             <EmptyState
               icon={Scale}

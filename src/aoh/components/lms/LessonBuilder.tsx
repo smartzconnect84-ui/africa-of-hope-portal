@@ -406,6 +406,7 @@ export default function LessonBuilder() {
   const [researchOpen, setResearchOpen] = useState(false);
   const [researchDrafts, setResearchDrafts] = useState<AssistantResearchDraft[]>([]);
   const [researchLoading, setResearchLoading] = useState(false);
+  const [researchNotice, setResearchNotice] = useState<"" | "success" | "error">("");
   const [researchSelectedId, setResearchSelectedId] = useState("");
   const [researchTitle, setResearchTitle] = useState("");
   const [researchContent, setResearchContent] = useState("");
@@ -420,6 +421,10 @@ export default function LessonBuilder() {
   const [progressRows, setProgressRows] = useState<StudentProgressRow[]>([]);
   const [progressLoading, setProgressLoading] = useState(false);
   const [progressError, setProgressError] = useState("");
+  const [progressNotice, setProgressNotice] = useState("");
+  const progressRequest = useRef(0);
+  const progressCancel = useRef(false);
+  const progressIsRefresh = useRef(false);
 
   // Programme + cohort dialogs
   const [programDialogOpen, setProgramDialogOpen] = useState(false);
@@ -472,15 +477,24 @@ export default function LessonBuilder() {
     void loadData();
   }, [canUseBuilder, loadData, reloadKey]);
 
-  const loadResearchDrafts = useCallback(async () => {
-    if (!currentUser) return;
+  const loadResearchDrafts = useCallback(async (announce = false): Promise<boolean> => {
+    if (!currentUser) return false;
     setResearchLoading(true);
+    setResearchNotice("");
     try {
       const rows = await listAssistantResearchDrafts();
       setResearchDrafts(rows);
       setResearchSelectedId((prev) => (rows.some((d) => d.id === prev) ? prev : (rows[0]?.id ?? "")));
+      if (announce) {
+        setResearchNotice("success");
+        toast.success("AI research drafts refreshed.");
+      }
+      return true;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not load AI research drafts.");
+      const msg = err instanceof Error ? err.message : "Could not load AI research drafts.";
+      if (announce) setResearchNotice("error");
+      toast.error(announce ? "Could not refresh AI research drafts. Saved drafts stay visible." : msg);
+      return false;
     } finally {
       setResearchLoading(false);
     }
@@ -599,17 +613,37 @@ export default function LessonBuilder() {
 
   const manageableIdsKey = manageableCohorts.map((c) => c.id).join(",");
   useEffect(() => {
-    if (tab !== "progress" || !manageableCohorts.length) { setProgressRows([]); return; }
-    let cancelled = false;
+    progressCancel.current = false;
+    if (tab !== "progress" || !manageableCohorts.length) { setProgressRows([]); setProgressLoading(false); return; }
+    const token = ++progressRequest.current;
+    const refreshing = progressIsRefresh.current;
+    progressIsRefresh.current = false;
     setProgressLoading(true);
     setProgressError("");
+    setProgressNotice("");
     academicApi.cohortProgress(manageableCohorts.map((c) => c.id))
-      .then((rows) => { if (!cancelled) setProgressRows(rows); })
-      .catch((err) => { if (!cancelled) setProgressError(err instanceof Error ? err.message : String(err)); })
-      .finally(() => { if (!cancelled) setProgressLoading(false); });
-    return () => { cancelled = true; };
+      .then((rows) => {
+        if (progressCancel.current || token !== progressRequest.current) return;
+        setProgressRows(rows);
+        if (refreshing) {
+          setProgressNotice("Student progress refreshed.");
+          toast.success("Student progress refreshed.");
+        }
+      })
+      .catch((err) => {
+        if (progressCancel.current || token !== progressRequest.current) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setProgressError(msg);
+        if (refreshing) toast.error(`Could not refresh student progress. ${msg}`);
+      })
+      .finally(() => { if (!progressCancel.current && token === progressRequest.current) setProgressLoading(false); });
+    return () => { progressCancel.current = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, manageableIdsKey, progressKey]);
+  const refreshProgress = () => {
+    progressIsRefresh.current = true;
+    setProgressKey((k) => k + 1);
+  };
 
   // Sibling ordering map for drag-and-drop.
   const siblingMap = useMemo(() => {
@@ -1953,10 +1987,11 @@ export default function LessonBuilder() {
                   <p className="text-lg font-bold text-emerald-900">{cohortProgressData.average}%</p>
                   <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Average completion</p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setProgressKey((k) => k + 1)} disabled={progressLoading}><RefreshCw className={cn("mr-1.5 h-4 w-4", progressLoading && "animate-spin")} /> Refresh</Button>
+                <Button variant="outline" size="sm" onClick={refreshProgress} disabled={progressLoading}><RefreshCw className={cn("mr-1.5 h-4 w-4", progressLoading && "animate-spin")} /> Refresh</Button>
               </div>
             </div>
-            {progressError && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{progressError}</p>}
+            {progressError && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{progressError}{progressRows.length > 0 ? " The last loaded progress stays visible." : ""}</p>}
+            {progressNotice && !progressLoading && !progressError && <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800" role="status">{progressNotice}</p>}
           </section>
 
           <section className={cn(panelClass, "overflow-hidden")}>
@@ -2125,8 +2160,10 @@ export default function LessonBuilder() {
             <aside className="min-w-0 rounded-xl border border-slate-200 p-2">
               <div className="flex items-center justify-between gap-2 px-1 pb-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Saved research</p>
-                <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => void loadResearchDrafts()} disabled={researchLoading} aria-label="Refresh AI research drafts"><RefreshCw className={cn("h-3.5 w-3.5", researchLoading && "animate-spin")} /></Button>
+                <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => void loadResearchDrafts(true)} disabled={researchLoading} aria-label="Refresh AI research drafts"><RefreshCw className={cn("h-3.5 w-3.5", researchLoading && "animate-spin")} /></Button>
               </div>
+              {researchNotice === "success" && !researchLoading && <p role="status" className="px-1 pb-1 text-[11px] font-medium text-emerald-700">Research drafts refreshed.</p>}
+              {researchNotice === "error" && !researchLoading && <p role="alert" className="px-1 pb-1 text-[11px] font-medium text-rose-700">Could not refresh research drafts. Saved drafts stay visible.</p>}
               {researchLoading && researchDrafts.length === 0 ? <p className="p-2 text-xs text-slate-500">Loading…</p> : researchDrafts.length === 0 ? <p className="p-2 text-xs text-slate-500">No AI research yet. In AOH AI, press “Save to Lesson Builder” on a completed answer.</p> : (
                 <div className="max-h-64 space-y-1 overflow-y-auto">
                   {researchDrafts.map((d) => (

@@ -24,14 +24,16 @@ function useRemote<T,>(loader: () => Promise<T>, interval = 30000) {
   const [error, setError] = useState('');
   const request = useRef(0);
   const mounted = useRef(false);
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<boolean> => {
     const token = ++request.current;
     setLoading(true);
     try {
       const result = await loader();
-      if (mounted.current && token === request.current) { setData(result); setError(''); }
+      if (mounted.current && token === request.current) { setData(result); setError(''); return true; }
+      return false;
     } catch (err) {
       if (mounted.current && token === request.current) setError(message(err));
+      return false;
     } finally { if (mounted.current && token === request.current) setLoading(false); }
   }, [loader]);
   useEffect(() => {
@@ -58,8 +60,20 @@ function TicketThread({ id, manage, onChanged }: { id: string; manage: boolean; 
   const [busy, setBusy] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [notice, setNotice] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [data?.ticket.id]);
+  useEffect(() => { setNotice(''); }, [loader]);
+  const refreshConversation = async () => {
+    setNotice('');
+    const ok = await reload();
+    if (ok) {
+      setNotice('Conversation refreshed.');
+      toast.success('Conversation refreshed.');
+    } else {
+      toast.error('Could not refresh the conversation. The last loaded messages stay visible.');
+    }
+  };
   const reply = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !body.trim() || !data || error) return;
@@ -84,8 +98,12 @@ function TicketThread({ id, manage, onChanged }: { id: string; manage: boolean; 
     finally { setBusy(false); }
   };
   return <section aria-label="Ticket conversation" className={cn(panelClass, 'min-w-0 p-5')}>
-    <div className="mb-4 flex justify-end"><Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void reload()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh conversation</Button></div>
-    {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh conversation to retry.</p>}
+    <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+      {loading && <span role="status" className="text-sm text-slate-600">Refreshing conversation…</span>}
+      {notice && !loading && !error && <span role="status" className="text-sm font-medium text-emerald-700">{notice}</span>}
+      <Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void refreshConversation()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh conversation</Button>
+    </div>
+    {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh conversation to retry.{data ? ' The last loaded conversation stays visible below.' : ''}</p>}
     {!data && !error && <p role="status" className="text-sm text-slate-600">Loading conversation…</p>}
     {data && <>
       <div className="flex items-start justify-between gap-3"><h2 ref={heading} tabIndex={-1} className="min-w-0 break-words text-lg font-semibold text-slate-900">{data.ticket.subject}</h2><TicketStatus status={data.ticket.status} /></div>
@@ -138,9 +156,21 @@ function HelpdeskWorkspace({ student, manage }: { student: boolean; manage: bool
   const [body, setBody] = useState('');
   const ticketId = useRef(newId());
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   useEffect(() => { const timer = window.setTimeout(() => { setTerm(search); setPage(0); }, 300); return () => window.clearTimeout(timer); }, [search]);
   const loader = useCallback(() => listTickets({ search: term, status, category, page }), [term, status, category, page, reloadKey]);
   const { data, loading, error, reload } = useRemote(loader);
+  useEffect(() => { setNotice(''); }, [loader]);
+  const refreshQueue = async () => {
+    setNotice('');
+    const ok = await reload();
+    if (ok) {
+      setNotice('Ticket queue refreshed.');
+      toast.success('Ticket queue refreshed.');
+    } else {
+      toast.error('Could not refresh the ticket queue. The last loaded tickets stay visible.');
+    }
+  };
   const create = async (event: FormEvent) => {
     event.preventDefault();
     if (!student || busy || !subject.trim() || !body.trim()) return;
@@ -159,13 +189,14 @@ function HelpdeskWorkspace({ student, manage }: { student: boolean; manage: bool
       <Input aria-label="Search tickets" placeholder={manage ? 'Subject, student name or full ticket ID…' : 'Subject or full ticket ID…'} value={search} onChange={e => setSearch(e.target.value)} />
       <select aria-label="Filter ticket status" className={selectClass} value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}><option value="all">All statuses</option><option value="open">Open</option><option value="closed">Closed</option></select>
       <select aria-label="Filter ticket category" className={selectClass} value={category} onChange={e => { setCategory(e.target.value); setPage(0); }}><option value="all">All categories</option>{TICKET_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
-      <Button variant="outline" disabled={loading} onClick={() => void reload()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh queue</Button>
+      <Button variant="outline" disabled={loading} onClick={() => void refreshQueue()}><RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />Refresh queue</Button>
     </div>
-    {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh queue to retry. If setup is pending, ask an administrator to review the helpdesk migration.</p>}
+    {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} Use Refresh queue to retry. If setup is pending, ask an administrator to review the helpdesk migration.{data ? ' The last loaded tickets stay visible below.' : ''}</p>}
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className={cn(panelClass, 'min-w-0 p-4')}>
         <h2 className="mb-3 font-semibold text-slate-900">{manage ? 'Support queue' : 'Your tickets'}{data ? ` (${data.count})` : ''}</h2>
         {loading && <p role="status" className="mb-3 text-sm text-slate-600">Refreshing tickets…</p>}
+        {notice && !loading && !error && <p role="status" className="mb-3 text-sm font-medium text-emerald-700">{notice}</p>}
         {!loading && data && !data.tickets.length && <EmptyState icon={LifeBuoy} title="No tickets found" hint={term || status !== 'all' || category !== 'all' ? 'Try changing your filters.' : student ? 'Use New ticket to ask the school for help.' : 'Student requests will appear here.'} />}
         <div className="space-y-2">{data?.tickets.map(ticket => <button key={ticket.id} type="button" aria-pressed={selected === ticket.id} onClick={() => setSelected(ticket.id)} className={cn('w-full rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600', selected === ticket.id ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white hover:bg-slate-50')}>
           <div className="flex items-start justify-between gap-2"><span className="min-w-0 break-words text-sm font-semibold text-slate-900">{ticket.subject}</span><TicketStatus status={ticket.status} /></div>
