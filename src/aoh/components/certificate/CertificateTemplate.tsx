@@ -148,7 +148,6 @@ export default function CertificateTemplate({
                 <span className="aoh-cert-signature-line" aria-hidden="true" />
                 {hasImage ? <span className="aoh-cert-signature-name">{signatory.name || "\u00a0"}</span> : null}
                 <span className="aoh-cert-signature-title">{signatory.title || "Authorised signatory"}</span>
-                <span className="aoh-cert-signature-org">{branding.parentName}</span>
               </div>
             );
           })}
@@ -177,6 +176,7 @@ export function printCertificate(markup: string, title: string): boolean {
     c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;",
   );
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title>
+    <base href="${window.location.origin}/">
     <style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0;background:#fff}
     .aoh-cert{width:297mm;height:210mm;min-height:210mm;box-shadow:none !important;border-radius:0 !important}
     ${CERTIFICATE_PRINT_CSS}</style></head><body>${markup}</body></html>`);

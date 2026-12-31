@@ -81,12 +81,11 @@ export const CERTIFICATE_PRINT_CSS = `
 .aoh-cert-signature{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center;}
 .aoh-cert-signature-stage{width:100%;height:4.5cqw;display:flex;align-items:flex-end;justify-content:center;}
 .aoh-cert-signature-image{display:block;max-height:4.5cqw;max-width:17cqw;width:auto;margin:0 auto;object-fit:contain;}
-.aoh-cert-signature-name{display:block;font-family:"Great Vibes",Georgia,"Times New Roman",serif;
-  font-size:1.92cqw;color:#12271A;overflow-wrap:anywhere;line-height:1.1;}
+.aoh-cert-signature-name{display:block;font-family:"Great Vibes","Segoe Script","Brush Script MT","Lucida Handwriting",cursive;
+  font-weight:400;font-style:normal;font-size:2.25cqw;color:#0F5F2E;overflow-wrap:anywhere;line-height:1.05;
+  letter-spacing:.01em;}
 .aoh-cert-signature-line{display:block;border-top:.13cqw solid #6B7A62;margin:0 auto .32cqw;width:86%;}
 .aoh-cert-signature-title{display:block;font-family:"Helvetica Neue",Arial,sans-serif;font-size:1.02cqw;color:#1C1C1C;line-height:1.3;}
-.aoh-cert-signature-org{display:block;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:.88cqw;
-  letter-spacing:.08em;color:#16803C;margin-top:.14cqw;text-transform:uppercase;}
 
 .aoh-cert-foot{margin-top:.8cqw;padding-top:.55cqw;text-align:center;}
 .aoh-cert-foot::before{content:"";display:block;border-top:.11cqw solid rgba(85,100,80,.55);margin-bottom:.55cqw;}

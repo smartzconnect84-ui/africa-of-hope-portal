@@ -107,13 +107,9 @@ export function CertificateStudio() {
     );
 
   const selectedStudent = students.find((s) => s.id === studentId);
-  const assignedPrograms = selectedStudent
-    ? state.programs.filter((p) => selectedStudent.programIds.includes(p.id))
-    : [];
-  // Accounts without an assigned programme (staff accounts) can be issued any programme.
-  const eligiblePrograms = selectedStudent
-    ? (assignedPrograms.length ? assignedPrograms : state.programs)
-    : [];
+  // Every active programme is selectable for any chosen account, whether or not
+  // the applicant applied for it.
+  const eligiblePrograms = selectedStudent ? state.programs : [];
   const selectedProgram = eligiblePrograms.find((p) => p.id === programId);
   const draftOverrides: CertificateOverrides = {
     holderName: holderName.trim() || undefined,

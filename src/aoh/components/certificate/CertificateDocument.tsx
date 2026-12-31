@@ -48,6 +48,7 @@ export function printCertificateElement(elementId: string, title: string): boole
     c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;",
   );
   win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>${safeTitle}</title>
+<base href="${window.location.origin}/" />
 <style>${CERTIFICATE_PRINT_CSS}
 html,body{margin:0;padding:0;background:#fff}
 .aoh-cert{margin:0 auto;box-shadow:none !important;border-radius:0 !important;width:297mm;height:210mm}
