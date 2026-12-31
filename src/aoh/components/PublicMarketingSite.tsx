@@ -548,6 +548,33 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
     ? announcements
     : w.announcementText.trim() ? [w.announcementText.trim()] : [];
 
+  // Tag every public photo with its shape so CSS applies a smart crop:
+  // portrait photos use a tall frame and landscapes keep the full group.
+  useEffect(() => {
+    const root = document.getElementById("top");
+    if (!root) return;
+    const tag = (img: HTMLImageElement) => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const ratio = img.naturalWidth / img.naturalHeight;
+      img.dataset.crop = ratio < 0.95 ? "portrait" : ratio > 1.8 ? "panorama" : "landscape";
+    };
+    const scan = () => root.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+      if (img.complete) tag(img);
+    });
+    const onLoad = (event: Event) => {
+      const target = event.target;
+      if (target instanceof HTMLImageElement) tag(target);
+    };
+    scan();
+    root.addEventListener("load", onLoad, true);
+    const observer = new MutationObserver(scan);
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    return () => {
+      root.removeEventListener("load", onLoad, true);
+      observer.disconnect();
+    };
+  }, [location.pathname, location.search, reloadKey]);
+
   const [blogPreview, setBlogPreview] = useState<BlogPost[] | null>(null);
   const [blogExpanded, setBlogExpanded] = useState(false);
   useEffect(() => {

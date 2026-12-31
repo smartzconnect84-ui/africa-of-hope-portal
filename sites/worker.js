@@ -233,9 +233,13 @@ const ALLOWED_TYPES = {
   "training-materials": COURSEWORK_TYPES,
   "classwork-submissions": COURSEWORK_TYPES,
   documents: [
-    "application/pdf", "image/jpeg", "image/png", "image/webp",
+    "application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif",
+    "text/csv", "text/plain", "text/markdown", "text/vtt", "application/json",
     "video/mp4", "video/webm", "video/quicktime",
     "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/epub+zip",
   ],
   "transparency-reports": ["application/pdf"],
 };
@@ -251,7 +255,11 @@ const BUCKET_LIMITS = {
 // Only these types render inline. Everything else is forced to download, so a
 // stored HTML/SVG file can never execute on the portal origin.
 const INLINE_TYPES = new Set([
-  "application/pdf",
+  "application/pdf", "application/epub+zip",
+  "text/csv", "text/plain", "text/markdown", "text/vtt", "application/json",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic",
   "video/mp4", "video/webm", "video/quicktime",
   "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/x-m4a",

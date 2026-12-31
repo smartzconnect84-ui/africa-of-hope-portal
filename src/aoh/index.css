@@ -22,59 +22,82 @@
   }
 }
 
-/* Responsive photo policy: uploaded public photos always show the full image.
-   Frames adapt to the device screen; landscape and portrait photos use contain
-   inside a soft neutral frame so nothing is cropped, stretched or overlapped.
-   Logos, icons and seals keep their own contain rule. */
+/* Smart photo crop policy: public photos fill a clean frame and keep people
+   visible from head to legs. Landscape photos use a 4:3 frame, portrait photos
+   use 3:4 and wide panoramas use 16:9, so the frame follows the photo shape
+   and avoids face-only crops on phones and desktop. Logos, icons and seals
+   keep their own contain rule and are never cropped. */
 
 img {
   max-width: 100%;
   min-width: 0;
 }
-img.aoh-photo {
-  object-fit: contain !important;
-  object-position: center !important;
-  background: linear-gradient(135deg, #f6f8f7, #eef4f0);
+img.aoh-photo:not(.aoh-logo):not(.aoh-icon),
+img.aoh-content-img,
+img.aoh-media-img,
+.aoh-blog-cover-img,
+.aoh-blog-post-cover {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  max-width: 100%;
+  max-height: none !important;
+  aspect-ratio: 4 / 3;
+  object-fit: cover !important;
+  object-position: 50% 28% !important;
+  margin-left: auto;
+  margin-right: auto;
+}
+img.aoh-photo:not(.aoh-logo):not(.aoh-icon)[data-crop="portrait"],
+img.aoh-content-img[data-crop="portrait"],
+img.aoh-media-img[data-crop="portrait"],
+.aoh-blog-cover-img[data-crop="portrait"],
+.aoh-blog-post-cover[data-crop="portrait"] {
+  aspect-ratio: 3 / 4;
+  object-position: 50% 22% !important;
+}
+img.aoh-photo:not(.aoh-logo):not(.aoh-icon)[data-crop="panorama"],
+img.aoh-content-img[data-crop="panorama"],
+img.aoh-media-img[data-crop="panorama"],
+.aoh-blog-cover-img[data-crop="panorama"],
+.aoh-blog-post-cover[data-crop="panorama"] {
+  aspect-ratio: 16 / 9;
+  object-position: 50% 35% !important;
 }
 .aoh-media-frame {
   display: flex !important;
   align-items: center;
   justify-content: center;
-  width: fit-content !important;
-  max-width: 100%;
+  width: 100% !important;
+  max-width: 56rem;
   margin-left: auto;
   margin-right: auto;
   background: linear-gradient(135deg, #f6f8f7, #eef4f0);
 }
-img.aoh-media-img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: min(72dvh, 36rem);
-  object-fit: contain !important;
-  object-position: center !important;
+.aoh-media-frame:has(img[data-crop="portrait"]) { max-width: 32rem; }
+img.aoh-hero-media {
+  object-fit: cover !important;
+  object-position: 50% 28% !important;
 }
-img.aoh-content-img {
+img.aoh-card-photo,
+img.aoh-photo.aoh-card-photo {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: min(72dvh, 36rem);
-  margin-left: auto;
-  margin-right: auto;
-  object-fit: contain !important;
-  object-position: center !important;
-}
-@media (max-width: 640px) {
-  img.aoh-media-img,
-  img.aoh-content-img {
-    max-height: 62dvh;
-  }
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: 50% 28% !important;
 }
 img.aoh-logo, img.aoh-icon {
   object-fit: contain !important;
   object-position: center !important;
+}
+img.aoh-logo.h-full {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: auto !important;
 }
 img:not([class*="rounded-full"]) { border-radius: inherit; }
 .aoh-public { overflow-wrap: anywhere; }
@@ -1434,21 +1457,5 @@ body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria
   .aoh-public .aoh-site-footer ul > li + li { margin-top: 0 !important; }
 }
 
-/* Public blog covers: show the full uploaded image at its natural shape. */
-.aoh-blog-cover-img {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-  max-height: min(72dvh, 36rem);
-  object-fit: contain !important;
-  object-position: center !important;
-}
-.aoh-blog-post-cover {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-  max-height: min(72dvh, 40rem);
-  object-fit: contain !important;
-  object-position: center !important;
-  background: var(--aoh-canvas-soft, #f2ebd6);
-}
+/* Public blog covers follow the same smart crop policy above. */
+.aoh-blog-post-cover { background: var(--aoh-canvas-soft, #f2ebd6); }

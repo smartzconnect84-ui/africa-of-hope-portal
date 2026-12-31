@@ -10,8 +10,8 @@ import { useApp } from "@/aoh/context/AppContext";
 import type { User } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
 import {
-  DOCUMENT_CATEGORIES, DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES,
-  deleteDocument, documentUrl, formatBytes, isVideoFile, listDocuments, pruneAvatars, pruneCovers, uploadAvatar, uploadCover, uploadDocument,
+  DOCUMENT_CATEGORIES, DOCUMENT_EXTENSIONS, DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_IMAGE_INPUT_BYTES, MAX_VIDEO_BYTES,
+  deleteDocument, documentUrl, formatBytes, isEditableDocument, isVideoFile, listDocuments, pruneAvatars, pruneCovers, uploadAvatar, uploadCover, uploadDocument, updateDocumentText,
   validateDocumentFile, validateFile, type DocumentCategory, type ProfileDocument,
 } from "@/aoh/lib/storage";
 import { panelClass, Reveal, SectionHeader } from "./Navigation";
@@ -513,13 +513,13 @@ function DocumentsPanel({ user }: { user: User }) {
             {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
           </span>
           <span className="text-sm font-semibold text-slate-800">{uploading ? `Uploading ${uploadPercent ?? 0}%` : "Click or drop files here"}</span>
-          <span className="text-xs text-slate-500">PDF, Word, image or video files, up to {formatBytes(MAX_DOCUMENT_BYTES)} each; videos up to {formatBytes(MAX_VIDEO_BYTES)}</span>
+          <span className="text-xs text-slate-500">PDF, JPG, PNG, Word, Excel, PowerPoint, CSV, text or video files, up to {formatBytes(MAX_DOCUMENT_BYTES)} each; videos up to {formatBytes(MAX_VIDEO_BYTES)}. CSV and text files can be edited inside the portal.</span>
         </button>
         <input
           ref={input}
           type="file"
           multiple
-          accept={[...DOCUMENT_TYPES, ".pdf,.doc,.docx"].join(",")}
+          accept={[...DOCUMENT_TYPES, ...DOCUMENT_EXTENSIONS.map((ext) => `.${ext}`)].join(",")}
           className="hidden"
           onChange={(e) => void upload(e.target.files)}
         />
@@ -584,6 +584,7 @@ function DocumentsPanel({ user }: { user: User }) {
         description={previewDoc?.category}
         fileName={previewDoc?.name}
         loadUrl={previewDoc ? () => documentUrl(previewDoc.path) : null}
+        onSaveText={previewDoc && isEditableDocument(previewDoc.name) ? (text) => updateDocumentText(previewDoc.path, text) : undefined}
       />
 
       <AlertDialog open={Boolean(confirm)} onOpenChange={(o) => !o && setConfirm(null)}>

@@ -47,17 +47,12 @@ function DevelopmentCard({
       }`}
     >
       <div className={`relative shrink-0 overflow-hidden bg-emerald-50/60 ${wide ? "aspect-[4/3] md:flex md:aspect-auto md:w-[44%] md:items-center md:self-stretch" : "aspect-[4/3]"}`}>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 scale-110 bg-cover bg-center opacity-55 blur-xl"
-          style={{ backgroundImage: `url(${area.image})` }}
-        />
         <img
           src={area.image}
           alt={area.imageAlt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          className="relative z-10 h-full w-full object-contain object-center transition duration-700 group-hover:scale-[1.02]"
+          className="relative z-10 h-full w-full object-cover object-[50%_28%] transition duration-700 group-hover:scale-[1.02]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#121613]/60 via-transparent to-transparent" />
         <span className="absolute left-4 top-4 inline-flex min-h-9 items-center rounded-full bg-[#121613]/85 px-3 text-xs font-bold tracking-[0.18em] text-[#F4BE00] ring-1 ring-white/20 backdrop-blur">

@@ -382,7 +382,7 @@ function SignInForm({
           disabled={!state.settings.selfRegistrationOpen}
           className="h-11 min-w-0 flex-1 rounded-xl border-2 border-amber-400 bg-amber-400 px-3 font-semibold text-emerald-950 shadow-sm shadow-amber-400/30 hover:bg-amber-300"
         >
-          <UserPlus className="h-4 w-4 text-emerald-950" /> <span className="truncate">Apply now</span>
+          <UserPlus className="h-4 w-4 text-emerald-950" /> <span className="truncate">Apply</span>
         </Button>
       </div>
 

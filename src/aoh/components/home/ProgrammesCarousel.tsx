@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { programCode } from "@/aoh/lib/identifiers";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { programImage } from "@/aoh/lib/programImages";
@@ -140,43 +139,43 @@ export default function ProgrammesCarousel({ programs, onApply }: { programs: Pr
                 style={{ width: `${100 / visible}%` }}
                 aria-hidden={i >= total || undefined}
               >
-                <article className="aoh-card aoh-glass group flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-900/10 shadow-sm">
-                  <div className="aoh-zoom relative overflow-hidden">
+                <article className="aoh-card aoh-glass group flex h-full flex-col overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-[0_22px_50px_-34px_rgba(18,22,19,0.5)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+                  <div className="aoh-zoom relative aspect-[16/10] overflow-hidden bg-emerald-50/70">
                     <img
                       src={programImage(program)}
                       alt=""
-                      className={program.imageUrl ? "aoh-content-img w-full rounded-none" : "aoh-logo !h-40 w-full bg-[#fdf9ec] object-contain p-5"}
+                      className={program.imageUrl ? "aoh-card-photo" : "aoh-logo h-full w-full bg-[#fdf9ec] object-contain p-7"}
                       loading="lazy"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                   </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                  <div className="flex flex-1 flex-col p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
                       {program.category || "Certificate programme"}
                     </p>
-                    <h3 className="mt-1.5 line-clamp-2 text-base font-semibold text-emerald-950">{program.title}</h3>
-                    <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(program)}</p>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock3 className="h-3.5 w-3.5 text-emerald-700" />
-                        {program.durationWeeks ? durationLabel(program) : "Flexible"}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <WhatsAppShareButton
-                          program={program}
-                          variant="ghost"
-                          label="Share"
-                          className="h-7 w-auto px-1.5 text-[11px]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => onApply(program.id)}
-                          tabIndex={i >= total ? -1 : undefined}
-                          className="btn-sheen inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 font-semibold text-white transition hover:bg-emerald-800"
-                        >
-                          Apply <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </button>
-                      </span>
+                    <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-tight tracking-tight text-emerald-950">{program.title}</h3>
+                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+                      <Clock3 className="h-3.5 w-3.5 text-emerald-700" />
+                      {program.durationWeeks ? durationLabel(program) : "Flexible"} · Certificate
+                    </p>
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">
+                      {program.description || "Practical training with a verifiable certificate."}
+                    </p>
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-emerald-900/10 pt-4">
+                      <WhatsAppShareButton
+                        program={program}
+                        variant="ghost"
+                        label="Share"
+                        className="h-9 w-auto px-2 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onApply(program.id)}
+                        tabIndex={i >= total ? -1 : undefined}
+                        className="btn-sheen inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white transition hover:bg-emerald-800"
+                      >
+                        Apply <ChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                      </button>
                     </div>
                   </div>
                 </article>

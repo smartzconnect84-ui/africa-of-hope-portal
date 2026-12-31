@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { programCode } from "@/aoh/lib/identifiers";
 import { programSlug } from "@/aoh/lib/programSlugs";
-import { Award, BookOpen, ChevronRight, Clock3, Globe, Laptop, MapPin, Search, Sparkles, Wallet } from "lucide-react";
+import { BookOpen, ChevronRight, Globe, Laptop, MapPin, Search, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { Input } from "@/aoh/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
 import { programImage } from "@/aoh/lib/programImages";
-import { DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, modesPresent, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, modesPresent, programModes } from "@/aoh/lib/programDelivery";
 import WhatsAppShareButton from "./WhatsAppShareButton";
 import StudyPlanDialog from "./StudyPlanDialog";
 import type { DeliveryMode, Program } from "@/aoh/types";
@@ -207,75 +207,63 @@ export default function ProgrammesPage({
                     return (
                       <MotionCard
                         key={program.id}
-                        className="aoh-card aoh-glass group flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-900/10 shadow-sm transition-shadow duration-200 hover:shadow-lg"
+                        className="aoh-card aoh-glass group flex h-full flex-col overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-[0_22px_50px_-34px_rgba(18,22,19,0.5)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                       >
-                        <div className="relative">
+                        <div className="relative aspect-[16/10] overflow-hidden bg-emerald-50/70">
                           <ExpandableImage
                             src={programImage(program)}
                             alt={program.imageUrl ? `${program.title} students at Africa of Hope` : "Africa of Hope School of Professional Studies official mark"}
-                            className="block"
-                            imgClassName={program.imageUrl ? "aoh-content-img w-full rounded-none" : "aoh-logo !h-44 w-full bg-[#fdf9ec] object-contain p-4"}
+                            className="block h-full w-full"
+                            imgClassName={program.imageUrl ? "aoh-card-photo" : "aoh-logo h-full w-full bg-[#fdf9ec] object-contain p-7"}
                           />
-                          <span className="absolute left-3 top-3 rounded-full bg-black px-2.5 py-1 text-[11px] font-bold text-white shadow">REG {cost.registration}</span>
+                          <span className="absolute left-3 top-3 rounded-full bg-emerald-950/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-300 shadow lg:backdrop-blur">Registration {cost.registration}</span>
                         </div>
-                        <div className="flex flex-1 flex-col p-5">
-                          <div className="flex items-start justify-between gap-3">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">{program.category || "Certificate programme"}</p>
-                            <BookOpen className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
-                          </div>
-                          <h3 className="mt-2 text-lg font-semibold text-emerald-950">{program.title}</h3>
-                          <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(program)}</p>
-                           <a href={`/programmes/${programSlug(program.title, program.id)}`} className="mt-1 inline-flex w-fit items-center gap-1 text-xs font-semibold text-emerald-700 underline-offset-2 hover:underline">View course details<ChevronRight className="h-3.5 w-3.5" /></a>
-                          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
+                        <div className="flex flex-1 flex-col p-5 sm:p-6">
+                          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">{program.category || "Certificate programme"}</p>
+                          <h3 className="mt-2 text-xl font-bold leading-tight tracking-tight text-emerald-950">{program.title}</h3>
+                          <p className="mt-2 text-sm font-medium text-emerald-800">
+                            {durationLabel(program)} · {programModes(program).map((m) => DELIVERY_META[m].short).join(" · ")}{program.selfPacedEnabled ? ` · ${SELF_PACED_META.short}` : ""}
+                          </p>
+                          <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600">
                             {program.description || "Programme details will be available soon."}
                           </p>
-                          <div className="mt-3 flex flex-wrap gap-1.5">
+                          <div className="mt-4 flex flex-wrap gap-1.5">
                             {programModes(program).map((m) => {
                               const Icon = MODE_ICON[m];
                               return (
-                                <span key={m} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-900/10">
+                                <span key={m} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-900/10">
                                   <Icon className="h-3 w-3" /> {DELIVERY_META[m].short}
                                 </span>
                               );
                             })}
                             {program.selfPacedEnabled && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 ring-1 ring-amber-900/15">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-900 ring-1 ring-amber-900/15">
                                 <Sparkles className="h-3 w-3" /> {SELF_PACED_META.short}
                               </span>
                             )}
                           </div>
-                          <dl className="mt-4 space-y-2 border-t border-emerald-900/10 pt-4 text-sm text-slate-600">
-                            <div className="flex items-center gap-2">
-                              <Clock3 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                              <dt className="sr-only">Duration</dt>
-                              <dd>{durationLabel(program)}</dd>
+                          <dl className="mt-5 grid grid-cols-2 gap-2 border-t border-emerald-900/10 pt-4">
+                            <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
+                              <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Duration</dt>
+                              <dd className="mt-0.5 text-sm font-semibold text-emerald-950">{durationLabel(program)}</dd>
                             </div>
-                            <div className="flex items-start gap-2">
-                              <Globe className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                              <dt className="sr-only">Class schedule</dt>
-                              <dd className="text-[13px] leading-5">
-                                {[...programModes(program).map((m) => `${DELIVERY_META[m].label}: ${scheduleLabel(m)}`), ...(program.selfPacedEnabled ? [`${SELF_PACED_META.label}: ${SELF_PACED_META.schedule}`] : [])].join(" · ")}
-                              </dd>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Wallet className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                              <dt className="sr-only">Cost</dt>
-                              <dd>Registration {cost.registration} · {cost.tuition.toLowerCase()}</dd>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Award className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                              <dt className="sr-only">Certification</dt>
-                              <dd>{program.certification || "Certificate on completion"}</dd>
+                            <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
+                              <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Tuition</dt>
+                              <dd className="mt-0.5 text-sm font-semibold text-emerald-950">Sponsored · {cost.registration} registration</dd>
                             </div>
                           </dl>
+                          <div className="mt-4 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+                            <span className="min-w-0 truncate font-mono">Code {programCode(program)}</span>
+                            <a href={`/programmes/${programSlug(program.title, program.id)}`} className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700 underline-offset-2 hover:underline">View details <ChevronRight className="h-3.5 w-3.5" /></a>
+                          </div>
                           <div className="mt-5 flex flex-col gap-2">
                             <motion.button
                               type="button"
                               onClick={() => openPlanner(program)}
                               {...buttonMotionProps}
-                              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-800 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
                             >
-                              Plan & apply <ChevronRight className="h-4 w-4" />
+                              Plan & Apply <ChevronRight className="h-4 w-4" />
                             </motion.button>
                             <WhatsAppShareButton program={program} />
                           </div>

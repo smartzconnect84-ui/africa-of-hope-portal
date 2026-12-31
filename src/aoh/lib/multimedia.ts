@@ -140,8 +140,8 @@ export function documentFormat(mime?: string | null, fileName?: string | null, s
   if (lowerMime === "application/epub+zip" || lowerMime.includes("epub") || EPUB_EXT.has(ext)) return "epub";
   if (lowerMime.includes("presentationml") || ext === "pptx") return "pptx";
   if (lowerMime.includes("wordprocessingml") || ext === "docx") return "docx";
-  if (lowerMime.includes("spreadsheet") || lowerMime.includes("ms-excel") || lowerMime === "text/csv" || ext === "csv") return "csv";
-  if (SPREADSHEET_EXT.has(ext)) return "spreadsheet";
+  if (lowerMime.includes("spreadsheet") || lowerMime.includes("ms-excel") || SPREADSHEET_EXT.has(ext)) return "spreadsheet";
+  if (lowerMime === "text/csv" || ext === "csv") return "csv";
   if (lowerMime === "application/msword" || lowerMime === "application/vnd.ms-powerpoint" || LEGACY_OFFICE_EXT.has(ext)) return "legacy-office";
   if (lowerMime.startsWith("text/") || (TEXT_EXT.has(ext) && ext !== "csv")) return "text";
   return "unsupported";

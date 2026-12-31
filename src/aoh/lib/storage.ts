@@ -19,10 +19,22 @@ export const DOCUMENT_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
+  "image/gif",
+  "text/csv",
+  "text/plain",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/epub+zip",
   ...VIDEO_TYPES,
 ];
+export const DOCUMENT_EXTENSIONS = [
+  "pdf", "jpg", "jpeg", "png", "webp", "gif", "csv", "txt", "md", "json", "vtt",
+  "doc", "docx", "xlsx", "pptx", "epub", "mp4", "webm", "mov",
+];
+/** File types that the portal can edit and save in place. */
+export const EDITABLE_DOCUMENT_TYPES = ["csv", "txt", "md", "json", "vtt"];
 export const MAX_IMAGE_BYTES = 5 * MB;
 export const MAX_IMAGE_INPUT_BYTES = 15 * MB;
 export const MAX_VIDEO_BYTES = 50 * MB;
@@ -66,8 +78,18 @@ export function validateFile(file: File, types: string[], maxBytes: number): str
 
 /** Documents, profile files and My Files: videos get a bigger size limit than other files. */
 export function validateDocumentFile(file: File): string | null {
-  const maxBytes = VIDEO_TYPES.includes(file.type) ? MAX_VIDEO_BYTES : MAX_DOCUMENT_BYTES;
-  return validateFile(file, DOCUMENT_TYPES, maxBytes);
+  const ext = (file.name.includes(".") ? file.name.split(".").pop() : "")?.toLowerCase() ?? "";
+  const typeOk = DOCUMENT_TYPES.includes(file.type) || DOCUMENT_EXTENSIONS.includes(ext);
+  if (!typeOk) return `"${file.name}" is not a supported file type.`;
+  const maxBytes = VIDEO_TYPES.includes(file.type) || ["mp4", "webm", "mov"].includes(ext) ? MAX_VIDEO_BYTES : MAX_DOCUMENT_BYTES;
+  if (file.size > maxBytes) return `"${file.name}" is larger than ${formatBytes(maxBytes)}.`;
+  return null;
+}
+
+/** True when a document can be edited as text right inside the portal. */
+export function isEditableDocument(name: string): boolean {
+  const ext = (name.split("?")[0].split("#")[0].split(".").pop() || "").toLowerCase();
+  return EDITABLE_DOCUMENT_TYPES.includes(ext);
 }
 
 function extension(file: File): string {
@@ -292,6 +314,24 @@ export async function editDocument(userId: string, document: ProfileDocument, na
   if (path === current) return;
   if (remote) return moveBlob("documents", current, path);
   const { error } = await supabase.storage.from(DOCUMENT_BUCKET).move(document.path, path);
+  if (error) throw new Error(explain(error.message));
+}
+
+/** Saves edited CSV or text content back to the same private document. */
+export async function updateDocumentText(path: string, content: string): Promise<void> {
+  const ext = (path.split("?")[0].split(".").pop() || "txt").toLowerCase();
+  const mime = ext === "csv" ? "text/csv" : ext === "json" ? "application/json" : ext === "md" ? "text/markdown" : "text/plain";
+  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  if (isBlobPath(path)) {
+    const parsed = parseBlobPath(path);
+    if (!parsed) throw new Error("Unknown file.");
+    await putBlob(parsed.bucket, parsed.key, blob, mime);
+    return;
+  }
+  const { error } = await supabase.storage.from(DOCUMENT_BUCKET).upload(path, blob, {
+    upsert: true,
+    contentType: mime,
+  });
   if (error) throw new Error(explain(error.message));
 }
 

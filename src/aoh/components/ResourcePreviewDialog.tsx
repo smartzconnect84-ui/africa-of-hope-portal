@@ -3,6 +3,7 @@ import { AlertTriangle, Download, ExternalLink, FileText, Loader2 } from "lucide
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/aoh/components/ui/dialog";
 import DocumentViewer from "@/aoh/components/lms/DocumentViewer";
 import { documentFormat } from "@/aoh/lib/multimedia";
+import { toast } from "sonner";
 
 /** Guesses a MIME type from a file name or path. Falls back to empty string. */
 function guessMime(value: string): string {
@@ -47,6 +48,7 @@ export default function ResourcePreviewDialog({
   fileName,
   mime,
   loadUrl,
+  onSaveText,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -55,6 +57,7 @@ export default function ResourcePreviewDialog({
   fileName?: string;
   mime?: string;
   loadUrl: (() => Promise<string>) | null;
+  onSaveText?: (text: string) => Promise<void>;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -136,6 +139,7 @@ export default function ResourcePreviewDialog({
                 mime={resolvedMime || undefined}
                 fileName={fileName || title}
                 downloadUrl={url}
+                onSaveText={onSaveText ? async (text) => { await onSaveText(text); toast.success("Document saved"); } : undefined}
               />
             )}
             <div className="flex justify-end">
