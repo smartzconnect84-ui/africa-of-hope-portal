@@ -463,6 +463,9 @@ export function createDefaultInstitutionalProfile(options: {
       phone,
       address,
       coverImage: "",
+      ambassadorName: "Ms. Favor N. Gweh",
+      ambassadorTitle: "Ambassador for AFRICA OF HOPE, INC.",
+      ambassadorImage: "/images/favor-n-gweh-ambassador.jpg",
     },
     pages,
   };

@@ -235,6 +235,42 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     doc.setFillColor(dark[0], dark[1], dark[2]);
     doc.rect(0, 0, PAGE_W, PAGE_H, "F");
     setOpacity(1);
+    // Ambassador portrait on the cover (name + role caption below the photo).
+    const ambassadorUrl = profile.meta.ambassadorImage?.trim() || "";
+    const ambassadorImg = ambassadorUrl ? await loadProfileImage(ambassadorUrl) : null;
+    const hasAmbassador = Boolean(ambassadorImg || profile.meta.ambassadorName);
+    if (ambassadorImg) {
+      const ampW = landscape ? 40 : 44;
+      const ampH = ampW * 4 / 3;
+      const ax = PAGE_W - margins.right - ampW - 2;
+      const ay = PAGE_H - 40 - ampH;
+      const cropped = await croppedProfileImage(ambassadorImg, 3 / 4, 50, 18, 100);
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(ax - 1.4, ay - 1.4, ampW + 2.8, ampH + 2.8, 2, 2, "F");
+      try { doc.addImage(cropped.dataUrl, cropped.mime === "image/jpeg" ? "JPEG" : "PNG", ax, ay, ampW, ampH); } catch { /* ignore */ }
+      doc.setFillColor(accent[0], accent[1], accent[2]);
+      doc.roundedRect(ax - 1.4, ay - 1.4, ampW + 2.8, ampH + 2.8, 2, 2, "D");
+    }
+    if (profile.meta.ambassadorName) {
+      const ampW = landscape ? 40 : 44;
+      const ampH = ampW * 4 / 3;
+      const ax = PAGE_W - margins.right - ampW - 2;
+      const ay = PAGE_H - 40 - ampH;
+      doc.setTextColor(255, 255, 255);
+      doc.setFont(headingFam, "bold");
+      doc.setFontSize(6.6);
+      const ambName = doc.splitTextToSize(profile.meta.ambassadorName, ampW + 8) as string[];
+      doc.text(ambName, ax + ampW / 2, ay + ampH + 5.2, { align: "center" });
+      if (profile.meta.ambassadorTitle) {
+        doc.setFont(bodyFam, "normal");
+        doc.setFontSize(4.6);
+        const ambTitle = doc.splitTextToSize(profile.meta.ambassadorTitle.toUpperCase(), ampW + 8) as string[];
+        doc.setTextColor(accent[0], accent[1], accent[2]);
+        doc.text(ambTitle, ax + ampW / 2, ay + ampH + 5.2 + ambName.length * 2.6 + 1.2, { align: "center" });
+      }
+    }
+    const textCx = hasAmbassador ? PAGE_W * 0.39 : PAGE_W / 2;
+    const textMaxW = hasAmbassador ? contentW * 0.6 : contentW;
     // Decorative primary band + gold rule
     doc.setFillColor(primary[0], primary[1], primary[2]);
     doc.triangle(0, PAGE_H, 0, PAGE_H - 52, 86, PAGE_H, "F");
@@ -261,19 +297,19 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     doc.setTextColor(255, 255, 255);
     doc.setFont(bodyFam, "bold");
     doc.setFontSize(11.5);
-    const instLines = doc.splitTextToSize(profile.meta.institutionName.toUpperCase(), contentW) as string[];
-    doc.text(instLines, PAGE_W / 2, coverY + 4, { align: "center", charSpace: 0.6 });
+    const instLines = doc.splitTextToSize(profile.meta.institutionName.toUpperCase(), textMaxW) as string[];
+    doc.text(instLines, textCx, coverY + 4, { align: "center", charSpace: 0.6 });
     coverY += instLines.length * 5 + 3;
     if (profile.meta.tagline) {
       bodyFont("italic", 9.5, hex("#F5E6B8", "#F5E6B8"), headingFam);
-      const tagline = doc.splitTextToSize(profile.meta.tagline, contentW * 0.86) as string[];
-      doc.text(tagline, PAGE_W / 2, coverY + 3, { align: "center" });
+      const tagline = doc.splitTextToSize(profile.meta.tagline, textMaxW * 0.9) as string[];
+      doc.text(tagline, textCx, coverY + 3, { align: "center" });
       coverY += tagline.length * 4.2 + 3;
     }
     // Main title block
     let titleSize = 34;
     doc.setFont(headingFam, "bold");
-    const maxTitleW = contentW * 0.86;
+    const maxTitleW = textMaxW * 0.9;
     while (titleSize > 18) {
       doc.setFontSize(titleSize);
       if (doc.getTextWidth(profile.meta.title) <= maxTitleW) break;
@@ -281,23 +317,23 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     }
     const titleY = Math.max(coverY + 25, PAGE_H * 0.42);
     doc.setFillColor(accent[0], accent[1], accent[2]);
-    doc.rect(PAGE_W / 2 - 12, titleY - 16, 24, 1.4, "F");
+    doc.rect(textCx - 12, titleY - 16, 24, 1.4, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFont(headingFam, "bold");
     doc.setFontSize(titleSize);
-    const titleLines = doc.splitTextToSize(profile.meta.title, contentW * 0.86) as string[];
-    doc.text(titleLines, PAGE_W / 2, titleY, { align: "center" });
+    const titleLines = doc.splitTextToSize(profile.meta.title, maxTitleW) as string[];
+    doc.text(titleLines, textCx, titleY, { align: "center" });
     let afterTitle = titleY + titleLines.length * (titleSize * 0.42) + 2;
     if (profile.meta.subtitle) {
       bodyFont("italic", 13, hex("#F5E6B8", "#F5E6B8"), headingFam);
-      const sub = doc.splitTextToSize(profile.meta.subtitle, contentW * 0.8) as string[];
-      doc.text(sub, PAGE_W / 2, afterTitle + 4, { align: "center" });
+      const sub = doc.splitTextToSize(profile.meta.subtitle, textMaxW * 0.86) as string[];
+      doc.text(sub, textCx, afterTitle + 4, { align: "center" });
       afterTitle += sub.length * 6 + 3;
     }
     if (profile.meta.intro) {
       bodyFont("normal", 9.2, hex("#E8F0EA", "#E8F0EA"));
-      const intro = doc.splitTextToSize(profile.meta.intro, contentW * 0.74) as string[];
-      doc.text(intro, PAGE_W / 2, afterTitle + 8, { align: "center" });
+      const intro = doc.splitTextToSize(profile.meta.intro, textMaxW * 0.8) as string[];
+      doc.text(intro, textCx, afterTitle + 8, { align: "center" });
     }
     // Bottom line
     const bottomY = PAGE_H - 22;

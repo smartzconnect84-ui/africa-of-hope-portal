@@ -375,13 +375,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const currentUser = state.users.find((u) => u.id === sessionUserId) ?? null;
 
     const publishWebsiteSettings = async (websiteSettings: WebsiteSettings) => {
+      // Every publish writes a complete, versioned public-site snapshot to the
+      // newest system_settings row. The revision lets every open public page
+      // detect the new version through realtime (and the safety poll).
+      const published: WebsiteSettings = {
+        ...websiteSettings,
+        siteRevision: Date.now(),
+        sitePublishedAt: new Date().toISOString(),
+      };
       // Save only this column so parallel system/appearance saves are preserved.
-      const error = await persistSettingsPatch({ website_settings: websiteSettings });
+      const error = await persistSettingsPatch({ website_settings: published });
       if (!error) {
-        setState((s) => ({ ...s, websiteSettings }));
+        setState((s) => ({ ...s, websiteSettings: published }));
         // Publish the new copy to this device immediately: the public preview and
         // the offline copy must never show the previous version after a save.
-        savePublicContent({ ...stateRef.current, websiteSettings }, { programs: false, announcements: false });
+        savePublicContent({ ...stateRef.current, websiteSettings: published }, { programs: false, announcements: false });
       }
       return error;
     };

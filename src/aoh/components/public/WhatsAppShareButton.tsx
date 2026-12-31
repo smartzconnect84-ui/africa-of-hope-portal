@@ -6,10 +6,10 @@ import type { Program, SystemSettings } from "@/aoh/types";
 import { buttonMotionProps } from "./motionConstants";
 import { cn } from "@/aoh/lib/utils";
 
-/** Public link to the programme catalogue (the public site is hash-routed). */
+/** Public link to the programme catalogue (clean public route). */
 export function programmeShareUrl(): string {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  return `${origin}/#programmes`;
+  return `${origin}/programmes`;
 }
 
 /**

@@ -71,6 +71,8 @@ export const defaultWebsiteSettings: WebsiteSettings = {
   campusLife: DEFAULT_CAMPUS_LIFE,
   publicLayout: DEFAULT_LAYOUT,
   brandRevision: 2,
+  siteRevision: 0,
+  sitePublishedAt: "",
   publicCopy: DEFAULT_PUBLIC_COPY,
   support: DEFAULT_SUPPORT,
   teamRevision: 1,

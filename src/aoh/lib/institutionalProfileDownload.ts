@@ -1,8 +1,6 @@
-import { generateInstitutionalProfilePdf } from "./institutionalProfilePdf";
-import { generateInstitutionalProfileDocx } from "./institutionalProfileDocx";
 import { PROFILE_VIEW_CSS } from "@/aoh/components/institutional/ProfileDocumentView";
 import { recordProfileExport } from "./institutionalProfile";
-import type { ProfileDataBundle } from "./institutionalProfileTypes";
+import type { ProfileDataBundle, ProfileOrientation } from "./institutionalProfileTypes";
 
 export function saveProfileBytes(bytes: Uint8Array, fileName: string, mime: string) {
   const copy = new Uint8Array(bytes.byteLength);
@@ -24,10 +22,27 @@ export interface ProfileExportContext {
   versionNumber?: number | null;
   source?: "admin" | "public";
   actor?: { id?: string; name?: string } | null;
+  /** Output format override: export the same master as portrait or landscape slides. */
+  orientation?: ProfileOrientation;
+}
+
+/** One master profile, two synchronized layouts: override orientation and file name only. */
+function withExportOrientation(bundle: ProfileDataBundle, orientation?: ProfileOrientation): ProfileDataBundle {
+  if (!orientation) return bundle;
+  const suffix = orientation === "landscape" ? "-Landscape-Slides" : "-Portrait";
+  const baseName = (bundle.settings.fileName || "institutional-profile").replace(/[^A-Za-z0-9._-]+/g, "-");
+  const fileName = baseName.endsWith(suffix) ? baseName : `${baseName}${suffix}`;
+  return {
+    ...bundle,
+    design: { ...bundle.design, orientation },
+    settings: { ...bundle.settings, fileName },
+  };
 }
 
 export async function downloadProfilePdf(bundle: ProfileDataBundle, meta: ProfileExportContext = {}): Promise<{ fileName: string; size: number }> {
-  const result = await generateInstitutionalProfilePdf(bundle);
+  // Load the PDF library only when a visitor asks for a download.
+  const { generateInstitutionalProfilePdf } = await import("./institutionalProfilePdf");
+  const result = await generateInstitutionalProfilePdf(withExportOrientation(bundle, meta.orientation));
   const size = saveProfileBytes(result.bytes, result.fileName, "application/pdf");
   if (meta.profileId && meta.source !== "public") {
     void recordProfileExport({
@@ -44,7 +59,9 @@ export async function downloadProfilePdf(bundle: ProfileDataBundle, meta: Profil
 }
 
 export async function downloadProfileDocx(bundle: ProfileDataBundle, meta: ProfileExportContext = {}): Promise<{ fileName: string; size: number }> {
-  const result = await generateInstitutionalProfileDocx(bundle);
+  // Load the Word/ZIP library only when a visitor asks for a download.
+  const { generateInstitutionalProfileDocx } = await import("./institutionalProfileDocx");
+  const result = await generateInstitutionalProfileDocx(withExportOrientation(bundle, meta.orientation));
   const size = saveProfileBytes(
     result.bytes,
     result.fileName,

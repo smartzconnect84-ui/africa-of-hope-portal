@@ -296,7 +296,20 @@ export async function generateInstitutionalProfileDocx(bundle: ProfileDataBundle
     if (profile.meta.intro) {
       body.push(para(inlineRuns(profile.meta.intro, ctx, { color: ink, size: 21, font: bodyFont }), { align: "center", spacingAfter: 400, indent: 700 }));
     }
-    body.push(para("", { spacingBefore: 1200 }));
+    const ambassadorUrl = profile.meta.ambassadorImage?.trim();
+    if (ambassadorUrl) {
+      const ambassador = await registerImage(ambassadorUrl, ctx, { cropAspect: 3 / 4, focalX: 50, focalY: 18, zoom: 100 });
+      if (ambassador) {
+        body.push(imageXml(ambassador, Math.round(50 * EMU_PER_MM), Math.round(66 * EMU_PER_MM), "center"));
+      }
+    }
+    if (profile.meta.ambassadorName) {
+      body.push(para(inlineRuns(profile.meta.ambassadorName, ctx, { bold: true, color: primary, size: 24, font: headingFont }), { align: "center", spacingBefore: 180, spacingAfter: 50 }));
+      if (profile.meta.ambassadorTitle) {
+        body.push(para(inlineRuns(profile.meta.ambassadorTitle, ctx, { italic: true, color: accent, size: 18, font: bodyFont }), { align: "center", spacingAfter: 160 }));
+      }
+    }
+    body.push(para("", { spacingBefore: 800 }));
     const bottom = [profile.meta.edition, profile.meta.website].filter(Boolean).join("  ·  ");
     if (bottom) body.push(para(inlineRuns(bottom, ctx, { bold: true, color: primary, size: 17, font: bodyFont }), { align: "center", spacingAfter: 70 }));
     if (profile.meta.address) body.push(para(inlineRuns(profile.meta.address, ctx, { color: muted, size: 17, font: bodyFont }), { align: "center" }));

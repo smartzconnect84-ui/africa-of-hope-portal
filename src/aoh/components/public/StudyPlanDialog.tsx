@@ -112,8 +112,14 @@ export default function StudyPlanDialog({
     });
     setBusy(false);
     setDone(true);
-    if (result.stored === "remote") toast.success("Study plan sent to admissions.");
-    else toast.warning("Saved on this device. Admissions will sync it when the connection returns.");
+    if (result.stored === "remote") toast.success("Study plan sent to admissions. Redirecting to registration…");
+    else toast.warning("Saved on this device. Admissions will sync it when the connection returns. Redirecting to registration…");
+    // Continue automatically to registration; the button below is a fallback if redirect is blocked.
+    window.setTimeout(() => {
+      onOpenChange(false);
+      setDone(false);
+      onApply(program.id);
+    }, 1200);
   };
 
   return (
@@ -123,7 +129,7 @@ export default function StudyPlanDialog({
           <DialogTitle>{done ? "Study plan submitted" : "Plan your study"}</DialogTitle>
           <DialogDescription>
             {done
-              ? "Admissions now knows your programme, learning arrangement, schedule and fees. Continue to registration to create your portal account."
+              ? "Admissions now knows your programme, learning arrangement, schedule and fees. Redirecting you to registration automatically…"
               : `${program.title} — choose how you want to study, then send it to admissions.`}
           </DialogDescription>
         </DialogHeader>
@@ -140,7 +146,7 @@ export default function StudyPlanDialog({
               Your official training plan is submitted and approved in your student portal under <strong>My Training Plan</strong>. Pending plans are not enrolled until an administrator approves them.
             </p>
             <Button onClick={() => { onOpenChange(false); setDone(false); onApply(program.id); }} className="h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800">
-              Continue to registration <ArrowRight className="h-4 w-4" />
+              Continue to registration now <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
         ) : (

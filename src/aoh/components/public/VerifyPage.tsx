@@ -1,35 +1,30 @@
 import { ShieldCheck } from "lucide-react";
 import { VerificationPortal } from "@/aoh/components/CertificateVerification";
 import { useApp } from "@/aoh/context/AppContext";
-import { ScrollReveal } from "./motion";
-import { PageHeroImage } from "./PageImage";
+import { StaticPageHero } from "./PageImage";
 
 /**
  * Public certificate verification page. A printed QR code or shared link opens
- * `/#/verify?serial=…` (or `/verify?serial=…`), so the serial is looked up in the
- * live institutional register as soon as the page mounts.
+ * `/verify?serial=…`, so the serial is looked up in the live institutional
+ * register as soon as the page mounts. The uploaded page image is a static,
+ * full-screen background (it never slides).
  */
 export default function VerifyPage({ serial }: { serial: string | null }) {
   const { state } = useApp();
   return (
-    <>
-    <PageHeroImage src={state.websiteSettings.pageImages?.verify} alt="Verify a certificate" />
-    <section className="bg-[#f6f8f7] py-8 sm:py-10">
-      <div className="mx-auto max-w-4xl px-4">
-        <ScrollReveal>
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-800">
-            <ShieldCheck className="h-3.5 w-3.5" /> Verification
-          </p>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-emerald-950 sm:text-4xl">
-            Verify a certificate
-          </h1>
-        </ScrollReveal>
-
-        <div className="mt-8">
-          <VerificationPortal key={serial ?? "manual"} initialSerial={serial ?? ""} />
+    <StaticPageHero
+      image={state.websiteSettings.pageImages?.verify}
+      alt="Verify a certificate"
+      eyebrow="Verification"
+      title="Verify a certificate"
+      description="Enter a certificate serial number or scan the QR code on a printed certificate to check it against the live institutional register."
+    >
+      <div className="max-w-4xl">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200 ring-1 ring-white/20 backdrop-blur">
+          <ShieldCheck className="h-3.5 w-3.5" /> Verification
         </div>
+        <VerificationPortal key={serial ?? "manual"} initialSerial={serial ?? ""} />
       </div>
-    </section>
-    </>
+    </StaticPageHero>
   );
 }

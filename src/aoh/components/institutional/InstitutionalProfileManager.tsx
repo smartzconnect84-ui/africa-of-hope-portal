@@ -138,6 +138,7 @@ export default function InstitutionalProfileManager() {
   const [versionLabel, setVersionLabel] = useState("");
   const [workflowBusy, setWorkflowBusy] = useState<string | null>(null);
   const [exportBusy, setExportBusy] = useState<"pdf" | "docx" | "print" | null>(null);
+  const [exportOrientation, setExportOrientation] = useState<ProfileDesign["orientation"]>("portrait");
 
   const revRef = useRef(0);
   const dirtyRef = useRef(false);
@@ -159,7 +160,9 @@ export default function InstitutionalProfileManager() {
     if (!replaceContent) return;
     setTitle(next.title || seed.title);
     setDocument(normalizeDocument(next.document, seed.document));
-    setDesign(normalizeDesign(next.design, seed.design));
+    const nextDesign = normalizeDesign(next.design, seed.design);
+    setDesign(nextDesign);
+    setExportOrientation(nextDesign.orientation);
     setSettings(normalizeExportSettings(next.settings, seed.settings));
     const pages = normalizeDocument(next.document, seed.document).pages;
     setActivePageId((cur) => (pages.some((p) => p.id === cur) ? cur : pages[0]?.id ?? ""));
@@ -442,7 +445,7 @@ export default function InstitutionalProfileManager() {
     toast.success("Image added to the document. Adjust the crop and caption in the block settings.");
   };
 
-  const uploadBrandingAsset = async (file: File, kind: "logo" | "cover") => {
+  const uploadBrandingAsset = async (file: File, kind: "logo" | "cover" | "ambassador") => {
     if (!actor.id) {
       toast.error("Your session has expired. Sign in again to upload media.");
       return;
@@ -451,15 +454,16 @@ export default function InstitutionalProfileManager() {
     try {
       const uploaded = await uploadProfileMedia(
         file,
-        { category: kind === "logo" ? "Logo" : "Background", title: kind === "logo" ? "Institutional logo" : "Cover background" },
+        { category: kind === "logo" ? "Logo" : kind === "cover" ? "Background" : "Leadership portrait", title: kind === "logo" ? "Institutional logo" : kind === "cover" ? "Cover background" : "Cover ambassador" },
         actor,
         rowRef.current?.id ?? null,
       );
       setMedia((prev) => [uploaded, ...prev]);
       if (kind === "logo") setDesign((d) => ({ ...d, logoUrl: uploaded.url }));
-      else setDesign((d) => ({ ...d, cover: { ...d.cover, backgroundImage: uploaded.url } }));
+      else if (kind === "cover") setDesign((d) => ({ ...d, cover: { ...d.cover, backgroundImage: uploaded.url } }));
+      else setDocument((d) => ({ ...d, meta: { ...d.meta, ambassadorImage: uploaded.url } }));
       markDirty();
-      toast.success(kind === "logo" ? "Logo uploaded. It is saved with the draft." : "Cover photograph uploaded. It is saved with the draft.");
+      toast.success(kind === "logo" ? "Logo uploaded. It is saved with the draft." : kind === "cover" ? "Cover photograph uploaded. It is saved with the draft." : "Ambassador photograph uploaded. It is saved with the draft.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The image could not be uploaded.");
     } finally {
@@ -607,14 +611,16 @@ export default function InstitutionalProfileManager() {
   };
 
   // ── Exports ───────────────────────────────────────────────────────────────────
-  const exportBundle = useMemo(() => ({ profileId: row?.id, title, document, design, settings }), [row?.id, title, document, design, settings]);
+  const exportDesign = useMemo(() => ({ ...design, orientation: exportOrientation }), [design, exportOrientation]);
+  const exportBundle = useMemo(() => ({ profileId: row?.id, title, document, design: exportDesign, settings }), [row?.id, title, document, exportDesign, settings]);
 
-  const runExport = async (formatKind: "pdf" | "docx") => {
+  const runExport = async (formatKind: "pdf" | "docx", target: ProfileDesign["orientation"] = exportOrientation) => {
     setExportBusy(formatKind);
     try {
+      const context = { profileId: row?.id, source: "admin" as const, actor, orientation: target };
       const result = formatKind === "pdf"
-        ? await downloadProfilePdf(exportBundle, { profileId: row?.id, source: "admin", actor })
-        : await downloadProfileDocx(exportBundle, { profileId: row?.id, source: "admin", actor });
+        ? await downloadProfilePdf(exportBundle, context)
+        : await downloadProfileDocx(exportBundle, context);
       toast.success(`${result.fileName} downloaded (${fileSize(result.size)}).`);
       if (row) window.setTimeout(() => { void refreshLists(row.id); }, 900);
     } catch (err) {
@@ -857,7 +863,17 @@ export default function InstitutionalProfileManager() {
       ) : null}
 
       {row && tab === "branding" ? (
-        <BrandingEditor design={design} setDesign={setDesign} markDirty={markDirty} onUploadLogo={(file) => void uploadBrandingAsset(file, "logo")} onPickCover={(file) => void uploadBrandingAsset(file, "cover")} busyAsset={busyAsset} />
+        <BrandingEditor
+          design={design}
+          setDesign={setDesign}
+          markDirty={markDirty}
+          onUploadLogo={(file) => void uploadBrandingAsset(file, "logo")}
+          onPickCover={(file) => void uploadBrandingAsset(file, "cover")}
+          busyAsset={busyAsset}
+          meta={document.meta}
+          onMetaChange={(field, value) => { setDocument((d) => ({ ...d, meta: { ...d.meta, [field]: value } })); markDirty(); }}
+          onPickAmbassador={(file) => void uploadBrandingAsset(file, "ambassador")}
+        />
       ) : null}
 
       {/* Image & Media Library */}
@@ -960,15 +976,20 @@ export default function InstitutionalProfileManager() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex overflow-hidden rounded-lg border border-slate-200">
+                  {([["portrait", "Portrait"], ["landscape", "Landscape slides"]] as const).map(([value, label]) => (
+                    <button key={value} type="button" onClick={() => setExportOrientation(value)} className={`px-2.5 py-1.5 text-[11px] font-semibold ${exportOrientation === value ? "bg-emerald-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}>{label}</button>
+                  ))}
+                </div>
+                <div className="inline-flex overflow-hidden rounded-lg border border-slate-200">
                   {[70, 85, 100].map((z) => (
                     <button key={z} type="button" onClick={() => setPreviewZoom(z)} className={`px-2.5 py-1.5 text-[11px] font-semibold ${previewZoom === z ? "bg-emerald-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}>{z}%</button>
                   ))}
                 </div>
-                <button type="button" onClick={() => void runExport("pdf")} disabled={exportBusy !== null} className={btnCls}>
-                  {exportBusy === "pdf" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} PDF
+                <button type="button" onClick={() => void runExport("pdf", exportOrientation)} disabled={exportBusy !== null} className={btnCls}>
+                  {exportBusy === "pdf" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {exportOrientation === "landscape" ? "Slides PDF" : "Portrait PDF"}
                 </button>
-                <button type="button" onClick={() => void runExport("docx")} disabled={exportBusy !== null} className={btnCls}>
-                  {exportBusy === "docx" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowDownToLine className="h-3.5 w-3.5" />} DOCX
+                <button type="button" onClick={() => void runExport("docx", exportOrientation)} disabled={exportBusy !== null} className={btnCls}>
+                  {exportBusy === "docx" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowDownToLine className="h-3.5 w-3.5" />} {exportOrientation === "landscape" ? "Slides DOCX" : "Portrait DOCX"}
                 </button>
                 <button type="button" onClick={runPrint} disabled={exportBusy !== null} className={btnCls}>
                   {exportBusy === "print" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Printer className="h-3.5 w-3.5" />} Print
@@ -981,7 +1002,7 @@ export default function InstitutionalProfileManager() {
               <ProfileDocumentView
                 id="aoh-ip-admin-preview"
                 document={document}
-                design={design}
+                design={exportDesign}
                 settings={settings}
                 includeTocPage={settings.includeToc}
                 hideCover={settings.includeCover === false}
@@ -1136,9 +1157,19 @@ export default function InstitutionalProfileManager() {
               </label>
               <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-[11px] leading-5 text-slate-600">
                 <p className="font-semibold text-slate-800">Export behaviour</p>
-                <p>PDF: A4 {design.orientation}, embedded photographs, clickable table of contents, page numbers and headers/footers.</p>
+                <p>PDF: A4 {exportOrientation}, embedded photographs, clickable table of contents, page numbers and headers/footers.</p>
                 <p>DOCX: real editable Word document with headings, paragraphs, photographs, tables, org charts and page layout.</p>
+                <p>One master profile exports as a portrait document or landscape slides from the same published version.</p>
               </div>
+            </div>
+            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Output layout for download and preview</p>
+              <div className="inline-flex overflow-hidden rounded-lg border border-emerald-700/25 bg-white">
+                {([["portrait", "Portrait page"], ["landscape", "Landscape slides"]] as const).map(([value, label]) => (
+                  <button key={value} type="button" onClick={() => setExportOrientation(value)} className={`min-h-9 px-3 text-xs font-semibold ${exportOrientation === value ? "bg-emerald-800 text-white" : "text-emerald-900 hover:bg-emerald-50"}`}>{label}</button>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-slate-600">This only changes the output layout for download and preview. It does not change the saved master orientation.</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-4">
               {([
@@ -1153,11 +1184,11 @@ export default function InstitutionalProfileManager() {
               ))}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void runExport("pdf")} disabled={exportBusy !== null} className={primaryBtn}>
-                {exportBusy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download draft PDF
+              <button type="button" onClick={() => void runExport("pdf", exportOrientation)} disabled={exportBusy !== null} className={primaryBtn}>
+                {exportBusy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download {exportOrientation === "landscape" ? "landscape slides" : "portrait"} PDF
               </button>
-              <button type="button" onClick={() => void runExport("docx")} disabled={exportBusy !== null} className={primaryBtn}>
-                {exportBusy === "docx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />} Download editable DOCX
+              <button type="button" onClick={() => void runExport("docx", exportOrientation)} disabled={exportBusy !== null} className={primaryBtn}>
+                {exportBusy === "docx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />} Download editable {exportOrientation === "landscape" ? "landscape slides" : "portrait"} DOCX
               </button>
               <button type="button" onClick={runPrint} disabled={exportBusy !== null} className={btnCls}>
                 {exportBusy === "print" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print profile

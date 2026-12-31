@@ -205,174 +205,6 @@ export function AdminDashboard() {
   );
 }
 
-export function StudentDirectory() {
-  const { state, toggleStudentStatus, approveApplicant, rejectApplicant } = useApp();
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("All");
-  const [selected, setSelected] = useState<User | null>(null);
-
-  const students = state.users.filter((u) => u.role === "Student");
-  const filtered = students.filter(
-    (u) =>
-      (status === "All" || u.status === status) &&
-      (u.name.toLowerCase().includes(q.toLowerCase()) ||
-        u.email.toLowerCase().includes(q.toLowerCase())),
-  );
-
-  const dossier = useMemo(() => {
-    if (!selected) return null;
-    const att = state.attendance.filter((r) => r.studentId === selected.id);
-    const attended = att.filter((r) => r.status !== "Absent").length;
-    return {
-      rate: att.length ? Math.round((attended / att.length) * 100) : 0,
-      paid: state.fees.filter((f) => f.studentId === selected.id).reduce((s, f) => s + f.amount, 0),
-      due: selected.programIds.reduce(
-        (t, pid) => t + (state.programs.find((p) => p.id === pid)?.tuition ?? 0),
-        0,
-      ),
-      certs: state.certificates.filter((c) => c.studentId === selected.id),
-    };
-  }, [selected, state]);
-
-  return (
-    <div className="space-y-5">
-      <SectionHeader title="Student Directory" subtitle="Every learner on the institutional register" />
-      <div className={cn(panelClass, "p-4")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-1 basis-full sm:min-w-[220px] sm:basis-auto">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="pl-9" />
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {["All", "Active", "Pending Approval", "Suspended"].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setStatus(s)}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-medium transition",
-                  status === s ? "bg-emerald-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
-                )}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className={cn(panelClass, "overflow-hidden")}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]">
-            <thead className="border-b border-slate-100 bg-slate-50/70">
-              <tr>
-                <th className={TH}>Student</th>
-                <th className={TH}>Contact</th>
-                <th className={TH}>Programs</th>
-                <th className={TH}>Joined</th>
-                <th className={TH}>Status</th>
-                <th className={TH}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-6">
-                    <EmptyState icon={Users} title="No students match this filter" hint="Adjust the search or status filter." />
-                  </td>
-                </tr>
-              )}
-              {filtered.map((u) => (
-                <tr key={u.id} className="border-b border-slate-50 last:border-0 hover:bg-emerald-50/40">
-                  <td className={TD}>
-                    <button type="button" onClick={() => setSelected(u)} className="flex items-center gap-3 text-left">
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-emerald-700 to-emerald-950 text-[11px] font-semibold text-amber-400">
-                        {u.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
-                      </span>
-                      <span className="font-medium text-slate-800">{u.name}</span>
-                    </button>
-                  </td>
-                  <td className={TD}>
-                    <span className="block text-slate-600">{u.email}</span>
-                    <span className="block text-[11px] text-slate-400">{u.phone}</span>
-                  </td>
-                  <td className={TD}>
-                    {u.programIds.map((p) => state.programs.find((x) => x.id === p)?.title).filter(Boolean).join(", ") || "-"}
-                  </td>
-                  <td className={TD}>{u.joinedDate}</td>
-                  <td className={TD}>{statusBadge(u.status)}</td>
-                  <td className={TD}>
-                    <div className="flex gap-1.5">
-                      {u.status === "Pending Approval" ? (
-                        <>
-                          <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={async () => { const error = await approveApplicant(u.id); if (error) toast.error(error); else toast.success(`${u.name} approved`); }}>Approve</Button>
-                          <Button size="sm" variant="outline" className="text-rose-600" onClick={async () => { const error = await rejectApplicant(u.id); if (error) toast.error(error); else toast.success(`${u.name} declined`); }}>Decline</Button>
-                        </>
-                      ) : (
-                        <Button size="sm" variant="outline" onClick={async () => { const error = await toggleStudentStatus(u.id); if (error) toast.error(error); else toast.success(`${u.name} status updated`); }}>
-                          {u.status === "Active" ? "Suspend" : "Reinstate"}
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{selected?.name}</DialogTitle>
-            <DialogDescription>Full learner dossier and compliance record</DialogDescription>
-          </DialogHeader>
-          {selected && dossier && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {statusBadge(selected.status)}
-                {selected.programIds.map((p) => (
-                  <Badge key={p} variant="secondary" className="bg-emerald-50 text-emerald-800">
-                    {state.programs.find((x) => x.id === p)?.title}
-                  </Badge>
-                ))}
-              </div>
-              <div className="grid gap-2 text-sm sm:grid-cols-2">
-                <p className="flex min-w-0 break-all items-center gap-2 text-slate-600"><Mail className="h-4 w-4 shrink-0 text-emerald-700" /> {selected.email}</p>
-                <p className="flex items-center gap-2 text-slate-600"><Phone className="h-4 w-4 text-emerald-700" /> {selected.phone}</p>
-              </div>
-              <div className="grid gap-2 min-[420px]:grid-cols-3 sm:gap-3">
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <Percent className="mx-auto h-4 w-4 text-emerald-700" />
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{dossier.rate}%</p>
-                  <p className="text-[11px] text-slate-500">Attendance</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <Banknote className="mx-auto h-4 w-4 text-emerald-700" />
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{formatCurrency(dossier.paid)}</p>
-                  <p className="text-[11px] text-slate-500">Paid of {formatCurrency(dossier.due)}</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-center">
-                  <Award className="mx-auto h-4 w-4 text-emerald-700" />
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{dossier.certs.length}</p>
-                  <p className="text-[11px] text-slate-500">Certificates</p>
-                </div>
-              </div>
-              {selected.note && (
-                <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">{selected.note}</p>
-              )}
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
 function toDateTimeInput(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -621,33 +453,44 @@ export function ProgramBuilder() {
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {state.programs.map((p) => (
-          <Reveal key={p.id} className={cn(panelClass, "flex flex-col overflow-hidden")}>
-            <ProgramCover program={p} editable className="h-44" />
-            <div className="flex flex-1 flex-col p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">{p.title}</h3>
-                  <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(p)}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <Badge variant="secondary" className="bg-emerald-50 text-emerald-800">{p.category}</Badge>
-                    {isProgramClosed(p) && <Badge variant="secondary" className="bg-rose-100 text-rose-800">Closed</Badge>}
-                    {(p.published ?? true) ? null : <Badge variant="secondary">Draft</Badge>}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Registration</p>
-                  <p className="text-lg font-semibold text-emerald-800">{formatCurrency(p.tuition)}</p>
-                  <p className="text-[11px] text-slate-500">{p.durationWeeks || p.durationDays ? durationLabel(p) : "Duration not set"}</p>
-                  {p.expiresAt && (
-                    <p className="mt-0.5 text-[11px] text-slate-500">{isProgramClosed(p) ? "Closed" : "Closes"} {new Date(p.expiresAt).toLocaleString()}</p>
-                  )}
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    {programModes(p).map((m) => `${DELIVERY_META[m].short}: ${scheduleLabel(m)}`).join(" · ")}
-                  </p>
+          <Reveal key={p.id} className="aoh-card aoh-glass flex flex-col overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-[0_22px_50px_-34px_rgba(18,22,19,0.5)]">
+            <div className="relative">
+              <ProgramCover program={p} editable className="aoh-card-media" />
+              <span className="absolute left-3 top-3 z-10 rounded-full bg-emerald-950/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-300 shadow lg:backdrop-blur">
+                {isProgramClosed(p) ? "Closed" : `Registration ${formatCurrency(p.tuition)}`}
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col p-5 sm:p-6">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">{p.category || "Certificate programme"}</p>
+              <div className="mt-2 flex items-start justify-between gap-3">
+                <h3 className="text-lg font-bold leading-tight tracking-tight text-emerald-950">{p.title}</h3>
+                <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                  {(p.published ?? true) ? null : <Badge variant="secondary">Draft</Badge>}
+                  {isProgramClosed(p) && <Badge variant="secondary" className="bg-rose-100 text-rose-800">Closed</Badge>}
                 </div>
               </div>
-              <p className="mt-3 text-sm text-slate-600">{p.description}</p>
-              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+              <p className="mt-1 break-all font-mono text-[10px] text-slate-500">Program code: {programCode(p)}</p>
+              <p className="mt-2 text-sm font-medium text-emerald-800">
+                {p.durationWeeks || p.durationDays ? durationLabel(p) : "Duration not set"} · {programModes(p).map((m) => DELIVERY_META[m].short).join(" · ")}
+              </p>
+              <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{p.description}</p>
+              <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-emerald-900/10 pt-4">
+                <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Registration</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-emerald-950">{formatCurrency(p.tuition)}</dd>
+                </div>
+                <div className="rounded-xl bg-emerald-50/70 px-3 py-2.5">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80">Duration</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-emerald-950">{p.durationWeeks || p.durationDays ? durationLabel(p) : "Not set"}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-[11px] leading-5 text-slate-500">
+                {programModes(p).map((m) => `${DELIVERY_META[m].short}: ${scheduleLabel(m)}`).join(" · ")}
+              </p>
+              {p.expiresAt && (
+                <p className="mt-1 text-[11px] text-slate-500">{isProgramClosed(p) ? "Closed" : "Closes"} {new Date(p.expiresAt).toLocaleString()}</p>
+              )}
+              <div className="mt-4 space-y-2 border-t border-emerald-900/10 pt-3">
                 {p.modules.map((m) => (
                   <div key={m.id} className="flex items-start gap-3 text-sm">
                     <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-emerald-800/10 text-[11px] font-semibold text-emerald-800">
@@ -663,7 +506,7 @@ export function ProgramBuilder() {
               <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
                 <GraduationCap className="h-4 w-4 text-amber-500" /> {p.certification}
               </p>
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-emerald-900/10 pt-3">
                 <Button size="sm" variant="outline" onClick={() => openEdit(p.id)}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit full setup</Button>
                 <Button size="sm" variant="outline" onClick={() => togglePublish(p.id)}>{(p.published ?? true) ? "Hide" : "Publish"}</Button>
                 <Button size="sm" variant="outline" onClick={() => void toggleClosed(p)}>

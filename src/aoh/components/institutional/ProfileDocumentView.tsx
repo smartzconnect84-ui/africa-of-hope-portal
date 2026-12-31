@@ -542,12 +542,14 @@ function CoverPage({ document, design, edit }: { document: ProfileDocument; desi
   const { meta } = document;
   const editable = Boolean(edit);
   const coverImage = design.cover.backgroundImage || meta.coverImage;
+  const ambassadorImage = meta.ambassadorImage?.trim() || "";
+  const hasAmbassador = Boolean(ambassadorImage || meta.ambassadorName);
   const style = {
     ...pageStyle(design, { id: "cover", title: "Cover", layout: "cover", background: "", backgroundImage: "", hidden: false, sections: [] }),
     "--ip-overlay": String(Math.min(100, Math.max(0, design.cover.overlay ?? 76)) / 100),
   } as CSSProperties;
   return (
-    <div className={`aoh-ip-page aoh-ip-cover style-${design.cover.style || "full"} tpl-${design.template}`} style={style} data-profile-cover="true">
+    <div className={`aoh-ip-page aoh-ip-cover style-${design.cover.style || "full"} tpl-${design.template} ${hasAmbassador ? "has-ambassador" : ""}`} style={style} data-profile-cover="true">
       {coverImage ? <div className="aoh-ip-cover-bg" style={{ backgroundImage: `url("${coverImage}")` }} aria-hidden="true" /> : null}
       <div className="aoh-ip-cover-shade" aria-hidden="true" />
       <div className="aoh-ip-cover-inner">
@@ -564,6 +566,17 @@ function CoverPage({ document, design, edit }: { document: ProfileDocument; desi
           <Editable as="p" className="aoh-ip-cover-subtitle" value={meta.subtitle} editable={editable} onChange={(v) => edit?.updateMeta?.("subtitle", v)} />
           <Editable as="p" className="aoh-ip-cover-intro" value={meta.intro} editable={editable} onChange={(v) => edit?.updateMeta?.("intro", v)} />
         </div>
+        {hasAmbassador ? (
+          <figure className="aoh-ip-cover-ambassador">
+            {ambassadorImage ? <img src={ambassadorImage} alt={meta.ambassadorName || "Ambassador"} /> : null}
+            {meta.ambassadorName ? (
+              <figcaption>
+                <Editable as="strong" className="aoh-ip-cover-ambassador-name" value={meta.ambassadorName} editable={editable} onChange={(v) => edit?.updateMeta?.("ambassadorName", v)} />
+                <Editable as="span" className="aoh-ip-cover-ambassador-title" value={meta.ambassadorTitle || ""} editable={editable} onChange={(v) => edit?.updateMeta?.("ambassadorTitle", v)} placeholder="Ambassador for AFRICA OF HOPE, INC." />
+              </figcaption>
+            ) : null}
+          </figure>
+        ) : null}
         <div className="aoh-ip-cover-bottom">
           <span>{meta.edition}</span>
           <span>{meta.website}</span>
@@ -860,6 +873,15 @@ export const PROFILE_VIEW_CSS = `
 .aoh-ip-cover-subtitle{margin:1.1cqw 0 0;font-size:1.35em;color:#f5e6b8;font-family:var(--ip-heading-font);font-style:italic;}
 .aoh-ip-cover-intro{margin:1.6cqw 0 0;font-size:.96em;line-height:1.55;color:rgba(255,255,255,.88);max-width:88%;}
 .aoh-ip-cover-bottom{display:flex;flex-wrap:wrap;gap:.8cqw 2cqw;font-size:.72em;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.8);border-top:.08cqw solid rgba(255,255,255,.25);padding-top:1.2cqw;}
+.aoh-ip-cover-main{position:relative;z-index:2;}
+.aoh-ip-cover.has-ambassador .aoh-ip-cover-main{max-width:64%;}
+.aoh-ip-cover-ambassador{position:absolute;z-index:3;right:7cqw;bottom:16cqw;width:28%;margin:0;text-align:center;}
+.aoh-ip-doc.orient-landscape .aoh-ip-cover-main{max-width:68%;}
+.aoh-ip-doc.orient-landscape .aoh-ip-cover-ambassador{width:21%;right:6cqw;bottom:15cqw;}
+.aoh-ip-cover-ambassador img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 18%;border-radius:1.2cqw;border:.28cqw solid var(--ip-accent);background:#d7dce0;box-shadow:0 1.2cqw 2.6cqw rgba(0,0,0,.35);}
+.aoh-ip-cover-ambassador figcaption{margin-top:.8cqw;padding:.7cqw .6cqw;border-radius:.6cqw;background:rgba(6,18,12,.78);border:.06cqw solid rgba(255,255,255,.18);}
+.aoh-ip-cover-ambassador-name{display:block;font-family:var(--ip-heading-font);font-size:.92em;line-height:1.2;color:#fff;font-weight:700;}
+.aoh-ip-cover-ambassador-title{display:block;margin-top:.2cqw;font-family:var(--ip-body-font);font-size:.62em;line-height:1.35;letter-spacing:.04em;text-transform:uppercase;color:#f5e6b8;}
 .aoh-ip-cover-photo-edit{position:absolute;z-index:5;bottom:2.5cqw;right:2.5cqw;border:0;border-radius:.5cqw;background:rgba(255,255,255,.92);color:#0b2417;font-size:.75em;font-weight:700;padding:.5cqw .9cqw;cursor:pointer;}
 
 /* Generated TOC page on screen */

@@ -728,6 +728,9 @@ export function BrandingEditor({
   onUploadLogo,
   onPickCover,
   busyAsset,
+  meta,
+  onMetaChange,
+  onPickAmbassador,
 }: {
   design: ProfileDesign;
   setDesign: Dispatch<SetStateAction<ProfileDesign>>;
@@ -735,6 +738,9 @@ export function BrandingEditor({
   onUploadLogo: (file: File) => void;
   onPickCover: (file: File) => void;
   busyAsset: string | null;
+  meta?: ProfileDocument["meta"];
+  onMetaChange?: (field: keyof ProfileDocument["meta"], value: string) => void;
+  onPickAmbassador?: (file: File) => void;
 }) {
   const patch = (fields: Partial<ProfileDesign>) => {
     setDesign((d) => ({ ...d, ...fields }));
@@ -767,10 +773,10 @@ export function BrandingEditor({
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label>
-            <Lbl>Page orientation</Lbl>
+            <Lbl>Master page orientation</Lbl>
             <select className={inputCls} value={design.orientation} onChange={(e) => patch({ orientation: e.target.value as ProfileDesign["orientation"] })}>
               <option value="portrait">A4 portrait</option>
-              <option value="landscape">A4 landscape</option>
+              <option value="landscape">A4 landscape (slides)</option>
             </select>
           </label>
           <label>
@@ -886,6 +892,37 @@ export function BrandingEditor({
           ))}
         </div>
       </div>
+
+      {meta && onMetaChange ? (
+        <div className="rounded-2xl border border-amber-300/60 bg-amber-50/40 p-4">
+          <h3 className="text-sm font-bold text-slate-900">Cover ambassador</h3>
+          <p className="mt-1 text-[11px] leading-5 text-slate-600">This portrait and caption appear on the cover of the online profile, the portrait output, the landscape slides, the PDF and the Word document.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Lbl>Ambassador photograph</Lbl>
+              <div className="flex items-center gap-2">
+                {meta.ambassadorImage ? <img src={meta.ambassadorImage} alt="Ambassador preview" className="h-14 w-11 rounded-lg border border-slate-200 object-cover object-top" /> : <span className="grid h-14 w-11 place-items-center rounded-lg border border-dashed border-slate-300 text-[9px] text-slate-400">No photo</span>}
+                {onPickAmbassador ? (
+                  <label className={`${btnCls} cursor-pointer`}>
+                    {busyAsset === "ambassador" ? "Uploading…" : "Upload photo"}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPickAmbassador(f); e.target.value = ""; }} />
+                  </label>
+                ) : null}
+                {meta.ambassadorImage ? <button type="button" className={btnCls} onClick={() => onMetaChange("ambassadorImage", "")}>Remove</button> : null}
+              </div>
+              <input className={`${inputCls} mt-2`} value={meta.ambassadorImage || ""} placeholder="/images/favor-n-gweh-ambassador.jpg" onChange={(e) => onMetaChange("ambassadorImage", e.target.value)} />
+            </div>
+            <label>
+              <Lbl>Ambassador name</Lbl>
+              <input className={inputCls} value={meta.ambassadorName || ""} placeholder="Ms. Favor N. Gweh" onChange={(e) => onMetaChange("ambassadorName", e.target.value)} />
+            </label>
+            <label className="sm:col-span-2">
+              <Lbl>Ambassador title</Lbl>
+              <input className={inputCls} value={meta.ambassadorTitle || ""} placeholder="Ambassador for AFRICA OF HOPE, INC." onChange={(e) => onMetaChange("ambassadorTitle", e.target.value)} />
+            </label>
+          </div>
+        </div>
+      ) : null}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <h3 className="mb-3 text-sm font-bold text-slate-900">Headers, footers and page numbers</h3>

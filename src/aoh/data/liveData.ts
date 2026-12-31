@@ -261,6 +261,9 @@ export function mergeWebsiteSettings(
     raw && typeof raw === "object" ? (raw as { certificate?: unknown }).certificate : undefined;
   // pageImages is an open map (one key per public page), so the default-key
   // merge above would drop every saved banner URL. Keep the saved map as-is.
+  const rawPublish = raw && typeof raw === "object" ? (raw as { siteRevision?: unknown; sitePublishedAt?: unknown }) : null;
+  merged.siteRevision = typeof rawPublish?.siteRevision === "number" ? rawPublish.siteRevision : 0;
+  merged.sitePublishedAt = typeof rawPublish?.sitePublishedAt === "string" ? rawPublish.sitePublishedAt : "";
   const savedPageImages =
     raw && typeof raw === "object" && isPlainObject((raw as { pageImages?: unknown }).pageImages)
       ? (Object.fromEntries(

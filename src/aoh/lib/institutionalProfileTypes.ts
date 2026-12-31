@@ -236,6 +236,9 @@ export interface ProfileMeta {
   phone: string;
   address: string;
   coverImage: string;
+  ambassadorName?: string;
+  ambassadorTitle?: string;
+  ambassadorImage?: string;
 }
 
 export interface ProfileDocument {

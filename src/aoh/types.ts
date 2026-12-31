@@ -424,6 +424,10 @@ export interface WebsiteSettings {
   brandRevision?: number;
   /** One-time owner-supplied Team seed; later CMS edits/removals remain authoritative. */
   teamRevision?: number;
+  /** Monotonic public-site publish revision; public pages refresh when it changes. */
+  siteRevision?: number;
+  /** ISO timestamp of the latest admin panel publish. */
+  sitePublishedAt?: string;
   /** Placement-specific overrides; blank entries inherit the default logo. */
   logos?: Partial<Record<LogoPlacement, string>>;
   /** Certificate wording, signatories and verified institutional contact details. */

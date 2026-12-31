@@ -38,6 +38,20 @@ export default defineConfig({
   // Set by scripts/build-sites.mjs to a new folder for each production build.
   build: {
     assetsDir: process.env.AOH_ASSET_DIR || "assets",
+    // Split large, mostly admin-only libraries out of the first public paint.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/node_modules\/(jspdf|jspdf-autotable|jszip|html2canvas|canvg|dompurify|@meshesha)/.test(id)) return "documents";
+          if (/node_modules\/(recharts|d3-[a-z]+|victory-[a-z]+)/.test(id)) return "charts";
+          if (/node_modules\/(framer-motion|motion|motion-dom|motion-utils|lenis)/.test(id)) return "motion";
+          if (/node_modules\/(@tiptap|prosemirror-[a-z-]+)/.test(id)) return "editor";
+          if (/node_modules\/(lucide-react|@phosphor-icons)/.test(id)) return "icons";
+          return undefined;
+        },
+      },
+    },
   },
   plugins: [
     // Order is load-bearing: tanstackStart() MUST precede viteReact().

@@ -1,9 +1,8 @@
-import { motion } from "framer-motion";
 import { ArrowRight, Award, CalendarCheck2, ClipboardCheck, Download, FileText, GraduationCap, MonitorSmartphone, Sparkles } from "lucide-react";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { brochureLinks } from "@/aoh/data/brochureContent";
-import { PageHeroImage } from "./PageImage";
+import { StaticPageHero } from "./PageImage";
 import LearningArrangementCards from "./LearningArrangementCards";
 
 /** Dedicated Admissions page: four learning arrangements + training-plan approval. */
@@ -15,45 +14,30 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void; onLog
 
   return (
     <div className="min-h-[70dvh] bg-[#f6f8f7]">
-      <section className="border-b border-emerald-900/10 bg-gradient-to-br from-emerald-900 to-emerald-950 py-16 text-white sm:py-20">
-        <div className="mx-auto max-w-6xl px-4">
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold ring-1 ring-white/15"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" /> Admissions 2027/2028 is open
-          </motion.p>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.16 }}
-            className="mt-4 max-w-2xl text-sm leading-6 text-amber-100/90 sm:text-base"
-          >
-            Choose from four learning arrangements: strictly online cohort, blended online/on-site cohort, strictly
-            on-site cohort or self-paced learning. Every student submits a training plan for administrative approval, is
-            enrolled in the right cohort list on approval, and receives a certificate on completion.
-          </motion.p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button type="button" onClick={onApply} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">
-              Apply online <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Button>
-            <a href="/programmes" className="inline-flex h-10 items-center rounded-xl border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10">
-              Browse programmes
+      <StaticPageHero
+        image={state.websiteSettings.pageImages?.["admissions"]}
+        alt="Admissions"
+        eyebrow="Admissions 2027/2028 is open"
+        title="Admissions"
+        description="Choose from four learning arrangements: strictly online cohort, blended online/on-site cohort, strictly on-site cohort or self-paced learning. Every student submits a training plan for administrative approval, is enrolled in the right cohort list on approval, and receives a certificate on completion."
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={onApply} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">
+            <Sparkles className="mr-1.5 h-4 w-4" /> Apply online <ArrowRight className="ml-1.5 h-4 w-4" />
+          </Button>
+          <a href="/programmes" className="inline-flex h-10 items-center rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur hover:bg-white/20">
+            Browse programmes
+          </a>
+          {brochure.enabled && (
+            <a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur hover:bg-white/20">
+              <FileText className="h-4 w-4" /> Prospectus (PDF)
             </a>
-            {brochure.enabled && (
-              <a href={brochure.openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/25 px-4 text-sm font-medium text-white hover:bg-white/10">
-                <FileText className="h-4 w-4" /> Prospectus (PDF)
-              </a>
-            )}
-            <a href="/term-dates" className="inline-flex h-10 items-center rounded-xl px-2 text-sm font-medium text-amber-50 underline decoration-amber-300/60 underline-offset-4 hover:text-amber-100">
-              Term dates
-            </a>
-          </div>
+          )}
+          <a href="/term-dates" className="inline-flex h-10 items-center rounded-xl px-2 text-sm font-medium text-amber-50 underline decoration-amber-300/60 underline-offset-4 hover:text-amber-100">
+            Term dates
+          </a>
         </div>
-      </section>
-      <PageHeroImage src={state.websiteSettings.pageImages?.["admissions"]} alt="Admissions" />
+      </StaticPageHero>
 
       {brochure.enabled && (
       <section className="mx-auto max-w-6xl px-4 pt-4 sm:pt-6">

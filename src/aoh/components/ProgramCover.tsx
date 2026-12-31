@@ -68,10 +68,13 @@ export default function ProgramCover({
         src={programImage(program)}
         alt={program.title}
         loading="lazy"
+        decoding="async"
         onError={(e) => {
           if (!e.currentTarget.src.endsWith(DEFAULT_PROGRAM_IMAGE)) e.currentTarget.src = DEFAULT_PROGRAM_IMAGE;
         }}
-        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+        className={custom
+          ? "aoh-card-photo transition duration-500 group-hover:scale-[1.03]"
+          : "aoh-logo h-full w-full bg-[#fdf9ec] object-contain p-7 transition duration-500 group-hover:scale-[1.03]"}
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/70 via-transparent to-transparent" />
       {editable && (

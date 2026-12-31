@@ -18,7 +18,7 @@
  * never touched by this worker, so private student and admin data can never be
  * served from a cache.
  */
-const VERSION = "v14-live-sync";
+const VERSION = "v15-live-sync";
 const BRAND_CACHE = 'aoh-public-brand-v2';
 const SHELL_CACHE = `aoh-shell-${VERSION}`;
 const ASSET_CACHE = `aoh-assets-${VERSION}`;

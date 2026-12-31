@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Expand, X } from "lucide-react";
 
@@ -133,5 +133,56 @@ export function PageHeroImage({ src, alt }: { src?: string; alt: string }) {
         imgClassName="aoh-media-img rounded-2xl"
       />
     </div>
+  );
+}
+
+/**
+ * Full-screen static background hero (same cover-fit image treatment as the
+ * home hero slider, but with no slide transition). Used by Verify and
+ * Admissions so their uploaded image fills the screen behind the content.
+ */
+export function StaticPageHero({
+  image,
+  alt,
+  eyebrow,
+  title,
+  description,
+  children,
+}: {
+  image?: string;
+  alt: string;
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
+  const src = image?.trim();
+  return (
+    <section className="relative isolate flex min-h-[100svh] w-full items-end overflow-hidden bg-[#06120c] text-white">
+      {src ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="aoh-hero-media absolute inset-0 -z-10 h-full w-full object-cover object-center"
+        />
+      ) : null}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#04100a]/78 via-[#04100a]/45 to-[#04100a]/15" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[#04100a]/80 via-transparent to-[#04100a]/25" />
+      <div className="relative mx-auto w-full max-w-6xl px-4 pb-12 pt-28 sm:px-6 sm:pb-16 lg:px-8">
+        <div className="max-w-3xl">
+          {eyebrow ? (
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200 backdrop-blur">
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="mt-4 text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{title}</h1>
+          {description ? <p className="mt-4 max-w-2xl text-sm leading-6 text-amber-50/90 sm:text-base">{description}</p> : null}
+        </div>
+        {children ? <div className="mt-6">{children}</div> : null}
+      </div>
+    </section>
   );
 }

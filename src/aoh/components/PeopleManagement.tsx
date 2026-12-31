@@ -610,7 +610,7 @@ function StudentsTab() {
           <table className="w-full min-w-[780px]">
             <thead className="border-b border-slate-100 bg-slate-50/70">
               <tr>
-                <th className={TH}>Student</th>
+                <th className={TH}>Name</th>
                 <th className={TH}>Contact</th>
                 <th className={TH}>Programmes</th>
                 <th className={TH}>Status</th>

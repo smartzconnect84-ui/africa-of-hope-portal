@@ -4,6 +4,7 @@ import { COURSE_CATALOGUE, courseEntryForSlug, programSlug } from "@/aoh/lib/pro
 import type { Program } from "@/aoh/types";
 import { DELIVERY_META, costSummary, durationLabel, isCrashedCourse, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
 import { useApp } from "@/aoh/context/AppContext";
+import ProgramCard from "./ProgramCard";
 
 /**
  * One crawlable page per certificate course. Live catalogue rows (including
@@ -225,29 +226,26 @@ export default function ProgrammeDetailPage({
 
         <nav aria-label="More certificate courses" className="mt-8">
           <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-900/70">More certificate courses</h2>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {program
-              ? moreLive.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      to={`/programmes/${programSlug(p.title, p.id)}`}
-                      className="block rounded-xl border border-emerald-900/10 bg-white px-4 py-3 text-sm font-semibold text-emerald-900 transition hover:border-emerald-700/30 hover:bg-emerald-50"
-                    >
-                      {p.title} <span className="font-normal text-slate-500">· {p.category}</span>
-                    </Link>
-                  </li>
-                ))
-              : COURSE_CATALOGUE.filter((c) => c.slug !== slug).map((c) => (
-                  <li key={c.slug}>
-                    <Link
-                      to={`/programmes/${c.slug}`}
-                      className="block rounded-xl border border-emerald-900/10 bg-white px-4 py-3 text-sm font-semibold text-emerald-900 transition hover:border-emerald-700/30 hover:bg-emerald-50"
-                    >
-                      {c.title} <span className="font-normal text-slate-500">· {c.track}</span>
-                    </Link>
-                  </li>
-                ))}
-          </ul>
+          {program ? (
+            <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {moreLive.map((p) => (
+                <ProgramCard key={p.id} program={p} onApply={onApply} compact />
+              ))}
+            </div>
+          ) : (
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {COURSE_CATALOGUE.filter((c) => c.slug !== slug).map((c) => (
+                <li key={c.slug}>
+                  <Link
+                    to={`/programmes/${c.slug}`}
+                    className="block rounded-xl border border-emerald-900/10 bg-white px-4 py-3 text-sm font-semibold text-emerald-900 transition hover:border-emerald-700/30 hover:bg-emerald-50"
+                  >
+                    {c.title} <span className="font-normal text-slate-500">· {c.track}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </nav>
       </section>
     </div>
