@@ -200,7 +200,12 @@ export const DEFAULT_BROCHURE: BrochureContent = {
         {
           id: "b-intake",
           type: "text",
-          text: "**Intake:** Admissions for 2027/2028 are open. Classes begin in the first week of January. Online students can start as soon as they meet the requirements.",
+          text: "**Intake:** Admissions for 2027/2028 are open. Classes begin in the first week of January. Every student starts after their training plan is approved.",
+        },
+        {
+          id: "b-plan-approval",
+          type: "text",
+          text: "**Training plan approval.** Every student submits a training plan for administrative approval. You are enrolled only after approval. You may study more than one course and mix learning arrangements, but approved sessions must not overlap. No classes are held on Sunday.",
         },
         {
           id: "b-hours",
@@ -284,7 +289,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
             ["Academic year", "2027/2028"],
             ["Intake status", "Open — closing soon"],
             ["Classes begin", "First week of January"],
-            ["Online enrolment", "Anytime, once requirements are met"],
+            ["Training plan enrolment", "After administrative approval (all arrangements)"],
             ["Online cohort days", "2 days a week: Mon & Wed, Tue & Thu, or Fri & Sat (2 hours per session)"],
             ["Blended physical day", "Every Friday, 2:00 PM – 4:00 PM on-site (compulsory)"],
             ["On-site day", "Every Saturday, 10:00 AM – 4:00 PM at Monrovia or BoysTown Training Site"],
