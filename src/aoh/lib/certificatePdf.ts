@@ -66,94 +66,111 @@ function drawImageBox(doc: jsPDF, dataUrl: string | null, x: number, y: number, 
   }
 }
 
-function cornerWedges(doc: jsPDF) {
-  // Restrained green/gold corner accents, mirrored at the opposite corner.
-  doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
-  doc.triangle(6, 6, 42, 6, 6, 42, "F");
-  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
-  doc.setLineWidth(1.1);
-  doc.line(42, 6, 6, 42);
-  doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
-  doc.triangle(291, 204, 255, 204, 291, 168, "F");
-  doc.line(255, 204, 291, 168);
+type GStateDoc = { GState?: new (o: { opacity: number }) => unknown; setGState?: (s: unknown) => void };
+
+function withOpacity(doc: jsPDF, opacity: number, run: () => void) {
+  const d = doc as unknown as GStateDoc;
+  try {
+    if (!d.GState || !d.setGState) { run(); return; }
+    doc.saveGraphicsState();
+    d.setGState(new d.GState({ opacity }));
+    run();
+    doc.restoreGraphicsState();
+  } catch {
+    run();
+  }
 }
 
-function header(doc: jsPDF, view: CertificateView, logo: string | null) {
-  const b = view.branding;
-  drawImageBox(doc, logo, 20, 12, 26, 20);
-  const textX = logo ? 49 : 21;
-  setFont(doc, "helvetica", "bold", 19, GREEN);
-  const parentLines = fitLines(doc, b.parentName.toUpperCase(), 228 - textX);
-  doc.text(parentLines, textX, 22);
-  const school = b.descriptor.trim() || b.institutionName.replace(b.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
-  setFont(doc, "helvetica", "bold", 8.4, GREEN_DEEP);
-  doc.text(fitLines(doc, school.toUpperCase(), 228 - textX, 2), textX, 28.6, { charSpace: 0.9 });
-  if (b.motto.trim()) {
-    setFont(doc, "times", "italic", 8.2, GREEN_DEEP);
-    doc.text(fitLines(doc, b.motto.trim(), 228 - textX, 1), textX, 35);
+function cornerWedges(doc: jsPDF, logo: string | null) {
+  // Green corner wedges with gold edge, mirrored bottom-right, with a small logo.
+  doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
+  doc.triangle(0, 0, 32, 0, 0, 29, "F");
+  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setLineWidth(1.0);
+  doc.line(32, 0, 0, 29);
+  doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
+  doc.triangle(297, 210, 265, 210, 297, 181, "F");
+  doc.line(265, 210, 297, 181);
+  if (logo) {
+    drawImageBox(doc, logo, 4, 3.4, 10, 10);
+    drawImageBox(doc, logo, 283, 196.6, 10, 10);
   }
+}
+
+function header(doc: jsPDF, view: CertificateView, logo: string | null, qr: string | null) {
+  const b = view.branding;
+  drawImageBox(doc, logo, 16, 9.5, 27, 22);
+  const centre = PAGE_W / 2;
+  const textWidth = 178;
+  setFont(doc, "helvetica", "bold", 18.5, GREEN);
+  doc.text(fitLines(doc, b.parentName.toUpperCase(), textWidth, 1), centre, 17.4, { align: "center" });
+  const school = b.descriptor.trim() || b.institutionName.replace(b.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
+  setFont(doc, "helvetica", "bold", 7.6, GREEN);
+  doc.text(fitLines(doc, school.toUpperCase(), textWidth, 1), centre, 23.4, { align: "center", charSpace: 0.75 });
+  if (b.contactAddress.trim()) {
+    setFont(doc, "helvetica", "bold", 6.7, GREEN_DEEP);
+    doc.text(fitLines(doc, b.contactAddress.trim(), textWidth, 1), centre, 27.9, { align: "center" });
+  }
+
+  // Verification QR at top right with the certificate ID beneath it, as on the sample.
+  if (qr && drawImageBox(doc, qr, 256, 9, 25, 25)) {
+    // drawn
+  } else {
+    doc.setDrawColor(200, 207, 203);
+    doc.setLineWidth(0.3);
+    doc.rect(256, 9, 25, 25);
+  }
+  setFont(doc, "helvetica", "bold", 5.1, INK);
+  doc.text(view.serial, 268.5, 37.5, { align: "center" });
 }
 
 function titleBlock(doc: jsPDF, view: CertificateView): number {
   const centre = PAGE_W / 2;
   const title = view.certificateTitle.toUpperCase();
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(28);
+  doc.setFontSize(25);
   const titleLines = fitLines(doc, title, 235, 1);
-  doc.setTextColor(GREEN_DEEP[0], GREEN_DEEP[1], GREEN_DEEP[2]);
-  doc.text(titleLines, centre, 55, { align: "center", charSpace: 1.5 });
+  doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
+  doc.text(titleLines, centre, 46.5, { align: "center", charSpace: 1.2 });
 
-  const presentedY = 64.5;
-  const presented = view.branding.presentationLine.toUpperCase();
-  setFont(doc, "helvetica", "normal", 7.4, MUTED);
-  doc.text(presented, centre, presentedY, { align: "center", charSpace: 2 });
-  // getTextWidth ignores charSpace, so add it back (2pt tracking, mm units).
-  const textWidth = doc.getTextWidth(presented) + Math.max(0, presented.length - 1) * 2 * 0.3528;
-  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
-  doc.setLineWidth(0.35);
-  doc.line(centre - textWidth / 2 - 24, presentedY - 1.2, centre - textWidth / 2 - 6, presentedY - 1.2);
-  doc.line(centre + textWidth / 2 + 6, presentedY - 1.2, centre + textWidth / 2 + 24, presentedY - 1.2);
+  setFont(doc, "helvetica", "bold", 6.6, GREEN_DEEP);
+  doc.text(view.branding.presentationLine.toUpperCase(), centre, 53.2, { align: "center", charSpace: 1.4 });
 
-  setFont(doc, "times", "italic", 34, INK);
-  const nameLines = fitLines(doc, view.holderName, 235, 2);
-  const nameY = 78;
-  nameLines.forEach((line, i) => doc.text(line, centre, nameY + i * 12, { align: "center" }));
+  setFont(doc, "times", "bolditalic", 30, [12, 12, 12]);
+  const nameLines = fitLines(doc, view.holderName, 235, 1);
+  doc.text(nameLines, centre, 65.4, { align: "center" });
 
-  const cursor = nameY + (nameLines.length - 1) * 12;
-  setFont(doc, "times", "normal", 9.2, MUTED);
+  setFont(doc, "times", "normal", 9.0, INK);
   const completionLines = fitLines(doc, view.completionWording, 218, 2);
-  completionLines.forEach((line, i) => doc.text(line, centre, cursor + 8.6 + i * 4.6, { align: "center" }));
+  completionLines.forEach((line, i) => doc.text(line, centre, 73.8 + i * 4.4, { align: "center" }));
 
-  const awardY = cursor + 8.6 + (completionLines.length - 1) * 4.6 + 10;
-  setFont(doc, "helvetica", "bold", 17, GREEN);
-  const awardLines = fitLines(doc, view.awardTitle.toUpperCase(), 225, 2);
-  awardLines.forEach((line, i) => doc.text(line, centre, awardY + i * 7.4, { align: "center", charSpace: 0.6 }));
-
-  return awardY + (awardLines.length - 1) * 7.4;
+  const awardY = 73.8 + (completionLines.length - 1) * 4.4 + 9.6;
+  setFont(doc, "helvetica", "bold", 14.6, [18, 39, 26]);
+  const awardLines = fitLines(doc, view.awardTitle.toUpperCase(), 220, 1);
+  const awardText = awardLines[0] ?? "";
+  doc.text(awardText, centre, awardY, { align: "center", charSpace: 0.35 });
+  const awardWidth = Math.min(220, doc.getTextWidth(awardText) + Math.max(0, awardText.length - 1) * 0.35 * 0.3528);
+  doc.setDrawColor(GREEN[0], GREEN[1], GREEN[2]);
+  doc.setLineWidth(0.45);
+  doc.line(centre - awardWidth / 2 - 2, awardY + 2.0, centre + awardWidth / 2 + 2, awardY + 2.0);
+  return awardY + 2.0;
 }
 
 function metaRow(doc: jsPDF, view: CertificateView, top: number) {
   const labels = view.branding;
   const entries = [
     ...(view.completionDate ? [{ key: "date", label: (labels.dateLabel || "Date of completion").toUpperCase(), value: view.completionDate }] : []),
-    { key: "serial", label: (labels.serialLabel || "Certificate ID").toUpperCase(), value: view.serial },
-    ...(view.durationDisplay ? [{ key: "duration", label: (labels.durationLabel || "Course duration").toUpperCase(), value: view.durationDisplay }] : []),
     ...(view.award ? [{ key: "award", label: (labels.awardLabel || "Award classification").toUpperCase(), value: view.award }] : []),
+    ...(view.durationDisplay ? [{ key: "duration", label: (labels.durationLabel || "Course duration").toUpperCase(), value: view.durationDisplay }] : []),
   ];
-  const left = 26;
-  const right = 271;
-  const step = (right - left) / Math.max(entries.length, 1);
+  const centres = entries.length === 1 ? [PAGE_W / 2] : entries.length === 2 ? [90, 207] : [66, 148.5, 231];
   entries.forEach((entry, index) => {
-    const x = left + step * index + step / 2;
-    setFont(doc, "helvetica", "bold", 6.2, GOLD_DEEP);
-    doc.text(entry.label, x, top, { align: "center", charSpace: 0.5 });
-    const isSerial = entry.key === "serial";
-    setFont(doc, isSerial ? "courier" : "helvetica", isSerial ? "normal" : "bold", isSerial ? 7.4 : 8.2, INK);
-    const lines = fitLines(doc, entry.value, step - 8, 2);
-    lines.forEach((line, i) => doc.text(line, x, top + 4.4 + i * 3.6, { align: "center" }));
-    doc.setDrawColor(231, 217, 173);
-    doc.setLineWidth(0.3);
-    doc.line(x - step / 2 + 7, top + 5.2 + (lines.length - 1) * 3.6, x + step / 2 - 7, top + 5.2 + (lines.length - 1) * 3.6);
+    const x = centres[index];
+    setFont(doc, "helvetica", "bold", 5.9, GREEN);
+    doc.text(entry.label, x, top, { align: "center", charSpace: 0.35 });
+    setFont(doc, "times", "normal", 8.3, INK);
+    const lines = fitLines(doc, entry.value, 70, 2);
+    lines.forEach((line, i) => doc.text(line, x, top + 4.2 + i * 3.4, { align: "center" }));
   });
 }
 
@@ -161,63 +178,63 @@ function signatures(doc: jsPDF, view: CertificateView) {
   const configured = view.branding.signatories.filter((s) => s.name.trim() || s.title.trim() || s.signatureUrl.trim());
   const list = configured.length > 0 ? configured : [{ id: "blank", name: "", title: "Authorised signatory", signatureUrl: "" }];
   const shown = list.slice(0, 3);
-  const centres = shown.length === 1 ? [PAGE_W / 2] : shown.length === 2 ? [84, 213] : [55, 148.5, 242];
+  const centres = shown.length === 1 ? [PAGE_W / 2] : shown.length === 2 ? [84, 213] : [57, 148.5, 240];
   const baseline = 164;
   shown.forEach((signatory, index) => {
     const x = centres[index];
-    const hasImage = Boolean(signatory.signatureUrl) && drawImageBox(doc, signatory.signatureUrl, x - 26, baseline - 17, 52, 10.6);
+    const hasImage = Boolean(signatory.signatureUrl) && drawImageBox(doc, signatory.signatureUrl, x - 24, baseline - 16.5, 48, 10);
     if (signatory.name) {
-      setFont(doc, "times", "italic", hasImage ? 9.6 : 11, INK);
-      doc.text(fitLines(doc, signatory.name, 62, 1), x, baseline - 1.9, { align: "center" });
+      setFont(doc, "times", "italic", hasImage ? 8.6 : 11.5, INK);
+      doc.text(fitLines(doc, signatory.name, 66, 1), x, baseline - 1.4, { align: "center" });
     }
-    doc.setDrawColor(148, 163, 184);
-    doc.setLineWidth(0.3);
-    doc.line(x - 28, baseline, x + 28, baseline);
-    setFont(doc, "helvetica", "normal", 7.4, INK);
-    doc.text(fitLines(doc, signatory.title || "Authorised signatory", 66, 2), x, baseline + 4.4, { align: "center" });
-    setFont(doc, "helvetica", "bold", 6, GREEN);
-    doc.text(view.branding.parentName.toUpperCase(), x, baseline + 9.6, { align: "center", charSpace: 0.4 });
+    doc.setDrawColor(107, 122, 98);
+    doc.setLineWidth(0.28);
+    doc.line(x - 32, baseline, x + 32, baseline);
+    setFont(doc, "helvetica", "normal", 7.2, INK);
+    const titleLines = fitLines(doc, signatory.title || "Authorised signatory", 66, 1);
+    doc.text(titleLines, x, baseline + 4.1, { align: "center" });
+    setFont(doc, "helvetica", "bold", 5.8, GREEN);
+    doc.text(view.branding.parentName.toUpperCase(), x, baseline + 8.4, { align: "center", charSpace: 0.35 });
   });
 }
 
-function footer(doc: jsPDF, view: CertificateView, qr: string | null) {
-  const b = view.branding;
-  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
-  doc.setLineWidth(0.25);
-  doc.line(24, 180.6, 273, 180.6);
-
-  // Verification QR at the lower left.
-  if (qr && drawImageBox(doc, qr, 16, 183, 15, 15)) {
-    // drawn
-  } else {
-    doc.setDrawColor(200, 207, 203);
-    doc.setLineWidth(0.3);
-    doc.rect(16, 183, 15, 15);
-  }
-
+function footer(doc: jsPDF, view: CertificateView) {
   const centre = PAGE_W / 2;
+  if (view.branding.motto.trim()) {
+    setFont(doc, "times", "italic", 8.4, GREEN);
+    doc.text(fitLines(doc, view.branding.motto.trim(), 230, 1), centre, 183.2, { align: "center" });
+  }
+  doc.setDrawColor(120, 132, 114);
+  doc.setLineWidth(0.2);
+  doc.line(22, 186.2, 275, 186.2);
   if (view.reportNotice) {
-    setFont(doc, "helvetica", "normal", 6.2, MUTED);
-    const noticeLines = fitLines(doc, view.reportNotice, 205, 2);
-    const lineH = 3.3;
-    const start = 186.4 + ((2 - noticeLines.length) * lineH) / 2;
+    setFont(doc, "helvetica", "normal", 5.5, MUTED);
+    const noticeLines = fitLines(doc, view.reportNotice, 250, 2);
+    const lineH = 2.9;
+    const start = 190 + ((2 - noticeLines.length) * lineH) / 2;
     noticeLines.forEach((line, i) => doc.text(line, centre, start + i * lineH, { align: "center" }));
   }
-  if (b.contactAddress.trim()) {
-    setFont(doc, "helvetica", "bold", 6.4, GREEN_DEEP);
-    doc.text(b.contactAddress.toUpperCase(), centre, 195.6, { align: "center", charSpace: 0.7 });
-  }
+}
+
+function watermark(doc: jsPDF, view: CertificateView, logo: string | null) {
+  withOpacity(doc, 0.1, () => {
+    if (logo) drawImageBox(doc, logo, 98, 52, 101, 82);
+    doc.setTextColor(60, 60, 60);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(34);
+    doc.text(view.branding.parentName, PAGE_W / 2, 145, { align: "center" });
+  });
+  doc.setTextColor(INK[0], INK[1], INK[2]);
 }
 
 function revokedMark(doc: jsPDF, view: CertificateView) {
   if (view.status === "Valid") return;
-  doc.saveGraphicsState();
-  doc.setGState(new (doc as unknown as { GState: new (o: { opacity: number }) => unknown }).GState({ opacity: 0.12 }));
-  doc.setTextColor(169, 68, 66);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(64);
-  doc.text("REVOKED", PAGE_W / 2, PAGE_H / 2 + 18, { align: "center", angle: 18, charSpace: 6 });
-  doc.restoreGraphicsState();
+  withOpacity(doc, 0.14, () => {
+    doc.setTextColor(169, 68, 66);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(64);
+    doc.text("REVOKED", PAGE_W / 2, PAGE_H / 2 + 18, { align: "center", angle: 18, charSpace: 6 });
+  });
 }
 
 export interface CertificatePdfAssets {
@@ -236,19 +253,24 @@ function drawCertificatePage(doc: jsPDF, view: CertificateView, assets: Certific
 
   doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, PAGE_W, PAGE_H, "F");
-  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
-  doc.setLineWidth(1.5);
-  doc.rect(6, 6, PAGE_W - 12, PAGE_H - 12);
   doc.setDrawColor(GREEN[0], GREEN[1], GREEN[2]);
-  doc.setLineWidth(0.25);
-  doc.rect(8.6, 8.6, PAGE_W - 17.2, PAGE_H - 17.2);
-  cornerWedges(doc);
+  doc.setLineWidth(0.5);
+  doc.rect(3.6, 3.6, PAGE_W - 7.2, PAGE_H - 7.2);
+  doc.setDrawColor(GOLD[0], GOLD[1], GOLD[2]);
+  doc.setLineWidth(1.15);
+  doc.rect(5.4, 5.4, PAGE_W - 10.8, PAGE_H - 10.8);
+  doc.setDrawColor(GREEN[0], GREEN[1], GREEN[2]);
+  doc.setLineWidth(0.22);
+  doc.rect(7.1, 7.1, PAGE_W - 14.2, PAGE_H - 14.2);
 
-  header(doc, view, assets.logo ?? null);
+  const logo = assets.logo ?? null;
+  watermark(doc, view, logo);
+  cornerWedges(doc, logo);
+  header(doc, view, logo, assets.qr ?? null);
   const awardBottom = titleBlock(doc, view);
-  metaRow(doc, view, awardBottom + 11);
+  metaRow(doc, view, awardBottom + 11.4);
   signatures(doc, view);
-  footer(doc, view, assets.qr ?? null);
+  footer(doc, view);
   revokedMark(doc, view);
 }
 

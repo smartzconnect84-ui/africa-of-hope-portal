@@ -53,7 +53,7 @@ function DevelopmentCard({
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           style={{ height: "100%", width: "100%" }}
-          className="object-cover object-center transition duration-700 group-hover:scale-105"
+          className="object-contain object-center bg-emerald-50/60 transition duration-700 group-hover:scale-[1.02]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#121613]/60 via-transparent to-transparent" />
         <span className="absolute left-4 top-4 inline-flex min-h-9 items-center rounded-full bg-[#121613]/85 px-3 text-xs font-bold tracking-[0.18em] text-[#F4BE00] ring-1 ring-white/20 backdrop-blur">
@@ -202,7 +202,7 @@ export default function AboutPage() {
                   alt={whoSectionPhoto.alt}
                   loading="lazy"
                   decoding="async"
-                  className="mb-4 !h-56 w-full rounded-3xl object-cover object-center shadow-[0_24px_60px_-36px_rgba(18,22,19,0.45)] sm:!h-64"
+                  className="aoh-content-img mb-4 rounded-3xl shadow-[0_24px_60px_-36px_rgba(18,22,19,0.45)]"
                 />
               )}
               <div className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-[#f6f8f7] shadow-[0_24px_60px_-36px_rgba(18,22,19,0.45)]">
@@ -266,7 +266,7 @@ export default function AboutPage() {
                 alt={visionMissionPhoto.alt}
                 loading="lazy"
                 decoding="async"
-                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+                className="aoh-content-img rounded-3xl"
               />
             </ScrollReveal>
           )}
@@ -284,7 +284,7 @@ export default function AboutPage() {
                     alt={visionCardPhoto.alt}
                     loading="lazy"
                     decoding="async"
-                    className="relative mb-5 !h-36 w-full rounded-2xl object-cover object-center"
+                    className="relative mb-5 aspect-[4/3] w-full rounded-2xl bg-emerald-50/70 object-contain object-center"
                   />
                 )}
                 <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-[#F4BE00] ring-1 ring-white/25">
@@ -308,7 +308,7 @@ export default function AboutPage() {
                     alt={missionCardPhoto.alt}
                     loading="lazy"
                     decoding="async"
-                    className="relative mb-5 !h-36 w-full rounded-2xl object-cover object-center"
+                    className="relative mb-5 aspect-[4/3] w-full rounded-2xl bg-emerald-50/70 object-contain object-center"
                   />
                 )}
                 <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-[#F4BE00] text-[#121613]">
@@ -366,7 +366,7 @@ export default function AboutPage() {
                         alt={valuePhoto.alt}
                         loading="lazy"
                         decoding="async"
-                        className="mb-4 !h-32 w-full rounded-xl object-cover object-center"
+                        className="mb-4 aspect-[4/3] w-full rounded-xl bg-emerald-50/70 object-contain object-center"
                       />
                     )}
                     <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#16803C] text-[#F4BE00] ring-1 ring-white/15">
@@ -405,7 +405,7 @@ export default function AboutPage() {
                 alt={devPhoto.alt}
                 loading="lazy"
                 decoding="async"
-                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+                className="aoh-content-img rounded-3xl"
               />
             </ScrollReveal>
           )}
@@ -488,7 +488,7 @@ export default function AboutPage() {
                             alt={itemPhoto.alt}
                             loading="lazy"
                             decoding="async"
-                            className="mb-3 !h-24 w-full rounded-xl object-cover object-center"
+                            className="mb-3 aspect-[4/3] w-full rounded-xl bg-emerald-50/70 object-contain object-center"
                           />
                         )}
                         <span className="block text-sm font-semibold leading-6 text-white">{item.label}</span>
@@ -529,7 +529,7 @@ export default function AboutPage() {
                 alt={approachPhoto.alt}
                 loading="lazy"
                 decoding="async"
-                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+                className="aoh-content-img rounded-3xl"
               />
             </ScrollReveal>
           )}
@@ -551,7 +551,7 @@ export default function AboutPage() {
                           alt={stepPhoto.alt}
                           loading="lazy"
                           decoding="async"
-                          className="mb-4 !h-32 w-full rounded-2xl object-cover object-center"
+                          className="mb-4 aspect-[4/3] w-full rounded-2xl bg-emerald-50/70 object-contain object-center"
                         />
                       )}
                       <span className="relative mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#F4BE00] text-[#121613] shadow-lg shadow-amber-500/20 ring-4 ring-white">
@@ -594,7 +594,7 @@ export default function AboutPage() {
                 alt={partnershipsPhoto.alt}
                 loading="lazy"
                 decoding="async"
-                className="!h-52 w-full rounded-3xl object-cover object-center sm:!h-72"
+                className="aoh-content-img rounded-3xl"
               />
             </ScrollReveal>
           )}
@@ -617,7 +617,7 @@ export default function AboutPage() {
                               alt={typePhoto.alt}
                               loading="lazy"
                               decoding="async"
-                              className="mb-3 !h-28 w-full rounded-xl object-cover object-center"
+                              className="mb-3 aspect-[4/3] w-full rounded-xl bg-emerald-50/70 object-contain object-center"
                             />
                           )}
                           <h3 className="text-[15px] font-bold leading-snug text-[#121613]">{type.title}</h3>

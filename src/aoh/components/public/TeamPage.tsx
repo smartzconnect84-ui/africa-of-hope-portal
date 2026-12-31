@@ -12,7 +12,7 @@ function TeamPortrait({ member, featured }: { member: Member; featured: boolean 
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [member.image]);
   return <div className={`overflow-hidden ${featured ? "h-80 md:h-full md:min-h-[22rem]" : "h-72"}`}>
-    {member.image && !broken ? <ExpandableImage src={member.image} alt={member.name} className={featured ? "h-80 md:h-full md:min-h-[22rem]" : "h-72"} imgClassName="aoh-photo h-full w-full object-cover object-center" /> :
+    {member.image && !broken ? <ExpandableImage src={member.image} alt={member.name} className={featured ? "h-80 md:h-full md:min-h-[22rem]" : "h-72"} imgClassName="aoh-photo h-full w-full object-contain object-center" /> :
       <div role="img" aria-label={`Portrait unavailable for ${member.name}`} className={`flex flex-col items-center justify-center gap-3 bg-emerald-50 p-8 text-emerald-800 ${featured ? "h-80 md:h-full md:min-h-[22rem]" : "h-72"}`}><Users className="h-12 w-12" aria-hidden="true" /><span className="text-sm">Portrait unavailable</span></div>}
   </div>;
 }

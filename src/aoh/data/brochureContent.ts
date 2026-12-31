@@ -137,7 +137,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
         {
           id: "b-intro-1",
           type: "text",
-          text: "**AFRICA OF HOPE, INC.** is an independent, registered not-for-profit organization established in 2021. It works to transform lives, strengthen communities, and create sustainable opportunities across Liberia and beyond.",
+          text: "**AFRICA OF HOPE, INC.** is an independent not-for-profit organization founded on December 15, 2021 and legalized on March 11, 2025. It works to transform lives, strengthen communities, and create sustainable opportunities across Liberia and beyond.",
         },
         {
           id: "b-intro-2",

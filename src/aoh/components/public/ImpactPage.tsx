@@ -58,7 +58,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
         </div>
       </section>
 
-      {heroImage ? <ExpandableImage src={heroImage} alt="Africa of Hope learning community" className="border-b bg-white" imgClassName="mx-auto h-64 w-full max-w-6xl object-cover sm:h-96" /> : null}
+      {heroImage ? <ExpandableImage src={heroImage} alt="Africa of Hope learning community" className="border-b bg-white" imgClassName="aoh-media-img mx-auto max-w-6xl object-contain sm:h-96" /> : null}
 
       {/* Mission body */}
       <section className="bg-white py-5 sm:py-6">

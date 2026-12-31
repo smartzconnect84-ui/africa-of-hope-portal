@@ -3,8 +3,8 @@ import { ArrowRight, Award, CalendarCheck2, ClipboardCheck, Download, FileText, 
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { brochureLinks } from "@/aoh/data/brochureContent";
-import { ALL_LEARNING_ARRANGEMENTS } from "@/aoh/lib/programDelivery";
 import { PageHeroImage } from "./PageImage";
+import LearningArrangementCards from "./LearningArrangementCards";
 
 /** Dedicated Admissions page: four learning arrangements + training-plan approval. */
 export default function AdmissionsPage({ onApply }: { onApply: () => void; onLogin?: () => void }) {
@@ -95,29 +95,7 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void; onLog
           </div>
         </div>
 
-        <div className="mt-8">
-          <h2 className="text-lg font-semibold text-emerald-950">Four learning arrangements</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">Every arrangement is submitted as a training plan and approved by an administrator before enrolment. You may take more than one course when the schedules do not overlap.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {ALL_LEARNING_ARRANGEMENTS.map((m, i) => (
-              <article key={m.mode} className="flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-sm">
-                <div className={["bg-emerald-800 text-white", "bg-amber-400 text-black", "bg-black text-white", "bg-gradient-to-br from-emerald-950 via-slate-900 to-amber-500 text-white"][i]}>
-                  <div className="p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Learning arrangement {i + 1}</p>
-                    <h3 className="mt-1 text-sm font-bold leading-5">{m.label}</h3>
-                  </div>
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <p className="text-xs font-semibold text-emerald-800">{m.schedule}</p>
-                  <dl className="space-y-1.5 text-xs leading-5 text-slate-600">
-                    <div><dt className="inline font-semibold text-slate-800">Delivery: </dt><dd className="inline">{m.description}</dd></div>
-                    <div><dt className="inline font-semibold text-slate-800">Commitment: </dt><dd className="inline">{m.planNote}</dd></div>
-                  </dl>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
+        <LearningArrangementCards />
 
         {steps.length > 0 && (
           <div className="mt-8">

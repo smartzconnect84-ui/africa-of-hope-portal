@@ -107,7 +107,7 @@ export default function ExpandableImage({
           alt={alt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          className={imgClassName ?? "aoh-photo h-full w-full object-cover object-center"}
+          className={`aoh-photo ${imgClassName ?? "h-full w-full object-contain object-center"}`}
         />
         <span
           aria-hidden="true"
@@ -129,8 +129,8 @@ export function PageHeroImage({ src, alt }: { src?: string; alt: string }) {
       <ExpandableImage
         src={src}
         alt={alt}
-        className="rounded-2xl ring-1 ring-emerald-900/10"
-        imgClassName="aoh-photo !h-52 w-full rounded-2xl object-cover object-center sm:!h-72"
+        className="aoh-media-frame rounded-2xl ring-1 ring-emerald-900/10"
+        imgClassName="aoh-media-img rounded-2xl"
       />
     </div>
   );

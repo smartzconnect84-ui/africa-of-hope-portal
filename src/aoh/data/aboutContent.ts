@@ -83,7 +83,8 @@ export const ABOUT_META = {
   intro:
     "A humanitarian, educational and community development organization committed to empowering individuals, strengthening communities and creating sustainable opportunities.",
   stats: [
-    { id: "founded", value: "2021", label: "Established" },
+    { id: "founded", value: "December 15, 2021", label: "Founded" },
+    { id: "legalized", value: "March 11, 2025", label: "Legalized" },
     { id: "type", value: "Non-Profit", label: "Registered organization" },
     { id: "areas", value: "7", label: "Development areas" },
     { id: "values", value: "7", label: "Core values" },
@@ -92,7 +93,8 @@ export const ABOUT_META = {
 
 export const ABOUT_PROFILE = {
   name: "AFRICA OF HOPE, INC.",
-  established: "2021",
+  established: "December 15, 2021",
+  legalized: "March 11, 2025",
   organizationType: "Registered Not-for-Profit Organization",
   tagline: "Transforming Lives. Restoring Hope. Building a Better Future.",
   positioning:
@@ -108,7 +110,8 @@ export const ABOUT_PROFILE = {
       "Our approach recognizes that meaningful development requires more than one intervention. We therefore seek to connect education with health, economic empowerment, social awareness, agricultural development and humanitarian support to create lasting improvements in people's lives.",
     ],
     highlights: [
-      { label: "Established", value: "2021" },
+      { label: "Founded", value: "December 15, 2021" },
+      { label: "Legalized", value: "March 11, 2025" },
       { label: "Organization type", value: "Registered Not-for-Profit" },
       { label: "Focus", value: "Humanitarian, educational & community development" },
       { label: "Reach", value: "Liberia and beyond" },

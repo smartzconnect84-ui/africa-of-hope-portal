@@ -3,11 +3,11 @@ import type { CertificateView } from "@/aoh/lib/certificateBrand";
 import { CERTIFICATE_PRINT_CSS } from "./certificateStyles";
 
 /**
- * A4 landscape certificate rebuilt from real records in the format of the
- * official completion certificate: institution header with the logo, certificate
- * title, holder name, course-based completion wording and award, completion date,
- * certificate ID, course duration, award classification, three signatories with
- * signature images, the alteration/fraud notice, address and verification QR code.
+ * A4 landscape certificate rebuilt from real records in the approved official
+ * layout: corner logo wedges, logo + institution name + address header with the
+ * verification QR at top right, green certificate title, blackletter holder
+ * name, completion wording, green-underlined award, date/award/duration row,
+ * centered logo watermark, three signatories and motto/footer notice.
  * Nothing is painted from a reference image and no name is invented.
  */
 export default function CertificateTemplate({
@@ -27,10 +27,11 @@ export default function CertificateTemplate({
   useEffect(() => setLogoOk(true), [view.logoUrl]);
 
   // Long names and long award titles shrink instead of clipping the layout.
-  const nameSize = view.holderName.length > 44 ? 1.5 : view.holderName.length > 30 ? 1.85 : 2.2;
-  const awardSize = view.awardTitle.length > 56 ? 1.3 : view.awardTitle.length > 38 ? 1.6 : 1.9;
+  const nameSize = view.holderName.length > 40 ? 3.2 : view.holderName.length > 28 ? 3.9 : 4.7;
+  const awardSize = view.awardTitle.length > 56 ? 1.35 : view.awardTitle.length > 38 ? 1.65 : 2.05;
   const schoolLine = branding.descriptor.trim() || branding.institutionName.replace(branding.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
   const signatories = branding.signatories.filter((s) => s.name.trim() || s.title.trim() || s.signatureUrl.trim());
+  const logo = view.logoUrl && logoOk ? view.logoUrl : "";
 
   return (
     <div
@@ -41,60 +42,64 @@ export default function CertificateTemplate({
     >
       <style>{CERTIFICATE_PRINT_CSS}</style>
 
-      {/* Corner accents: green wedge + gold arc, mirrored bottom-right. */}
-      <svg className="aoh-cert-corner tl" viewBox="0 0 200 200" aria-hidden="true">
-        <path d="M0 0 H200 C120 10 60 70 40 130 L0 168 Z" fill="#16803C" />
-        <path d="M0 0 H200 C126 16 72 74 52 132" fill="none" stroke="#D4AF37" strokeWidth="10" />
-      </svg>
-      <svg className="aoh-cert-corner br" viewBox="0 0 200 200" aria-hidden="true">
-        <path d="M200 200 H0 C80 190 140 130 160 70 L200 32 Z" fill="#16803C" />
-        <path d="M200 200 H0 C74 184 128 126 148 68" fill="none" stroke="#D4AF37" strokeWidth="10" />
-      </svg>
-
-      {/* Faint African continent watermark behind the body text. */}
-      <svg className="aoh-cert-watermark" viewBox="0 0 300 340" aria-hidden="true">
-        <path
-          d="M96 8c26-6 52 2 71 14 14 9 27 6 42 10 22 6 34 22 40 42 5 17 0 33-8 47-9 16-24 26-33 42-8 14-10 30-20 43-12 16-28 26-42 39-13 12-22 28-37 38-14 9-31 4-40-9-9-14-6-32-12-47-7-18-22-32-26-51-4-18 5-34 6-52 1-20-4-40 3-59 6-17 21-29 38-34 6-2 12-3 18-3Z"
-          fill="#16803C"
-          fillOpacity="0.05"
-        />
-      </svg>
+      {/* Corner accents: green wedge with gold edge + small logo, mirrored bottom-right. */}
+      <div className="aoh-cert-corner tl" aria-hidden="true">
+        <svg viewBox="0 0 200 200">
+          <path d="M0 0 H200 L0 182 Z" fill="#16803C" />
+          <path d="M200 0 L0 182" fill="none" stroke="#D4AF37" strokeWidth="7" />
+          <path d="M188 0 L0 170" fill="none" stroke="#0F5F2E" strokeWidth="4" />
+        </svg>
+        {logo ? <img src={logo} alt="" /> : null}
+      </div>
+      <div className="aoh-cert-corner br" aria-hidden="true">
+        <svg viewBox="0 0 200 200">
+          <path d="M0 0 H200 L0 182 Z" fill="#16803C" />
+          <path d="M200 0 L0 182" fill="none" stroke="#D4AF37" strokeWidth="7" />
+          <path d="M188 0 L0 170" fill="none" stroke="#0F5F2E" strokeWidth="4" />
+        </svg>
+        {logo ? <img src={logo} alt="" /> : null}
+      </div>
 
       <div className="aoh-cert-frame">
         <div className="aoh-cert-inner" />
 
+        {/* Faint institutional logo watermark behind the body text. */}
+        <div className="aoh-cert-watermark" aria-hidden="true">
+          {logo ? <img src={logo} alt="" /> : null}
+          <span>{branding.parentName}</span>
+        </div>
+
         <header className="aoh-cert-head">
-          <div className="aoh-cert-lockup">
-            {view.logoUrl && logoOk ? (
-              <img
-                src={view.logoUrl}
-                alt={branding.parentName}
-                className="aoh-cert-logo"
-                onError={() => setLogoOk(false)}
-              />
+          <div className="aoh-cert-logo-wrap">
+            {logo ? (
+              <img src={logo} alt={branding.parentName} className="aoh-cert-logo" onError={() => setLogoOk(false)} />
             ) : (
               <span className="aoh-cert-logo-fallback" aria-hidden="true">AOH</span>
             )}
-            <div className="aoh-cert-names">
-              <p className="aoh-cert-parent">{branding.parentName}</p>
-              <p className="aoh-cert-school">{schoolLine}</p>
-              {branding.motto ? <p className="aoh-cert-motto">{branding.motto}</p> : null}
-            </div>
+          </div>
+          <div className="aoh-cert-names">
+            <p className="aoh-cert-parent">{branding.parentName}</p>
+            <p className="aoh-cert-school">{schoolLine}</p>
+            {branding.contactAddress.trim() ? <p className="aoh-cert-address">{branding.contactAddress.trim()}</p> : null}
+          </div>
+          <div className="aoh-cert-qr-wrap">
+            {qrDataUrl ? (
+              <img src={qrDataUrl} alt={`QR code verifying certificate ${view.serial}`} className="aoh-cert-qr" />
+            ) : (
+              <span className="aoh-cert-qr empty" aria-hidden="true" />
+            )}
+            <span className="aoh-cert-qr-caption">{view.serial}</span>
           </div>
         </header>
 
         <h1 className="aoh-cert-title">{view.certificateTitle.toUpperCase()}</h1>
 
-        <p className="aoh-cert-presented">
-          <span className="aoh-cert-hairline" aria-hidden="true" />
-          {branding.presentationLine.toUpperCase()}
-          <span className="aoh-cert-hairline" aria-hidden="true" />
-        </p>
+        <p className="aoh-cert-presented">{branding.presentationLine.toUpperCase()}</p>
 
         <p className="aoh-cert-name" style={{ fontSize: `${nameSize}cqw` }}>{view.holderName}</p>
 
         <p className="aoh-cert-line">{view.completionWording}</p>
-        <p className="aoh-cert-award" style={{ fontSize: `${awardSize}cqw` }}>{view.awardTitle.toUpperCase()}</p>
+        <p className="aoh-cert-award" style={{ fontSize: `${awardSize}cqw` }}><span>{view.awardTitle.toUpperCase()}</span></p>
 
         <ul className="aoh-cert-meta">
           {view.completionDate ? (
@@ -103,20 +108,16 @@ export default function CertificateTemplate({
               <span className="val">{view.completionDate}</span>
             </li>
           ) : null}
-          <li>
-            <span className="lbl">{branding.serialLabel || "Certificate ID"}</span>
-            <span className="val mono">{view.serial}</span>
-          </li>
-          {view.durationDisplay ? (
-            <li>
-              <span className="lbl">{branding.durationLabel || "Course duration"}</span>
-              <span className="val">{view.durationDisplay}</span>
-            </li>
-          ) : null}
           {view.award ? (
             <li>
               <span className="lbl">{branding.awardLabel || "Award classification"}</span>
               <span className="val">{view.award}</span>
+            </li>
+          ) : null}
+          {view.durationDisplay ? (
+            <li>
+              <span className="lbl">{branding.durationLabel || "Course duration"}</span>
+              <span className="val">{view.durationDisplay}</span>
             </li>
           ) : null}
         </ul>
@@ -138,18 +139,8 @@ export default function CertificateTemplate({
         </div>
 
         <footer className="aoh-cert-foot">
-          <span className="aoh-cert-qr-spacer" aria-hidden="true" />
-          <div className="aoh-cert-foot-text">
-            {view.reportNotice ? <p className="aoh-cert-notice">{view.reportNotice}</p> : null}
-            {branding.contactAddress.trim() ? <p className="aoh-cert-address">{branding.contactAddress}</p> : null}
-          </div>
-          <div className="aoh-cert-qr-wrap">
-            {qrDataUrl ? (
-              <img src={qrDataUrl} alt={`QR code verifying certificate ${view.serial}`} className="aoh-cert-qr" />
-            ) : (
-              <span className="aoh-cert-qr empty" aria-hidden="true" />
-            )}
-          </div>
+          {branding.motto.trim() ? <p className="aoh-cert-motto">{branding.motto.trim()}</p> : null}
+          {view.reportNotice ? <p className="aoh-cert-notice">{view.reportNotice}</p> : null}
         </footer>
 
         {revoked && (

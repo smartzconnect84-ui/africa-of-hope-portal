@@ -56,9 +56,9 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   verificationBaseUrl: "https://africaofhopelr.org/verify",
   sealCaption: "AFRICA OF HOPE",
   signatories: [
-    { id: "director", name: "", title: "Director of Education", signatureUrl: "" },
+    { id: "director", name: "Emmanuel Barzon", title: "Director of Education", signatureUrl: "" },
     { id: "registrar", name: "Mark G. Gray", title: "Registrar/Business Manager", signatureUrl: "" },
-    { id: "ceo", name: "Emmanuel Barzon", title: "CEO/Executive Director", signatureUrl: "" },
+    { id: "ceo", name: "Shedrick K. Nungehn", title: "CEO/Executive Director", signatureUrl: "" },
   ],
 };
 

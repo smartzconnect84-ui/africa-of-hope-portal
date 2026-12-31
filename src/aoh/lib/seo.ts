@@ -8,10 +8,10 @@ export const SITE_NAME =
   "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES";
 
 export const SITE_DESCRIPTION =
-  "AFRICA OF HOPE in Liberia offers practical certificate programmes with online admissions and verifiable certificates.";
+  "AFRICA OF HOPE, INC. was founded on December 15, 2021 and legalized on March 11, 2025. Its School of Professional Studies in Liberia offers four learning arrangements and verifiable certificates.";
 
 export const SITE_KEYWORDS =
-  "AFRICA OF HOPE, professional studies Liberia, certificate programmes Liberia, online admissions Liberia, verify certificate Liberia, vocational training Margibi, computer training Liberia";
+  "AFRICA OF HOPE, AFRICA OF HOPE INC Liberia, founded December 15 2021, legalized March 11 2025, School of Professional Studies Liberia, certificate programmes Liberia, online cohort Liberia, blended cohort Liberia, on-site cohort Liberia, self-paced learning Liberia, online admissions Liberia, verify certificate Liberia, vocational training Margibi, computer training Liberia";
 
 export const OG_IMAGE =
   "https://www.africaofhopelr.org/og-card.png";

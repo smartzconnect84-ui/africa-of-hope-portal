@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/aoh/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
 import { programImage } from "@/aoh/lib/programImages";
-import { ALL_LEARNING_ARRANGEMENTS, DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, modesPresent, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, modesPresent, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
 import WhatsAppShareButton from "./WhatsAppShareButton";
 import StudyPlanDialog from "./StudyPlanDialog";
 import type { DeliveryMode, Program } from "@/aoh/types";
@@ -16,6 +16,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import { cn } from "@/aoh/lib/utils";
 import { CurrencyConvertButton } from '../CurrencyConverter';
 import ExpandableImage, { PageHeroImage } from './PageImage';
+import LearningArrangementCards from './LearningArrangementCards';
 import { normalizeCurrencyCode } from '@/aoh/lib/currency';
 
 const MODE_ICON: Record<DeliveryMode, typeof Laptop> = {
@@ -302,25 +303,7 @@ export default function ProgrammesPage({
           </ScrollReveal>
         )}
 
-        <div className="mt-10">
-          <h2 className="text-lg font-bold text-emerald-950">Four learning arrangements</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">Every student submits a training plan for administrative approval. On approval you are enrolled in the course-specific Online, Blended, On-Site or Self-Paced Student List.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {ALL_LEARNING_ARRANGEMENTS.map((m, i) => (
-              <div key={m.mode} className="flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-sm">
-                <div className={["bg-emerald-800 p-4 text-white", "bg-amber-400 p-4 text-black", "bg-black p-4 text-white", "bg-gradient-to-br from-emerald-950 via-slate-900 to-amber-500 p-4 text-white"][i]}>
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Arrangement {i + 1}</p>
-                  <p className="mt-1 text-sm font-bold leading-5">{m.label}</p>
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-5">
-                  <p className="text-xs font-semibold text-emerald-800">{m.schedule}</p>
-                  <p className="text-sm leading-6 text-slate-600">{m.description}</p>
-                  <p className="mt-auto border-t border-emerald-900/10 pt-2 text-xs leading-5 text-slate-600">{m.planNote}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <LearningArrangementCards />
       </section>
 
       <StudyPlanDialog

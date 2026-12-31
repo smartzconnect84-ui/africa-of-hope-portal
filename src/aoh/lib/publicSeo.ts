@@ -17,7 +17,7 @@ export type BlogPostSeo = {
 
 const PAGE_COPY: Record<PublicView["type"], { title: string; description: string }> = {
   home: { title: `${SITE_NAME} | Certificates that open doors`, description: SITE_DESCRIPTION },
-  about: { title: "About AFRICA OF HOPE, INC. | Humanitarian & Community Development in Liberia", description: "AFRICA OF HOPE, INC. is a registered not-for-profit organization established in 2021, transforming lives and strengthening communities across Liberia and beyond." },
+  about: { title: "About AFRICA OF HOPE, INC. | Founded 2021, Legalized 2025 in Liberia", description: "AFRICA OF HOPE, INC. is a not-for-profit organization founded on December 15, 2021 and legalized on March 11, 2025. It transforms lives and strengthens communities across Liberia and beyond." },
   programmes: { title: `Certificate Programmes in Liberia | ${SITE_NAME}`, description: "Explore practical certificate programmes in technology, trades, business and hospitality at AFRICA OF HOPE School of Professional Studies in Liberia." },
   admissions: { title: `Admissions 2027/2028 | ${SITE_NAME}`, description: "Apply online to AFRICA OF HOPE School of Professional Studies and start a practical certificate programme in Liberia." },
   impact: { title: `Our Impact | ${SITE_NAME}`, description: "See AFRICA OF HOPE School of Professional Studies impact: practical certificate outcomes, student success stories, community stats and partners in Liberia." },
@@ -107,8 +107,12 @@ export function applyPublicSeo({ view, displayName, programs }: SeoInput) {
       "@type": ["NGO", "Organization"],
       name: "AFRICA OF HOPE, INC.",
       alternateName: SITE_NAME,
-      foundingDate: "2021",
+      foundingDate: "2021-12-15",
       slogan: "Transforming Lives. Restoring Hope. Building a Better Future.",
+      additionalProperty: [
+        { "@type": "PropertyValue", name: "Date founded", value: "December 15, 2021" },
+        { "@type": "PropertyValue", name: "Date legalized", value: "March 11, 2025" },
+      ],
       description: copy.description,
       url: CANONICAL_ORIGIN,
       logo: `${CANONICAL_ORIGIN}/logo/aoh-logo.png`,

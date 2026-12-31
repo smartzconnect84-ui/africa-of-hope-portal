@@ -33,7 +33,7 @@ function ClientApp() {
 
 // Brand fonts load after first paint, so a slow font server never blocks the
 // page on a weak network. The system fallback shows at once and swaps in place.
-const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap";
+const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=UnifrakturCook:wght@700&family=Great+Vibes&display=swap";
 
 // Server-rendered launch screen: paints with the HTML, before any JS or CSS
 // file arrives. It also hides itself after 12s if JavaScript never runs.
@@ -52,7 +52,9 @@ const ORGANIZATION_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
   name: SITE_NAME,
-  description: site.description,
+  legalName: "AFRICA OF HOPE, INC.",
+  foundingDate: "2021-12-15",
+  description: "AFRICA OF HOPE, INC. was founded on December 15, 2021 and legalized on March 11, 2025. Its School of Professional Studies offers four learning arrangements: online cohort, blended cohort, on-site cohort and self-paced learning.",
   url: `${CANONICAL_ORIGIN}/`,
   image: OG_IMAGE,
   telephone: "+231776679963",

@@ -22,17 +22,49 @@
   }
 }
 
-/* Crop-to-fit photo policy: content photos fill their frames (edges cropped)
-   so cards, heroes and portraits never show letterbox bars. Slots define the
-   size; the image fills it. Logos, icons and seals opt out with
-   .aoh-logo / .aoh-icon (contain, never cropped). */
+/* Responsive photo policy: uploaded public photos always show the full image.
+   Frames adapt to the device screen; landscape and portrait photos use contain
+   inside a soft neutral frame so nothing is cropped, stretched or overlapped.
+   Logos, icons and seals keep their own contain rule. */
+
 img {
   max-width: 100%;
   min-width: 0;
 }
 img.aoh-photo {
-  object-fit: cover !important;
+  object-fit: contain !important;
   object-position: center !important;
+  background: linear-gradient(135deg, #f6f8f7, #eef4f0);
+}
+.aoh-media-frame {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  background: linear-gradient(135deg, #f6f8f7, #eef4f0);
+}
+img.aoh-media-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(72dvh, 36rem);
+  object-fit: contain !important;
+  object-position: center !important;
+}
+img.aoh-content-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(72dvh, 36rem);
+  object-fit: contain !important;
+  object-position: center !important;
+  background: linear-gradient(135deg, #f6f8f7, #eef4f0);
+}
+@media (max-width: 640px) {
+  img.aoh-media-img,
+  img.aoh-content-img {
+    max-height: 62dvh;
+  }
 }
 img.aoh-logo, img.aoh-icon {
   object-fit: contain !important;
