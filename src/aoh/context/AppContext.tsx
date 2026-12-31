@@ -37,6 +37,7 @@ import { DEFAULT_ROLE_PERMISSIONS, type PermissionKey } from "../lib/permissions
 import { certificatesApi } from "../lib/certificates";
 import { academicApi } from "../lib/academics";
 import { applyCachedPublicContent, savePublicContent } from "../lib/publicContentCache";
+import { PENDING_APPLICATION_STATUSES } from "../lib/applicationStatus";
 
 // v5: the roles & permissions migration tightens RLS considerably, so a
 // previous admin's cached profiles/fees/role grants must never leak into
@@ -656,7 +657,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const { data, error } = await supabase.from('profiles')
             .update({ status: 'Active', note: 'Approved by registrar' })
-            .eq('id', id).eq('status', 'Pending Approval').select('id,status').single();
+            .eq('id', id).in('status', [...PENDING_APPLICATION_STATUSES]).select('id,status').single();
           if (error) return `Approval failed: ${error.message}`;
           if (!data || data.status !== 'Active') return 'Approval was not saved. Refresh the account and retry.';
           setState((s) => ({ ...s, users: s.users.map((u) => u.id === id ? { ...u, status: 'Active', note: 'Approved by registrar' } : u) }));
@@ -667,7 +668,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const { data, error } = await supabase.from('profiles')
             .update({ status: 'Suspended', note: 'Application declined' })
-            .eq('id', id).eq('status', 'Pending Approval').select('id,status').single();
+            .eq('id', id).in('status', [...PENDING_APPLICATION_STATUSES]).select('id,status').single();
           if (error) return `Decline failed: ${error.message}`;
           if (!data || (data as Row).status !== 'Suspended') return 'Decline was not saved. Refresh the account and retry.';
           setState((s) => ({ ...s, users: s.users.map((u) => u.id === id ? { ...u, status: 'Suspended', note: 'Application declined' } : u) }));

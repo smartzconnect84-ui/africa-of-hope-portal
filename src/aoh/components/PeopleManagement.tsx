@@ -56,6 +56,7 @@ import CongratulationsAction from './CongratulationsAction';
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { loadEntrancePasses, loadRequirePass } from "@/aoh/lib/entranceTest";
 import { cn } from "@/aoh/lib/utils";
+import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 
 const TH = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500";
 const TD = "px-3 py-2 text-sm text-slate-700";
@@ -63,8 +64,14 @@ const TD = "px-3 py-2 text-sm text-slate-700";
 function statusBadge(status: string) {
   const map: Record<string, string> = {
     Active: "bg-emerald-100 text-emerald-800",
+    Approved: "bg-emerald-100 text-emerald-800",
     Suspended: "bg-rose-100 text-rose-700",
+    Rejected: "bg-rose-100 text-rose-700",
     "Pending Approval": "bg-amber-100 text-amber-800",
+    "Pending Review": "bg-amber-100 text-amber-800",
+    "Under Review": "bg-sky-100 text-sky-800",
+    "Additional Information Required": "bg-amber-100 text-amber-800",
+    "Awaiting Payment": "bg-amber-100 text-amber-800",
   };
   return (
     <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", map[status] ?? "bg-slate-100 text-slate-600")}>
@@ -561,7 +568,7 @@ function StudentsTab() {
   const isOnline = useIsOnline();
 
   const canManage = can("students.manage");
-  const students = state.users.filter((u) => u.role === "Student" && u.status !== "Pending Approval");
+  const students = state.users.filter((u) => u.role === "Student" && !isPendingApplicationStatus(u.status));
   const filtered = students.filter(
     (u) =>
       (program === "All" || u.programIds.includes(program)) &&
@@ -829,7 +836,7 @@ function ApplicantsTab() {
   const { state, approveApplicant, rejectApplicant, currentUser } = useApp();
   const [viewUser, setViewUser] = useState<User | null>(null);
   const isOnline = useIsOnline();
-  const pending = state.users.filter((u) => u.role === "Student" && u.status === "Pending Approval");
+  const pending = state.users.filter((u) => u.role === "Student" && isPendingApplicationStatus(u.status));
   const [assignFor, setAssignFor] = useState<User | null>(null);
   const [approving, setApproving] = useState<string | null>(null);
   const [passContacts, setPassContacts] = useState<Set<string>>(new Set());

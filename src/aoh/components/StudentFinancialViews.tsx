@@ -25,6 +25,7 @@ import ContinueLearning from "./academic/ContinueLearning";
 import ClassroomDashboardCard from "./classroom/ClassroomDashboardCard";
 import ReminderSettings from "./academic/ReminderSettings";
 import { cn } from "@/aoh/lib/utils";
+import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
 
 import { CurrencyConvertButton } from './CurrencyConverter';
@@ -331,7 +332,7 @@ export function FeeRegister() {
 
   const collected = state.fees.reduce((s, f) => s + f.amount, 0);
   const expected = students
-    .filter((u) => u.status !== "Pending Approval")
+    .filter((u) => !isPendingApplicationStatus(u.status))
     .reduce(
       (s, st) =>
         s + st.programIds.reduce((t, pid) => t + (state.programs.find((p) => p.id === pid)?.tuition ?? 0), 0),

@@ -404,9 +404,9 @@ eyebrow: "Our work",
     registerTitle: "Create your account",
     registerSubtitle: "Apply in three quick steps. The registrar reviews every application.",
     consentText: "By creating an account, you agree to be contacted about your application.",
-    pendingTitle: "Application under review",
+    pendingTitle: "APPLICATION UNDER REVIEW",
     pendingBody:
-      "Your registration sits in the administrator approval queue. Portal access unlocks once the registrar approves your file.",
+      "Thank you for choosing AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES. We have successfully received your application for admission. Your application is currently awaiting review and approval by our Admissions Administration Team.",
   },
 };
 

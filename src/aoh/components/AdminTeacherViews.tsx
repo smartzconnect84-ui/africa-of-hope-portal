@@ -27,6 +27,7 @@ import {
 import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "./Navigation";
 import { usePermissions } from "@/aoh/hooks/usePermission";
 import { cn } from "@/aoh/lib/utils";
+import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import {
   DEFAULT_GRADE_EVAL_SETTINGS,
@@ -53,8 +54,14 @@ const ATT: AttendanceStatus[] = ["Present", "Late", "Absent"];
 function statusBadge(status: string) {
   const map: Record<string, string> = {
     Active: "bg-emerald-100 text-emerald-800",
+    Approved: "bg-emerald-100 text-emerald-800",
     Suspended: "bg-rose-100 text-rose-700",
+    Rejected: "bg-rose-100 text-rose-700",
     "Pending Approval": "bg-amber-100 text-amber-800",
+    "Pending Review": "bg-amber-100 text-amber-800",
+    "Under Review": "bg-sky-100 text-sky-800",
+    "Additional Information Required": "bg-amber-100 text-amber-800",
+    "Awaiting Payment": "bg-amber-100 text-amber-800",
     Valid: "bg-emerald-100 text-emerald-800",
     Revoked: "bg-rose-100 text-rose-700",
     Graded: "bg-emerald-100 text-emerald-800",
@@ -78,7 +85,7 @@ export function AdminDashboard() {
   const canReviewApplicants = can("students.manage");
   const students = state.users.filter((u) => u.role === "Student");
   const active = students.filter((u) => u.status === "Active");
-  const pending = students.filter((u) => u.status === "Pending Approval");
+  const pending = students.filter((u) => isPendingApplicationStatus(u.status));
   const collected = state.fees.reduce((s, f) => s + f.amount, 0);
   const expected = active.reduce(
     (s, st) =>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Mail, PartyPopper } from 'lucide-react';
 import { toast } from 'sonner';
 import type { User } from '@/aoh/types';
+import { isPendingApplicationStatus, resolveApplicationState } from '@/aoh/lib/applicationStatus';
 import { supabase } from '@/aoh/integrations/supabase/client';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -10,8 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 export default function CongratulationsAction({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const approved = user.status === 'Active';
-  if (!approved && user.status !== 'Pending Approval') return null;
+  const approved = resolveApplicationState(user.status) === 'approved';
+  if (!approved && !isPendingApplicationStatus(user.status)) return null;
   const subject = approved ? 'Congratulations — your AFRICA OF HOPE account is approved' : 'Congratulations on taking your first step with AFRICA OF HOPE';
   const body = `Hello ${user.name},\n\n${approved ? 'Congratulations! Your AFRICA OF HOPE account has been approved. Welcome to our community. Sign in to see your available services and next steps. Programme placement, fees and certificates remain subject to the requirements shown in your portal.' : 'Thank you for registering with AFRICA OF HOPE. Congratulations on taking the first step toward new opportunities. Your application has been received and is awaiting review. This message does not confirm admission or account approval.'}\n\nVisit ${window.location.origin}${window.location.pathname} and choose Login.\n\nAFRICA OF HOPE\nEmpowering People. Transforming Communities. Inspiring Hope.`;
   const queue = async () => {

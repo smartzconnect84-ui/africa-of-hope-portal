@@ -17,7 +17,16 @@ export type Role =
   | "Coordinator"
   | "Intern"
   | "Student";
-export type AcademicStatus = "Active" | "Suspended" | "Pending Approval";
+export type AcademicStatus =
+  | "Active"
+  | "Suspended"
+  | "Pending Approval"
+  | "Pending Review"
+  | "Under Review"
+  | "Approved"
+  | "Rejected"
+  | "Additional Information Required"
+  | "Awaiting Payment";
 export type AttendanceStatus = "Present" | "Absent" | "Late";
 export type FeeCategory = "Registration" | "Tuition" | "Exam" | "Certificate";
 export type SubmissionStatus = "In Progress" | "Submitted" | "Graded" | "Missing";
