@@ -8,7 +8,8 @@
  * Sizes use `cqw` (1% of the certificate width), so preview, print and PDF match.
  */
 export const CERTIFICATE_PRINT_CSS = `
-@import url("https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Great+Vibes&display=swap");
+@font-face{font-family:"UnifrakturCook";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/unifrakturcook-700.woff2") format("woff2");}
+@font-face{font-family:"Great Vibes";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/great-vibes-400.woff2") format("woff2");}
 .aoh-cert{position:relative;width:100%;aspect-ratio:297/210;min-height:0;overflow:hidden;background:#FFFFFF;
   container-type:inline-size;color:#12271A;box-shadow:0 18px 45px -25px rgba(15,60,35,.45);border-radius:.35cqw;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Georgia,"Times New Roman",serif;}
