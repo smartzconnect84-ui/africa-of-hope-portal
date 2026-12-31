@@ -28,7 +28,7 @@ function whenLabel(iso: string): string {
  * device notifications now, phone alerts while the app is closed only once the
  * push sender is configured.
  */
-export default function ReminderSettings() {
+export default function ReminderSettings({ showPushPanel = true }: { showPushPanel?: boolean }) {
   const { state, currentUser } = useApp();
   const [deadlines, setDeadlines] = useState<{ id: string; title: string; due_at: string }[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -213,9 +213,11 @@ export default function ReminderSettings() {
           {reminders.notice}
         </p>
       )}
-      <div className="mt-4">
-        <OneSignalPanel />
-      </div>
+      {showPushPanel && (
+        <div className="mt-4">
+          <OneSignalPanel />
+        </div>
+      )}
     </section>
   );
 }

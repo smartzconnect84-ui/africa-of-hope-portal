@@ -83,6 +83,7 @@ export default function CurrencyConverter() {
         if (current === source) return source === 'USD' ? currencyCodeForCountry(home) : 'USD';
         return current || 'USD';
       });
+      setRetry(0);
       setOpen(true);
     };
     window.addEventListener('aoh:currency', show);
@@ -95,7 +96,7 @@ export default function CurrencyConverter() {
     let active = true;
     const timer = window.setTimeout(() => controller.abort(), 10_000);
     setLoading(true); setError(''); setRates(null);
-    fetchReferenceRates(controller.signal).then((result) => { if (active) setRates(result); }).catch((err) => {
+    fetchReferenceRates(controller.signal, retry > 0).then((result) => { if (active) setRates(result); }).catch((err) => {
       if (active) setError(err instanceof Error && err.name !== 'AbortError' ? err.message : 'Could not reach the rate service. Check your connection and retry.');
     }).finally(() => { clearTimeout(timer); if (active) setLoading(false); });
     return () => { active = false; clearTimeout(timer); controller.abort(); };
@@ -130,7 +131,7 @@ export default function CurrencyConverter() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setRetry(0); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-2 border-[#D4AF37] bg-white text-slate-900">
         <DialogHeader>
           <DialogTitle>Convert this amount</DialogTitle>

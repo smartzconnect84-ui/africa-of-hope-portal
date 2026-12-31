@@ -25,8 +25,8 @@ export function normalizeCurrencyCode(value: string): string {
 export const currencyCodeForCountry = (country: string): string => COUNTRY_CURRENCIES.find(([name]) => name === country)?.[1] || 'USD';
 export type ReferenceRates = { date: string; fetchedAt: number; rates: Record<string, number> };
 let cache: ReferenceRates | null = null;
-export async function fetchReferenceRates(signal: AbortSignal): Promise<ReferenceRates> {
-  if (cache && Date.now() - cache.fetchedAt < 3_600_000) return cache;
+export async function fetchReferenceRates(signal: AbortSignal, force = false): Promise<ReferenceRates> {
+  if (!force && cache && Date.now() - cache.fetchedAt < 3_600_000) return cache;
   const response = await fetch('https://open.er-api.com/v6/latest/USD', { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok) throw new Error('The exchange-rate service is unavailable. Please retry.');
   const data = await response.json();

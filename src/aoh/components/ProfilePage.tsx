@@ -92,7 +92,7 @@ function DeviceSettings() {
       {update.notice && <p role="status" className="mt-2 text-xs text-slate-600">{update.notice}</p>}
       {update.error && <p role="alert" className="mt-2 text-xs text-rose-700">{update.error}</p>}
     </section>
-    <ReminderSettings />
+    <ReminderSettings showPushPanel={false} />
     <OneSignalPanel />
   </div>;
 }
