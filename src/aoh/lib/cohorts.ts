@@ -39,14 +39,27 @@ export const COHORT_ARRANGEMENT_LABEL: Record<CohortArrangementMode, string> = {
   self_paced: "Self-Paced Learning",
 };
 
+/** Resolves the learning arrangement shown in selectors: learning_mode first, legacy category as fallback. */
+export function cohortArrangementMode(
+  learningMode: string | null | undefined,
+  category?: CohortCategory | null,
+): CohortArrangementMode {
+  const mode = (learningMode ?? "").trim().toLowerCase();
+  if (mode in COHORT_ARRANGEMENT_LABEL) return mode as CohortArrangementMode;
+  return category === "partial" ? "blended" : "online";
+}
+
+/** Legacy cohort_settings.category value saved for a selected learning arrangement. */
+export function cohortLegacyCategory(mode: CohortArrangementMode): CohortCategory {
+  return mode === "online" ? "online" : "partial";
+}
+
 /** Badge label from the cohort's learning_mode; falls back to legacy category when no mode is set. */
 export function cohortArrangementLabel(
   learningMode: string | null | undefined,
   category?: CohortCategory | null,
 ): string {
-  const mode = (learningMode ?? "").trim().toLowerCase();
-  if (mode in COHORT_ARRANGEMENT_LABEL) return COHORT_ARRANGEMENT_LABEL[mode as CohortArrangementMode];
-  return category === "partial" ? COHORT_CATEGORY_LABEL.partial : COHORT_CATEGORY_LABEL.online;
+  return COHORT_ARRANGEMENT_LABEL[cohortArrangementMode(learningMode, category)];
 }
 
 export const COHORT_STATUS_LABEL: Record<CohortConfigStatus, string> = {

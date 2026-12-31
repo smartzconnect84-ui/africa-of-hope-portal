@@ -4,7 +4,7 @@ import { CalendarDays, CheckCircle2, ChevronDown, Clock, Loader2, Pencil, Plus, 
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
 import { kvList, kvSave } from "@/aoh/lib/portalKv";
-import { cohortArrangementLabel } from "@/aoh/lib/cohorts";
+import { COHORT_ARRANGEMENT_LABEL, cohortArrangementLabel, cohortArrangementMode, cohortLegacyCategory, type CohortArrangementMode } from "@/aoh/lib/cohorts";
 import type { Cohort } from "@/aoh/types";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
@@ -14,12 +14,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/aoh/componen
 import { EmptyState, SectionHeader, panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
 
-type Category = "online" | "partial";
 type Status = "draft" | "active" | "suspended" | "closed" | "archived";
 
 interface Plan { id: string; name: string; arrangement: string; onsiteSchedule: string; assessment: string }
 interface CohortConfig {
-  category: Category;
+  category: "online" | "partial";
   status: Status;
   capacity: number;
   registrationDeadline: string;
@@ -458,6 +457,8 @@ function Weeks({ cohort, isStudent, userId, cohortIds }: { cohort: Cohort; isStu
 
 function ConfigDialog({ cohort, initial, onClose, onSave }: { cohort: Cohort; initial: CohortConfig; onClose: () => void; onSave: (c: CohortConfig) => Promise<void> }) {
   const [form, setForm] = useState<CohortConfig>(initial);
+  const [arrangement, setArrangement] = useState<CohortArrangementMode>(() => cohortArrangementMode(cohort.learningMode, initial.category));
+  const category = cohortLegacyCategory(arrangement);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof CohortConfig>(k: K, v: CohortConfig[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setPlan = (id: string, patch: Partial<Plan>) => set("plans", form.plans.map((p) => (p.id === id ? { ...p, ...patch } : p)));
@@ -468,10 +469,11 @@ function ConfigDialog({ cohort, initial, onClose, onSave }: { cohort: Cohort; in
         <DialogHeader><DialogTitle>Configure {cohort.name}</DialogTitle></DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="cl-cat">Cohort category</Label>
-            <select id="cl-cat" className={selectClass} value={form.category} onChange={(e) => set("category", e.target.value as Category)}>
-              <option value="online">Strictly Online Cohort-Based</option>
-              <option value="partial">Blended Online/On-Site Cohort-Based (selected plans)</option>
+            <Label htmlFor="cl-cat">Learning arrangement</Label>
+            <select id="cl-cat" className={selectClass} value={arrangement} onChange={(e) => setArrangement(e.target.value as CohortArrangementMode)}>
+              {(Object.keys(COHORT_ARRANGEMENT_LABEL) as CohortArrangementMode[]).map((m) => (
+                <option key={m} value={m}>{COHORT_ARRANGEMENT_LABEL[m]}</option>
+              ))}
             </select>
           </div>
           <div>
@@ -502,7 +504,7 @@ function ConfigDialog({ cohort, initial, onClose, onSave }: { cohort: Cohort; in
           </div>
         </div>
 
-        {form.category === "partial" && (
+        {category === "partial" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-semibold text-slate-900">Approved learning plans</h4>
@@ -529,8 +531,8 @@ function ConfigDialog({ cohort, initial, onClose, onSave }: { cohort: Cohort; in
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
-            disabled={busy || (form.category === "partial" && form.plans.some((p) => !p.name.trim()))}
-            onClick={async () => { setBusy(true); await onSave(form); setBusy(false); }}
+            disabled={busy || (category === "partial" && form.plans.some((p) => !p.name.trim()))}
+            onClick={async () => { setBusy(true); await onSave({ ...form, category }); setBusy(false); }}
           >
             {busy ? "Saving…" : "Save changes"}
           </Button>

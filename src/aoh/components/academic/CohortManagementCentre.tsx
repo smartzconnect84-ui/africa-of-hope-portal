@@ -30,15 +30,18 @@ import {
   type LearningUnit,
 } from "@/aoh/lib/academics";
 import {
-  COHORT_CATEGORY_LABEL,
   COHORT_STATUS_LABEL,
   COHORT_STATUS_STYLE,
   DEFAULT_COHORT_SETTINGS,
   PROGRESSION_MODE_META,
   RELEASE_MODE_META,
+  COHORT_ARRANGEMENT_LABEL,
   cohortArrangementLabel,
+  cohortArrangementMode,
+  cohortLegacyCategory,
   settingsMap,
   toCohortSettings,
+  type CohortArrangementMode,
 } from "@/aoh/lib/cohorts";
 import type { Cohort } from "@/aoh/types";
 import { Button } from "@/aoh/components/ui/button";
@@ -456,6 +459,8 @@ function CohortConfigDialog({
   const [endDate, setEndDate] = useState(cohort?.endDate ?? "");
   const [room, setRoom] = useState(cohort?.room ?? "");
   const [form, setForm] = useState<SettingsFormState>(() => formFromSettings(base));
+  const [arrangement, setArrangement] = useState<CohortArrangementMode>(() => cohortArrangementMode(cohort?.learningMode, base.category));
+  const category = cohortLegacyCategory(arrangement);
   const [saving, setSaving] = useState(false);
 
   const set = <K extends keyof SettingsFormState>(key: K, value: SettingsFormState[K]) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -479,7 +484,7 @@ function CohortConfigDialog({
           endDate,
           room: room.trim(),
         });
-        await saveSettings(cohort.id, patchFromForm(form));
+        await saveSettings(cohort.id, { ...patchFromForm(form), category });
         toast.success("Cohort settings saved.");
       } else {
         const newId = await createCohort({
@@ -491,7 +496,7 @@ function CohortConfigDialog({
           room: room.trim(),
           studentIds: [],
         });
-        await saveSettings(newId, patchFromForm(form));
+        await saveSettings(newId, { ...patchFromForm(form), category });
         toast.success("Cohort created.");
       }
       await onSaved();
@@ -549,12 +554,13 @@ function CohortConfigDialog({
               <Input id="cc-end" className="mt-1" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="cc-category">Cohort category</Label>
-              <Select value={form.category} onValueChange={(v) => set("category", v as CohortCategory)}>
+              <Label htmlFor="cc-category">Learning arrangement</Label>
+              <Select value={arrangement} onValueChange={(v) => setArrangement(v as CohortArrangementMode)}>
                 <SelectTrigger id="cc-category" className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="online">{COHORT_CATEGORY_LABEL.online}</SelectItem>
-                  <SelectItem value="partial">{COHORT_CATEGORY_LABEL.partial}</SelectItem>
+                  {(Object.keys(COHORT_ARRANGEMENT_LABEL) as CohortArrangementMode[]).map((m) => (
+                    <SelectItem key={m} value={m}>{COHORT_ARRANGEMENT_LABEL[m]}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
