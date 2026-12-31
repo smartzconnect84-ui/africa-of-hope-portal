@@ -52,7 +52,7 @@ function DevelopmentCard({
           alt={area.imageAlt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          className="relative z-10 h-full w-full object-cover object-[50%_28%] transition duration-700 group-hover:scale-[1.02]"
+          className="aoh-card-cover relative z-10 h-full w-full object-cover object-[50%_30%] transition duration-700 group-hover:scale-[1.02]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#121613]/60 via-transparent to-transparent" />
         <span className="absolute left-4 top-4 inline-flex min-h-9 items-center rounded-full bg-[#121613]/85 px-3 text-xs font-bold tracking-[0.18em] text-[#F4BE00] ring-1 ring-white/20 backdrop-blur">
@@ -111,7 +111,7 @@ export default function AboutPage() {
           aria-hidden="true"
           fetchPriority="high"
           style={{ height: "100%", width: "100%" }}
-          className="absolute inset-0 object-cover object-center opacity-45"
+          className="aoh-page-bg absolute inset-0 object-cover object-center opacity-45"
         />
         <div className="absolute inset-0 bg-gradient-to-br from-[#121613] via-[#121613]/90 to-[#16803C]/75" />
         <div
@@ -332,7 +332,7 @@ export default function AboutPage() {
             loading="lazy"
             decoding="async"
             style={{ height: "100%", width: "100%" }}
-            className="pointer-events-none absolute inset-0 object-cover object-center opacity-20"
+            className="aoh-page-bg pointer-events-none absolute inset-0 object-cover object-center opacity-20"
           />
         )}
         <div
@@ -440,7 +440,7 @@ export default function AboutPage() {
           loading="lazy"
           decoding="async"
           style={{ height: "100%", width: "100%" }}
-          className="absolute inset-0 object-cover object-center opacity-20"
+          className="aoh-page-bg absolute inset-0 object-cover object-center opacity-20"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b2f1b] via-[#0e3d22]/95 to-[#16803C]/85" />
         <div
@@ -667,7 +667,7 @@ export default function AboutPage() {
           loading="lazy"
           decoding="async"
           style={{ height: "100%", width: "100%" }}
-          className="absolute inset-0 object-cover object-center opacity-25"
+          className="aoh-page-bg absolute inset-0 object-cover object-center opacity-25"
         />
         <div className="absolute inset-0 bg-gradient-to-br from-[#121613] via-[#121613]/92 to-[#16803C]/85" />
         <div

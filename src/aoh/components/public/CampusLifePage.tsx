@@ -225,7 +225,7 @@ function Businesses() {
         <input id="business-search" className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search businesses" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {loading ? <p className={`${cardClass} col-span-full`}>Loading approved listings…</p> : !backendReady ? <p role="status" className={`${cardClass} col-span-full`}>The business directory is temporarily unavailable.</p> : visibleRows.length === 0 ? <p className={`${cardClass} col-span-full`}>{rows.length ? "No listings match your search." : "No approved business listings have been published yet."}</p> : visibleRows.map((row) => <article key={row.id} className={cardClass}>
-            {row.logo_url ? <img src={row.logo_url} alt={`${row.name} logo`} loading="lazy" className="aoh-content-img mb-3 rounded-xl" /> : null}
+            {row.logo_url ? <img src={row.logo_url} alt={`${row.name} logo`} loading="lazy" className="aoh-logo mb-3 h-16 w-auto max-w-full rounded-xl object-contain" /> : null}
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{row.category}</p>
             <h3 className="mt-2 font-bold text-emerald-950">{row.name}</h3>
             <p className="mt-1 text-xs text-slate-600">{row.owner_name} · {row.location}</p>

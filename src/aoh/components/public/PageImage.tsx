@@ -107,7 +107,7 @@ export default function ExpandableImage({
           alt={alt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          className={`aoh-photo ${imgClassName ?? "h-full w-full object-contain object-center"}`}
+          className={`aoh-photo ${imgClassName ?? "h-full w-full object-cover object-center"}`}
         />
         <span
           aria-hidden="true"

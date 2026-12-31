@@ -720,7 +720,7 @@ function RegisterForm({ onDone }: { onDone: (email: string, status: DoneStatus) 
                         alt=""
                         loading="lazy"
                         className={p.imageUrl
-                          ? "!h-12 w-12 shrink-0 rounded-lg object-cover"
+                          ? "aoh-program-avatar shrink-0 ring-1 ring-emerald-900/10"
                           : "aoh-logo !h-12 w-12 shrink-0 rounded-lg bg-[#fdf9ec] object-contain p-1"}
                       />
                       <span className="min-w-0 flex-1">

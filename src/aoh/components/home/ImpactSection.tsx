@@ -8,7 +8,7 @@ function StoryAvatar({ src, name }: { src?: string; name: string }) {
   const [failed, setFailed] = useState(false);
   const url = (src ?? "").trim();
   if (url && !failed) {
-    return <img src={url} alt={`${name} photo`} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full bg-emerald-50 object-contain" />;
+    return <img src={url} alt={`${name} photo`} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full bg-emerald-50 object-cover object-[50%_25%]" />;
   }
   return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-base font-bold text-emerald-900">{name.trim().charAt(0).toUpperCase()}</span>;
 }

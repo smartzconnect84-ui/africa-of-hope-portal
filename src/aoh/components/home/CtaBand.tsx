@@ -24,7 +24,7 @@ export default function CtaBand({
             decoding="async"
             onError={(e) => { e.currentTarget.style.display = "none"; }}
             style={{ height: "100%", width: "100%" }}
-            className="pointer-events-none absolute inset-0 object-cover opacity-30"
+            className="aoh-page-bg pointer-events-none absolute inset-0 object-cover opacity-30"
           />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-950/85 via-emerald-900/70 to-emerald-950/90" />
         </>

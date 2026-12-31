@@ -23,16 +23,16 @@
 }
 
 /* Smart photo crop policy: public photos fill a clean frame and keep people
-   visible from head to legs. Landscape photos use a 4:3 frame, portrait photos
-   use 3:4 and wide panoramas use 16:9, so the frame follows the photo shape
-   and avoids face-only crops on phones and desktop. Logos, icons and seals
-   keep their own contain rule and are never cropped. */
+   visible from head to legs. Shape-aware rules adapt frames for phones and
+   desktop: landscape, portrait and panorama photos each get their own size,
+   with top-weighted focus for people. Logos, icons and seals keep their own
+   contain rule and are never cropped. */
 
 img {
   max-width: 100%;
   min-width: 0;
 }
-img.aoh-photo:not(.aoh-logo):not(.aoh-icon),
+img.aoh-photo:not(.aoh-logo):not(.aoh-icon):not(.aoh-card-photo):not(.aoh-program-avatar),
 img.aoh-content-img,
 img.aoh-media-img,
 .aoh-blog-cover-img,
@@ -44,40 +44,80 @@ img.aoh-media-img,
   max-height: none !important;
   aspect-ratio: 4 / 3;
   object-fit: cover !important;
-  object-position: 50% 28% !important;
+  object-position: 50% 30% !important;
   margin-left: auto;
   margin-right: auto;
 }
-img.aoh-photo:not(.aoh-logo):not(.aoh-icon)[data-crop="portrait"],
+img.aoh-photo:not(.aoh-logo):not(.aoh-icon):not(.aoh-card-photo):not(.aoh-program-avatar)[data-crop="portrait"],
 img.aoh-content-img[data-crop="portrait"],
 img.aoh-media-img[data-crop="portrait"],
 .aoh-blog-cover-img[data-crop="portrait"],
 .aoh-blog-post-cover[data-crop="portrait"] {
-  aspect-ratio: 3 / 4;
-  object-position: 50% 22% !important;
+  aspect-ratio: 4 / 5;
+  object-position: 50% 20% !important;
 }
-img.aoh-photo:not(.aoh-logo):not(.aoh-icon)[data-crop="panorama"],
+img.aoh-photo:not(.aoh-logo):not(.aoh-icon):not(.aoh-card-photo):not(.aoh-program-avatar)[data-crop="panorama"],
 img.aoh-content-img[data-crop="panorama"],
 img.aoh-media-img[data-crop="panorama"],
 .aoh-blog-cover-img[data-crop="panorama"],
 .aoh-blog-post-cover[data-crop="panorama"] {
   aspect-ratio: 16 / 9;
-  object-position: 50% 35% !important;
+  object-position: 50% 40% !important;
+}
+@media (min-width: 768px) {
+  img.aoh-media-img { aspect-ratio: 3 / 2; max-height: 30rem; }
+  img.aoh-media-img[data-crop="portrait"] { aspect-ratio: 3 / 4; max-width: 30rem; max-height: 36rem; }
+  img.aoh-media-img[data-crop="panorama"] { aspect-ratio: 21 / 9; max-height: 26rem; }
+  img.aoh-content-img { aspect-ratio: 3 / 2; }
+  img.aoh-content-img[data-crop="portrait"] { aspect-ratio: 3 / 4; max-width: 34rem; max-height: 38rem; }
+  img.aoh-content-img[data-crop="panorama"] { aspect-ratio: 21 / 9; }
+  .aoh-blog-cover-img, .aoh-blog-post-cover { aspect-ratio: 3 / 2; }
+  .aoh-blog-cover-img[data-crop="portrait"], .aoh-blog-post-cover[data-crop="portrait"] { aspect-ratio: 4 / 5; max-width: 34rem; }
+  .aoh-blog-cover-img[data-crop="panorama"], .aoh-blog-post-cover[data-crop="panorama"] { aspect-ratio: 21 / 9; }
+  img.aoh-photo:not(.aoh-logo):not(.aoh-icon):not(.aoh-card-photo):not(.aoh-program-avatar) { aspect-ratio: 3 / 2; }
+  img.aoh-photo:not(.aoh-logo):not(.aoh-icon):not(.aoh-card-photo):not(.aoh-program-avatar)[data-crop="portrait"] { aspect-ratio: 3 / 4; max-width: 34rem; max-height: 38rem; }
+  img.aoh-photo:not(.aoh-logo):not(.aoh-icon):not(.aoh-card-photo):not(.aoh-program-avatar)[data-crop="panorama"] { aspect-ratio: 21 / 9; }
 }
 .aoh-media-frame {
   display: flex !important;
   align-items: center;
   justify-content: center;
   width: 100% !important;
-  max-width: 56rem;
+  max-width: 64rem;
   margin-left: auto;
   margin-right: auto;
   background: linear-gradient(135deg, #f6f8f7, #eef4f0);
 }
-.aoh-media-frame:has(img[data-crop="portrait"]) { max-width: 32rem; }
-img.aoh-hero-media {
+.aoh-media-frame:has(img[data-crop="portrait"]) { max-width: 30rem; }
+.aoh-media-frame:has(img[data-crop="panorama"]) { max-width: 72rem; }
+@media (max-width: 639px) {
+  .aoh-media-frame:has(img[data-crop="portrait"]) { max-width: 22rem; }
+}
+img.aoh-hero-media,
+img.aoh-page-bg {
   object-fit: cover !important;
-  object-position: 50% 28% !important;
+  object-position: 50% 35% !important;
+}
+img.aoh-hero-media[data-crop="portrait"],
+img.aoh-page-bg[data-crop="portrait"] { object-position: 50% 20% !important; }
+img.aoh-hero-media[data-crop="panorama"],
+img.aoh-page-bg[data-crop="panorama"] { object-position: 50% 50% !important; }
+@media (min-width: 768px) {
+  img.aoh-hero-media[data-crop="portrait"],
+  img.aoh-page-bg[data-crop="portrait"] { object-position: 50% 16% !important; }
+}
+/* Programme cards follow the source photo shape: portrait covers get a taller
+   frame, landscape stays 16:10 and panoramas stay wide. */
+.aoh-card-media {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+.aoh-card-media:has(img[data-crop="portrait"]) { aspect-ratio: 4 / 3; }
+@media (min-width: 768px) {
+  .aoh-card-media:has(img[data-crop="portrait"]) { aspect-ratio: 5 / 4; }
+  .aoh-card-media:has(img[data-crop="panorama"]) { aspect-ratio: 2 / 1; }
 }
 img.aoh-card-photo,
 img.aoh-photo.aoh-card-photo {
@@ -87,8 +127,22 @@ img.aoh-photo.aoh-card-photo {
   aspect-ratio: auto !important;
   max-height: none !important;
   object-fit: cover !important;
-  object-position: 50% 28% !important;
+  object-position: 50% 30% !important;
 }
+img.aoh-card-photo[data-crop="portrait"] { object-position: 50% 18% !important; }
+img.aoh-card-photo[data-crop="panorama"] { object-position: 50% 45% !important; }
+img.aoh-card-cover { object-position: 50% 30% !important; }
+img.aoh-card-cover[data-crop="portrait"] { object-position: 50% 18% !important; }
+/* Small programme thumbnails in menus and sign-up lists: consistent 4:3 crop. */
+img.aoh-program-avatar {
+  width: 3.5rem !important;
+  height: 2.75rem !important;
+  object-fit: cover !important;
+  object-position: 50% 25% !important;
+  border-radius: 0.5rem;
+}
+img.aoh-program-avatar[data-crop="portrait"] { object-position: 50% 16% !important; }
+img.aoh-program-avatar[data-crop="panorama"] { object-position: 50% 50% !important; }
 img.aoh-logo, img.aoh-icon {
   object-fit: contain !important;
   object-position: center !important;
