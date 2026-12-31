@@ -409,6 +409,8 @@ export interface CertificateBranding {
   /** Base public verification address; blank means the current site's /verify route. */
   verificationBaseUrl: string;
   sealCaption: string;
+  /** Uploaded watermark image. Blank uses the logo and parent name watermark. */
+  watermarkUrl?: string;
   signatories: CertificateSignatory[];
 }
 

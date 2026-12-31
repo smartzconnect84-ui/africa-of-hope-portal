@@ -120,8 +120,20 @@ export default function CertificateSettingsEditor({ onSaved }: { onSaved?: () =>
       </div>
 
       <div className="grid gap-4 border-t border-slate-100 pt-4">
-        <h3 className="text-sm font-semibold text-slate-900">Logo</h3>
-        <ImageBox label="Certificate logo" folder="certificate/logo" value={logo} onChange={(value) => { setLogo(value); setDirty(true); }} />
+        <h3 className="text-sm font-semibold text-slate-900">Logo &amp; watermark</h3>
+        <div className="grid gap-4 md:grid-cols-2">
+          <ImageBox label="Certificate logo" folder="certificate/logo" value={logo} onChange={(value) => { setLogo(value); setDirty(true); }} />
+          <ImageBox
+            label="Certificate watermark image"
+            folder="certificate/watermark"
+            value={draft.watermarkUrl ?? ""}
+            onChange={(watermarkUrl) => patch({ watermarkUrl })}
+          />
+        </div>
+        <p className="text-[11px] leading-4 text-slate-500">
+          Upload a watermark image to print it faintly behind the certificate text. Leave it blank to use the logo and
+          institution name watermark.
+        </p>
       </div>
 
       <div className="grid gap-4 border-t border-slate-100 pt-4">

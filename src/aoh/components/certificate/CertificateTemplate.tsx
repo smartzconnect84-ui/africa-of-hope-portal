@@ -27,11 +27,16 @@ export default function CertificateTemplate({
   useEffect(() => setLogoOk(true), [view.logoUrl]);
 
   // Long names and long award titles shrink instead of clipping the layout.
-  const nameSize = view.holderName.length > 40 ? 3.2 : view.holderName.length > 28 ? 3.9 : 4.7;
-  const awardSize = view.awardTitle.length > 56 ? 1.35 : view.awardTitle.length > 38 ? 1.65 : 2.05;
+  const nameSize = view.holderName.length > 40 ? 3.4 : view.holderName.length > 28 ? 4.1 : 5.0;
+  const awardSize = view.awardTitle.length > 56 ? 1.45 : view.awardTitle.length > 38 ? 1.75 : 2.2;
   const schoolLine = branding.descriptor.trim() || branding.institutionName.replace(branding.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
   const signatories = branding.signatories.filter((s) => s.name.trim() || s.title.trim() || s.signatureUrl.trim());
   const logo = view.logoUrl && logoOk ? view.logoUrl : "";
+  const watermarkUrl = (branding.watermarkUrl ?? "").trim();
+  const parentName = branding.parentName.trim();
+  const parentStyle = parentName.length > 30
+    ? { fontSize: "2.8cqw", whiteSpace: "normal" as const, lineHeight: 1.02 }
+    : { fontSize: `${parentName.length > 22 ? 3.35 : parentName.length > 18 ? 4.1 : 4.6}cqw` };
 
   return (
     <div
@@ -63,10 +68,16 @@ export default function CertificateTemplate({
       <div className="aoh-cert-frame">
         <div className="aoh-cert-inner" />
 
-        {/* Faint institutional logo watermark behind the body text. */}
+        {/* Faint watermark behind the body text: uploaded image, else logo and institution name. */}
         <div className="aoh-cert-watermark" aria-hidden="true">
-          {logo ? <img src={logo} alt="" /> : null}
-          <span>{branding.parentName}</span>
+          {watermarkUrl ? (
+            <img src={watermarkUrl} alt="" className="aoh-cert-watermark-custom" />
+          ) : (
+            <>
+              {logo ? <img src={logo} alt="" /> : null}
+              {parentName ? <span>{parentName}</span> : null}
+            </>
+          )}
         </div>
 
         <header className="aoh-cert-head">
@@ -78,7 +89,7 @@ export default function CertificateTemplate({
             )}
           </div>
           <div className="aoh-cert-names">
-            <p className="aoh-cert-parent">{branding.parentName}</p>
+            <p className="aoh-cert-parent" style={parentStyle}>{branding.parentName}</p>
             <p className="aoh-cert-school">{schoolLine}</p>
             {branding.contactAddress.trim() ? <p className="aoh-cert-address">{branding.contactAddress.trim()}</p> : null}
           </div>
@@ -123,19 +134,24 @@ export default function CertificateTemplate({
         </ul>
 
         <div className="aoh-cert-signatures">
-          {signatories.map((signatory) => (
-            <div className="aoh-cert-signature" key={signatory.id}>
-              {signatory.signatureUrl ? (
-                <img src={signatory.signatureUrl} alt="" aria-hidden="true" className="aoh-cert-signature-image" />
-              ) : (
-                <span className="aoh-cert-signature-space" aria-hidden="true" />
-              )}
-              <span className="aoh-cert-signature-name">{signatory.name || "\u00a0"}</span>
-              <span className="aoh-cert-signature-line" aria-hidden="true" />
-              <span className="aoh-cert-signature-title">{signatory.title || "Authorised signatory"}</span>
-              <span className="aoh-cert-signature-org">{branding.parentName}</span>
-            </div>
-          ))}
+          {signatories.map((signatory) => {
+            const hasImage = Boolean(signatory.signatureUrl.trim());
+            return (
+              <div className="aoh-cert-signature" key={signatory.id}>
+                <span className="aoh-cert-signature-stage">
+                  {hasImage ? (
+                    <img src={signatory.signatureUrl} alt="" aria-hidden="true" className="aoh-cert-signature-image" />
+                  ) : (
+                    <span className="aoh-cert-signature-name">{signatory.name || "\u00a0"}</span>
+                  )}
+                </span>
+                <span className="aoh-cert-signature-line" aria-hidden="true" />
+                {hasImage ? <span className="aoh-cert-signature-name">{signatory.name || "\u00a0"}</span> : null}
+                <span className="aoh-cert-signature-title">{signatory.title || "Authorised signatory"}</span>
+                <span className="aoh-cert-signature-org">{branding.parentName}</span>
+              </div>
+            );
+          })}
         </div>
 
         <footer className="aoh-cert-foot">

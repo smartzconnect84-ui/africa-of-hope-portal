@@ -55,6 +55,7 @@ export const DEFAULT_CERTIFICATE_BRANDING: CertificateBranding = {
   contactAddress: "BoysTown, Lower-Margibi, Republic Of Liberia.",
   verificationBaseUrl: "https://africaofhopelr.org/verify",
   sealCaption: "AFRICA OF HOPE",
+  watermarkUrl: "",
   signatories: [
     { id: "director", name: "Emmanuel Barzon", title: "Director of Education", signatureUrl: "" },
     { id: "registrar", name: "Mark G. Gray", title: "Registrar/Business Manager", signatureUrl: "" },
@@ -100,6 +101,7 @@ export function resolveCertificateBranding(raw: unknown): CertificateBranding {
     contactAddress: text(saved.contactAddress),
     verificationBaseUrl: text(saved.verificationBaseUrl),
     sealCaption: text(saved.sealCaption, DEFAULT_CERTIFICATE_BRANDING.sealCaption),
+    watermarkUrl: text(saved.watermarkUrl),
     signatories: Array.isArray(saved.signatories)
       ? saved.signatories
           .slice(0, 3)

@@ -99,53 +99,54 @@ function cornerWedges(doc: jsPDF, logo: string | null) {
 
 function header(doc: jsPDF, view: CertificateView, logo: string | null, qr: string | null) {
   const b = view.branding;
-  drawImageBox(doc, logo, 16, 9.5, 27, 22);
+  // Placed clear of the top-left corner wedge so the whole logo stays visible.
+  drawImageBox(doc, logo, 18, 13.2, 30, 23);
   const centre = PAGE_W / 2;
-  const textWidth = 178;
-  setFont(doc, "helvetica", "bold", 18.5, GREEN);
-  doc.text(fitLines(doc, b.parentName.toUpperCase(), textWidth, 1), centre, 17.4, { align: "center" });
+  const textWidth = 172;
+  setFont(doc, "helvetica", "bold", 21, GREEN);
+  doc.text(fitLines(doc, b.parentName.toUpperCase(), textWidth, 1), centre, 20.4, { align: "center" });
   const school = b.descriptor.trim() || b.institutionName.replace(b.parentName, "").trim() || "SCHOOL OF PROFESSIONAL STUDIES";
-  setFont(doc, "helvetica", "bold", 7.6, GREEN);
-  doc.text(fitLines(doc, school.toUpperCase(), textWidth, 1), centre, 23.4, { align: "center", charSpace: 0.75 });
+  setFont(doc, "helvetica", "bold", 8.6, GREEN);
+  doc.text(fitLines(doc, school.toUpperCase(), textWidth, 1), centre, 27, { align: "center", charSpace: 0.6 });
   if (b.contactAddress.trim()) {
-    setFont(doc, "helvetica", "bold", 6.7, GREEN_DEEP);
-    doc.text(fitLines(doc, b.contactAddress.trim(), textWidth, 1), centre, 27.9, { align: "center" });
+    setFont(doc, "helvetica", "bold", 7.6, GREEN_DEEP);
+    doc.text(fitLines(doc, b.contactAddress.trim(), textWidth, 1), centre, 32.2, { align: "center" });
   }
 
   // Verification QR at top right with the certificate ID beneath it, as on the sample.
-  if (qr && drawImageBox(doc, qr, 256, 9, 25, 25)) {
+  if (qr && drawImageBox(doc, qr, 255, 10.5, 26, 26)) {
     // drawn
   } else {
     doc.setDrawColor(200, 207, 203);
     doc.setLineWidth(0.3);
-    doc.rect(256, 9, 25, 25);
+    doc.rect(255, 10.5, 26, 26);
   }
-  setFont(doc, "helvetica", "bold", 5.1, INK);
-  doc.text(view.serial, 268.5, 37.5, { align: "center" });
+  setFont(doc, "helvetica", "bold", 5.8, INK);
+  doc.text(view.serial, 268, 40.4, { align: "center" });
 }
 
 function titleBlock(doc: jsPDF, view: CertificateView): number {
   const centre = PAGE_W / 2;
   const title = view.certificateTitle.toUpperCase();
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(25);
+  doc.setFontSize(27);
   const titleLines = fitLines(doc, title, 235, 1);
   doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
-  doc.text(titleLines, centre, 46.5, { align: "center", charSpace: 1.2 });
+  doc.text(titleLines, centre, 47.8, { align: "center", charSpace: 1.2 });
 
-  setFont(doc, "helvetica", "bold", 6.6, GREEN_DEEP);
-  doc.text(view.branding.presentationLine.toUpperCase(), centre, 53.2, { align: "center", charSpace: 1.4 });
+  setFont(doc, "helvetica", "bold", 7.2, GREEN_DEEP);
+  doc.text(view.branding.presentationLine.toUpperCase(), centre, 55, { align: "center", charSpace: 1.3 });
 
-  setFont(doc, "times", "bolditalic", 30, [12, 12, 12]);
+  setFont(doc, "times", "bolditalic", 33, [12, 12, 12]);
   const nameLines = fitLines(doc, view.holderName, 235, 1);
-  doc.text(nameLines, centre, 65.4, { align: "center" });
+  doc.text(nameLines, centre, 68, { align: "center" });
 
-  setFont(doc, "times", "normal", 9.0, INK);
+  setFont(doc, "times", "normal", 10.0, INK);
   const completionLines = fitLines(doc, view.completionWording, 218, 2);
-  completionLines.forEach((line, i) => doc.text(line, centre, 73.8 + i * 4.4, { align: "center" }));
+  completionLines.forEach((line, i) => doc.text(line, centre, 76.4 + i * 4.8, { align: "center" }));
 
-  const awardY = 73.8 + (completionLines.length - 1) * 4.4 + 9.6;
-  setFont(doc, "helvetica", "bold", 14.6, [18, 39, 26]);
+  const awardY = 76.4 + (completionLines.length - 1) * 4.8 + 10.2;
+  setFont(doc, "helvetica", "bold", 16.0, [18, 39, 26]);
   const awardLines = fitLines(doc, view.awardTitle.toUpperCase(), 220, 1);
   const awardText = awardLines[0] ?? "";
   doc.text(awardText, centre, awardY, { align: "center", charSpace: 0.35 });
@@ -166,11 +167,11 @@ function metaRow(doc: jsPDF, view: CertificateView, top: number) {
   const centres = entries.length === 1 ? [PAGE_W / 2] : entries.length === 2 ? [90, 207] : [66, 148.5, 231];
   entries.forEach((entry, index) => {
     const x = centres[index];
-    setFont(doc, "helvetica", "bold", 5.9, GREEN);
-    doc.text(entry.label, x, top, { align: "center", charSpace: 0.35 });
-    setFont(doc, "times", "normal", 8.3, INK);
+    setFont(doc, "helvetica", "bold", 6.5, GREEN);
+    doc.text(entry.label, x, top, { align: "center", charSpace: 0.3 });
+    setFont(doc, "times", "normal", 9.4, INK);
     const lines = fitLines(doc, entry.value, 70, 2);
-    lines.forEach((line, i) => doc.text(line, x, top + 4.2 + i * 3.4, { align: "center" }));
+    lines.forEach((line, i) => doc.text(line, x, top + 4.6 + i * 3.7, { align: "center" }));
   });
 }
 
@@ -182,33 +183,39 @@ function signatures(doc: jsPDF, view: CertificateView) {
   const baseline = 164;
   shown.forEach((signatory, index) => {
     const x = centres[index];
-    const hasImage = Boolean(signatory.signatureUrl) && drawImageBox(doc, signatory.signatureUrl, x - 24, baseline - 16.5, 48, 10);
-    if (signatory.name) {
-      setFont(doc, "times", "italic", hasImage ? 8.6 : 11.5, INK);
-      doc.text(fitLines(doc, signatory.name, 66, 1), x, baseline - 1.4, { align: "center" });
+    // A signature image sits directly on the line; the name and title go below it.
+    const hasImage = Boolean(signatory.signatureUrl.trim()) && drawImageBox(doc, signatory.signatureUrl, x - 24, baseline - 11.5, 48, 11.5);
+    if (!hasImage && signatory.name) {
+      setFont(doc, "times", "italic", 12.5, INK);
+      doc.text(fitLines(doc, signatory.name, 66, 1), x, baseline - 1.5, { align: "center" });
     }
     doc.setDrawColor(107, 122, 98);
     doc.setLineWidth(0.28);
     doc.line(x - 32, baseline, x + 32, baseline);
-    setFont(doc, "helvetica", "normal", 7.2, INK);
+    if (hasImage && signatory.name) {
+      setFont(doc, "times", "italic", 9.6, INK);
+      doc.text(fitLines(doc, signatory.name, 66, 1), x, baseline + 4.6, { align: "center" });
+    }
+    const titleY = baseline + (hasImage ? 9.0 : 4.3);
+    setFont(doc, "helvetica", "normal", 8.2, INK);
     const titleLines = fitLines(doc, signatory.title || "Authorised signatory", 66, 1);
-    doc.text(titleLines, x, baseline + 4.1, { align: "center" });
-    setFont(doc, "helvetica", "bold", 5.8, GREEN);
-    doc.text(view.branding.parentName.toUpperCase(), x, baseline + 8.4, { align: "center", charSpace: 0.35 });
+    doc.text(titleLines, x, titleY, { align: "center" });
+    setFont(doc, "helvetica", "bold", 6.6, GREEN);
+    doc.text(view.branding.parentName.toUpperCase(), x, titleY + 4.2, { align: "center", charSpace: 0.3 });
   });
 }
 
 function footer(doc: jsPDF, view: CertificateView) {
   const centre = PAGE_W / 2;
   if (view.branding.motto.trim()) {
-    setFont(doc, "times", "italic", 8.4, GREEN);
+    setFont(doc, "times", "italic", 9.4, GREEN);
     doc.text(fitLines(doc, view.branding.motto.trim(), 230, 1), centre, 183.2, { align: "center" });
   }
   doc.setDrawColor(120, 132, 114);
   doc.setLineWidth(0.2);
   doc.line(22, 186.2, 275, 186.2);
   if (view.reportNotice) {
-    setFont(doc, "helvetica", "normal", 5.5, MUTED);
+    setFont(doc, "helvetica", "normal", 6.2, MUTED);
     const noticeLines = fitLines(doc, view.reportNotice, 250, 2);
     const lineH = 2.9;
     const start = 190 + ((2 - noticeLines.length) * lineH) / 2;
@@ -216,12 +223,16 @@ function footer(doc: jsPDF, view: CertificateView) {
   }
 }
 
-function watermark(doc: jsPDF, view: CertificateView, logo: string | null) {
-  withOpacity(doc, 0.1, () => {
+function watermark(doc: jsPDF, view: CertificateView, logo: string | null, custom: string | null) {
+  withOpacity(doc, 0.12, () => {
+    if (custom) {
+      drawImageBox(doc, custom, 78, 45, 141, 115);
+      return;
+    }
     if (logo) drawImageBox(doc, logo, 98, 52, 101, 82);
     doc.setTextColor(60, 60, 60);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(34);
+    doc.setFontSize(36);
     doc.text(view.branding.parentName, PAGE_W / 2, 145, { align: "center" });
   });
   doc.setTextColor(INK[0], INK[1], INK[2]);
@@ -240,6 +251,7 @@ function revokedMark(doc: jsPDF, view: CertificateView) {
 export interface CertificatePdfAssets {
   qr?: string | null;
   logo?: string | null;
+  watermark?: string | null;
 }
 
 /** Draws one certificate onto the current page of an existing document. */
@@ -264,7 +276,7 @@ function drawCertificatePage(doc: jsPDF, view: CertificateView, assets: Certific
   doc.rect(7.1, 7.1, PAGE_W - 14.2, PAGE_H - 14.2);
 
   const logo = assets.logo ?? null;
-  watermark(doc, view, logo);
+  watermark(doc, view, logo, assets.watermark ?? null);
   cornerWedges(doc, logo);
   header(doc, view, logo, assets.qr ?? null);
   const awardBottom = titleBlock(doc, view);
@@ -286,11 +298,13 @@ const fileSafe = (value: string) =>
 
 /** Fetches the logo and QR once, then renders the PDF with real institutional assets. */
 export async function certificatePdfFor(view: CertificateView): Promise<jsPDF> {
-  const [qr, logo] = await Promise.all([
+  const watermarkUrl = (view.branding.watermarkUrl ?? "").trim();
+  const [qr, logo, watermark] = await Promise.all([
     tryCertificateQrDataUrl(view.verificationUrl),
     view.logoUrl ? imageAsDataUrl(view.logoUrl) : Promise.resolve(null),
+    watermarkUrl ? imageAsDataUrl(watermarkUrl) : Promise.resolve(null),
   ]);
-  return buildCertificatePdf(view, { qr, logo });
+  return buildCertificatePdf(view, { qr, logo, watermark });
 }
 
 /** Downloads one certificate as a print-ready A4 landscape PDF. */
@@ -303,12 +317,14 @@ export async function downloadCertificatePdf(view: CertificateView): Promise<voi
 export async function downloadCertificatesPdfBatch(views: CertificateView[], filename?: string): Promise<number> {
   if (!views.length) return 0;
   const logo = views[0]?.logoUrl ? await imageAsDataUrl(views[0].logoUrl) : null;
+  const watermarkUrl = (views[0]?.branding.watermarkUrl ?? "").trim();
+  const watermarkAsset = watermarkUrl ? await imageAsDataUrl(watermarkUrl) : null;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
   for (let index = 0; index < views.length; index += 1) {
     const view = views[index];
     if (index > 0) doc.addPage("a4", "landscape");
     const qr = await tryCertificateQrDataUrl(view.verificationUrl);
-    drawCertificatePage(doc, view, { qr, logo });
+    drawCertificatePage(doc, view, { qr, logo, watermark: watermarkAsset });
   }
   doc.save(filename ?? `aoh-certificates-${new Date().toISOString().slice(0, 10)}.pdf`);
   return views.length;
