@@ -85,21 +85,21 @@ export const CATALOG_2026: Program[] = [
     "Financial Literacy",
     "A free 3-day online training on smart money management, budgeting, saving, investing and building multiple income streams.",
     "Open to everyone. Join with a smartphone or laptop and an internet connection.",
-    "Fully online via WhatsApp/Google Meet · 6:00 PM – 8:00 PM daily for 3 days.",
+    "Strictly online crash course via WhatsApp/Google Meet · 6:00 PM – 8:00 PM daily for 3 days.",
   ),
   makeCrash(
     "cat-crash-leadership",
     "Leadership and Management",
     "A free 3-day online training in effective leadership, strategic management, team building, decision-making and organisational growth.",
     "Open to aspiring leaders, entrepreneurs, students, professionals, NGO and community workers, managers and supervisors. Join with a smartphone or laptop and an internet connection.",
-    "Fully online · 7:00 PM – 9:00 PM daily for 3 days.",
+    "Strictly online crash course · 7:00 PM – 9:00 PM daily for 3 days.",
   ),
   makeCrash(
     "cat-crash-branding",
     "Social Media Branding for Business",
     "A practical 3-day online training on building a strong online presence, creating engaging content, growing an audience and promoting a business on social media.",
     "Open to entrepreneurs, business owners, students, professionals and anyone who wants to promote a business online. Join with a smartphone or laptop and an internet connection.",
-    "Fully online · 5:00 PM – 7:00 PM daily for 3 days.",
+    "Strictly online crash course · 5:00 PM – 7:00 PM daily for 3 days.",
   ),
 
   // ── Six-month courses · REG 45 US$ ───────────────────────────────

@@ -26,9 +26,28 @@ export const DEFAULT_COHORT_SETTINGS: Omit<CohortSettings, "cohort_id"> = {
 };
 
 export const COHORT_CATEGORY_LABEL: Record<CohortCategory, string> = {
-  online: "Fully online cohort",
-  partial: "Partially based cohort",
+  online: "Strictly Online Cohort-Based",
+  partial: "Blended Online/On-Site Cohort-Based",
 };
+
+export type CohortArrangementMode = "online" | "blended" | "onsite" | "self_paced";
+
+export const COHORT_ARRANGEMENT_LABEL: Record<CohortArrangementMode, string> = {
+  online: "Strictly Online Cohort-Based",
+  blended: "Blended Online/On-Site Cohort-Based",
+  onsite: "Strictly On-Site Cohort-Based",
+  self_paced: "Self-Paced Learning",
+};
+
+/** Badge label from the cohort's learning_mode; falls back to legacy category when no mode is set. */
+export function cohortArrangementLabel(
+  learningMode: string | null | undefined,
+  category?: CohortCategory | null,
+): string {
+  const mode = (learningMode ?? "").trim().toLowerCase();
+  if (mode in COHORT_ARRANGEMENT_LABEL) return COHORT_ARRANGEMENT_LABEL[mode as CohortArrangementMode];
+  return category === "partial" ? COHORT_CATEGORY_LABEL.partial : COHORT_CATEGORY_LABEL.online;
+}
 
 export const COHORT_STATUS_LABEL: Record<CohortConfigStatus, string> = {
   draft: "Draft",

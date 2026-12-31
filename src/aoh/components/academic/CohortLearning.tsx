@@ -4,6 +4,7 @@ import { CalendarDays, CheckCircle2, ChevronDown, Clock, Loader2, Pencil, Plus, 
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
 import { kvList, kvSave } from "@/aoh/lib/portalKv";
+import { cohortArrangementLabel } from "@/aoh/lib/cohorts";
 import type { Cohort } from "@/aoh/types";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
@@ -175,7 +176,7 @@ export default function CohortLearning({ canManage }: { canManage: boolean }) {
                       <h3 className="truncate font-semibold text-slate-900">{cohort.name}</h3>
                       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_STYLE[cfg.status])}>{STATUS_LABEL[cfg.status]}</span>
                       <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
-                        {cfg.category === "online" ? "Fully online cohort" : "Partially based cohort"}
+                        {cohortArrangementLabel(cohort.learningMode, cfg.category)}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
@@ -469,8 +470,8 @@ function ConfigDialog({ cohort, initial, onClose, onSave }: { cohort: Cohort; in
           <div>
             <Label htmlFor="cl-cat">Cohort category</Label>
             <select id="cl-cat" className={selectClass} value={form.category} onChange={(e) => set("category", e.target.value as Category)}>
-              <option value="online">Category A: Fully online</option>
-              <option value="partial">Category B: Partially based (selected plans)</option>
+              <option value="online">Strictly Online Cohort-Based</option>
+              <option value="partial">Blended Online/On-Site Cohort-Based (selected plans)</option>
             </select>
           </div>
           <div>

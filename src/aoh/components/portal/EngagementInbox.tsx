@@ -192,7 +192,7 @@ export default function EngagementInbox() {
           hint={
             kind === "support"
               ? "Donation pledges, volunteer, partnership and staff-interest requests from the homepage land here."
-              : "Every applicant who chooses online, partially online or on-site study appears here."
+              : "Every applicant who chooses Strictly Online, Blended Online/On-Site, Strictly On-Site or Self-Paced study appears here."
           }
         />
       ) : kind === "support" ? (

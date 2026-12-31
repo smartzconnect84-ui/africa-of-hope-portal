@@ -31,7 +31,7 @@ const PAGE_COPY: Record<PublicView["type"], { title: string; description: string
   cookies: { title: `Cookie Policy | ${SITE_NAME}`, description: "Read the cookie policy for the AFRICA OF HOPE School of Professional Studies website and learning portal." },
   newsletter: { title: `Newsletter | ${SITE_NAME}`, description: "Manage AFRICA OF HOPE School of Professional Studies newsletter preferences and subscriptions." },
   blogPost: { title: `News and Insights | ${SITE_NAME}`, description: "Read the latest practical education news and guidance from AFRICA OF HOPE School of Professional Studies in Liberia." },
-  programmeDetail: { title: `Certificate Courses in Liberia | ${SITE_NAME}`, description: "Course duration, study modes, registration fees and how to apply for a certificate course at AFRICA OF HOPE School of Professional Studies in Liberia." },
+  programmeDetail: { title: `Certificate Courses in Liberia | ${SITE_NAME}`, description: "Course duration, learning arrangements, registration fees and how to apply for a certificate course at AFRICA OF HOPE School of Professional Studies in Liberia." },
 };
 
 export function programmeDetailCopy(slug: string, programs?: Program[]): { title: string; description: string; summary: string } {
@@ -39,7 +39,7 @@ export function programmeDetailCopy(slug: string, programs?: Program[]): { title
   const live = programs?.find((p) => programSlug(p.title, p.id) === key);
   if (live) {
     const modeLabels = programModes(live).map((m) => DELIVERY_META[m].label).join(", ");
-    const description = `${live.title}${isCrashedCourse(live) ? " Crashed Course" : " certificate"} at AFRICA OF HOPE School of Professional Studies: ${(live.description || "").trim()} Duration: ${durationLabel(live)}. Modes: ${modeLabels || "Fully online"}. Apply online.`;
+    const description = `${live.title}${isCrashedCourse(live) ? " Crashed Course" : " certificate"} at AFRICA OF HOPE School of Professional Studies: ${(live.description || "").trim()} Duration: ${durationLabel(live)}. Learning arrangements: ${modeLabels || "Strictly Online Cohort-Based"}. Apply online.`;
     return {
       title: `${live.title}${isCrashedCourse(live) ? " — Crashed Course" : ""} | ${SITE_NAME}`,
       description,
@@ -50,7 +50,7 @@ export function programmeDetailCopy(slug: string, programs?: Program[]): { title
   if (!course) return { title: PAGE_COPY.programmeDetail.title, description: PAGE_COPY.programmeDetail.description, summary: PAGE_COPY.programmeDetail.description };
   const title = `${course.title} Certificate in Liberia | ${SITE_NAME}`;
   const description = `${course.title} certificate at AFRICA OF HOPE School of Professional Studies: ${course.blurb} Modes: ${course.modes.join(", ")}. Registration US$5 (two-week), US$10 (one-month), US$30 (three-month), US$45 (six-month). Apply online for 2027/2028.`;
-  return { title, description, summary: `${course.blurb} Study modes: ${course.modes.join(", ").toLowerCase()}; registration from US$5 by track.` };
+  return { title, description, summary: `${course.blurb} Learning arrangements: ${course.modes.join(", ").toLowerCase()}; registration from US$5 by track.` };
 }
 
 export function pageCopyForView(view: PublicView) {

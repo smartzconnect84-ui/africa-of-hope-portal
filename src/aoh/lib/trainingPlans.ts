@@ -120,7 +120,7 @@ export interface ModeCohort {
   id: string;
   name: string;
   program_id: string;
-  learning_mode: "online" | "blended" | "onsite";
+  learning_mode: "online" | "blended" | "onsite" | "self_paced";
   room: string;
 }
 

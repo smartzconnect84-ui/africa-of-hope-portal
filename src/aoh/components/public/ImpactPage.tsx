@@ -68,7 +68,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Why it matters</p>
               <h2 className="mt-3 text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl">Opportunity through practical learning</h2>
               <div className="mt-4 space-y-4 whitespace-pre-line text-sm leading-7 text-slate-600 sm:text-base">
-                <p>{page.body || 'Education is a foundation for opportunity and independence. At AFRICA OF HOPE, we focus on helping people build practical skills, develop their potential and take meaningful steps toward their future — fully online or onsite at Boystown Junction, Lower Margibi.'}</p>
+                <p>{page.body || 'Education is a foundation for opportunity and independence. At AFRICA OF HOPE, we focus on helping people build practical skills, develop their potential and take meaningful steps toward their future — strictly online, blended online/on-site, strictly on-site, or self-paced.'}</p>
               </div>
             </div>
           </ScrollReveal>

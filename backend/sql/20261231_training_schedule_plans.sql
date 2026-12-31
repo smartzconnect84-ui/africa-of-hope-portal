@@ -45,7 +45,7 @@ begin
   ) then
     alter table public.cohorts
       add constraint cohorts_learning_mode_check
-      check (learning_mode is null or learning_mode in ('online', 'blended', 'onsite'));
+      check (learning_mode is null or learning_mode in ('online', 'blended', 'onsite', 'self_paced'));
   end if;
 end $$;
 
@@ -453,11 +453,13 @@ begin
     when 'online' then 'Online Cohort'
     when 'blended' then 'Blended Cohort'
     when 'onsite' then 'On-Site Cohort'
+    when 'self_paced' then 'Self-Paced Cohort'
     else 'Cohort' end;
   v_room := case p_mode
     when 'online' then 'Online Cohort Student List'
     when 'blended' then 'Blended Cohort Student List'
     when 'onsite' then 'On-Site Cohort Student List'
+    when 'self_paced' then 'Self-Paced Student List'
     else 'Cohort Student List' end;
   v_code := upper(p_mode) || '-' || upper(substr(replace(p_program_id::text, '-', ''), 1, 8));
   if exists (select 1 from public.cohorts where code = v_code) then
@@ -509,6 +511,11 @@ begin
         update public.self_paced_participations
           set status = 'withdrawn'
         where user_id = v_plan.student_id and program_id = v_plan.program_id;
+        if v_prev.cohort_id is not null then
+          update public.cohort_students
+            set active = false
+          where cohort_id = v_prev.cohort_id and student_id = v_plan.student_id;
+        end if;
       elsif v_prev.learning_mode <> 'self_paced' and v_plan.learning_mode <> 'self_paced'
             and v_prev.cohort_id is not null
             and v_prev.cohort_id is distinct from (
@@ -522,12 +529,17 @@ begin
   end if;
 
   if v_plan.learning_mode = 'self_paced' then
+    v_cohort := public._ensure_mode_cohort(v_plan.program_id, 'self_paced', v_plan.proposed_start_date);
     insert into public.self_paced_participations (user_id, program_id, cohort_id, status, requires_approval, approved_by, approved_at, selected_at)
-    values (v_plan.student_id, v_plan.program_id, null, 'active', false, auth.uid(), now(), now())
+    values (v_plan.student_id, v_plan.program_id, v_cohort, 'active', false, auth.uid(), now(), now())
     on conflict (user_id, program_id) do update
       set status = 'active', requires_approval = false, approved_by = excluded.approved_by,
-          approved_at = excluded.approved_at, cohort_id = null;
-    v_cohort := null;
+          approved_at = excluded.approved_at, cohort_id = excluded.cohort_id;
+    insert into public.cohort_students (cohort_id, student_id, enrolled_at, enrollment_source, active)
+    values (v_cohort, v_plan.student_id, now(), 'training_plan', true)
+    on conflict (cohort_id, student_id) do update
+      set active = true, enrolled_at = excluded.enrolled_at, enrollment_source = 'training_plan', completed_at = null;
+    update public.training_plans set cohort_id = v_cohort where id = v_plan.id;
   else
     v_cohort := public._ensure_mode_cohort(v_plan.program_id, v_plan.learning_mode, v_plan.proposed_start_date);
     insert into public.cohort_students (cohort_id, student_id, enrolled_at, enrollment_source, active)

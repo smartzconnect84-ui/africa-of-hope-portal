@@ -36,6 +36,7 @@ import {
   DEFAULT_COHORT_SETTINGS,
   PROGRESSION_MODE_META,
   RELEASE_MODE_META,
+  cohortArrangementLabel,
   settingsMap,
   toCohortSettings,
 } from "@/aoh/lib/cohorts";
@@ -282,7 +283,7 @@ export default function CohortManagementCentre() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="truncate text-base font-bold text-emerald-950">{cohort.name}</h3>
                       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", COHORT_STATUS_STYLE[s.status])}>{COHORT_STATUS_LABEL[s.status]}</span>
-                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">{s.category === "partial" ? "Partially based" : "Fully online"}</span>
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">{cohortArrangementLabel(cohort.learningMode, s.category)}</span>
                       {s.cloned_from && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-800">Cloned</span>}
                     </div>
                     <p className="mt-1 text-xs text-slate-500">

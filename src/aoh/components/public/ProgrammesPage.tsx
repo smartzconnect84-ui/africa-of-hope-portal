@@ -163,7 +163,7 @@ export default function ProgrammesPage({
             onClick={() => setMode("All")}
             className={cn("rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 transition", mode === "All" ? "bg-emerald-800 text-white ring-emerald-800" : "bg-white text-emerald-900 ring-emerald-900/15 hover:bg-emerald-50")}
           >
-            All study modes
+            All learning arrangements
           </button>
           {availableModes.map((m) => {
             const Icon = MODE_ICON[m];

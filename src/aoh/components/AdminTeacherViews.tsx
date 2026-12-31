@@ -532,7 +532,7 @@ export function ProgramBuilder() {
       const fee = Number(form.tuition);
       if (form.tuition.trim() === "" || !Number.isFinite(fee) || fee < 0)
         return "Enter a valid registration fee in USD (0 if free).";
-      if (form.deliveryModes.length === 0) return "Select at least one study mode.";
+      if (form.deliveryModes.length === 0) return "Select at least one learning arrangement.";
     }
     if (s === 2 && moduleLines.length === 0)
       return "Add at least one module (one per line: Title | Weeks | Summary).";
@@ -761,7 +761,7 @@ export function ProgramBuilder() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Study modes (select at least one)</Label>
+                <Label>Learning arrangements (select at least one)</Label>
                 <div className="grid gap-2">
                   {BUILDER_MODE_OPTIONS.map((m) => {
                     const on = form.deliveryModes.includes(m.value);
@@ -842,7 +842,7 @@ export function ProgramBuilder() {
                   {form.category.trim() || "No category"} · {isCrashCourse ? `${form.durationDays || "?"} days` : `${form.durationWeeks || "?"} weeks`} · USD {form.tuition || "0"} registration
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {form.deliveryModes.map((m) => DELIVERY_META[m as DeliveryMode].label).join(" · ") || "No study mode"}
+                  {form.deliveryModes.map((m) => DELIVERY_META[m as DeliveryMode].label).join(" · ") || "No learning arrangement"}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 p-3">
