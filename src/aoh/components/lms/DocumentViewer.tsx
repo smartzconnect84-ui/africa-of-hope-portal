@@ -37,6 +37,8 @@ export interface DocumentViewerProps {
   onRefreshUrl?: () => Promise<string>;
   /** When provided, CSV and text files can be edited and saved in place. */
   onSaveText?: (text: string) => Promise<void>;
+  /** When provided, Word .docx files can be edited and saved in place. */
+  onSaveDocx?: (bytes: Uint8Array) => Promise<void>;
   className?: string;
 }
 
@@ -104,6 +106,7 @@ export default function DocumentViewer({
   onViewerStateChange,
   onRefreshUrl,
   onSaveText,
+  onSaveDocx,
   className,
 }: DocumentViewerProps) {
   const resolvedName = fileName || title || "Document";
@@ -244,7 +247,7 @@ export default function DocumentViewer({
         />
       )}
       {format === "docx" && (
-        <WordViewer src={activeSrc} title={title} fileName={resolvedName} downloadUrl={downloadUrl || undefined} onRefreshUrl={onRefreshUrl} />
+        <WordViewer src={activeSrc} title={title} fileName={resolvedName} downloadUrl={downloadUrl || undefined} onRefreshUrl={onRefreshUrl} onSaveDocx={onSaveDocx} />
       )}
     </Suspense>
   );

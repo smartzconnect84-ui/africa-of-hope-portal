@@ -29,9 +29,12 @@ import {
   documentUrl,
   editDocument,
   formatBytes,
+  DOCX_MIME,
   isEditableDocument,
+  isEditableWordDocument,
   isVideoFile,
   listDocuments,
+  updateDocumentBytes,
   updateDocumentText,
   uploadDocument,
   validateDocumentFile,
@@ -238,7 +241,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
       {tab === "resources" && (
         <section className={cn(panelClass, "p-4 sm:p-6")}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h3 className="font-semibold text-slate-900">Resource library</h3><p className="mt-1 text-sm text-slate-500">Your private files only. Import PDF, JPG, CSV, text, Word, Excel, PowerPoint or video files. Edit CSV and text files inside the portal, or rename and recategorize any file. Exports contain the file register, not file contents.</p></div>
+            <div><h3 className="font-semibold text-slate-900">Resource library</h3><p className="mt-1 text-sm text-slate-500">Your private files only. Import PDF, JPG, CSV, text, Word, Excel, PowerPoint or video files. Edit CSV, text and Word files inside the portal, or rename and recategorize any file. Exports contain the file register, not file contents.</p></div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={loading || !!loadError || !resourceRows.length} onClick={() => exportRows("my-files.csv", resourceRows)}>CSV</Button>
               <Button variant="outline" disabled={loading || !!loadError || !resourceRows.length} onClick={() => exportPdf("my-files.pdf", "My private file register", resourceRows)}>PDF</Button>
@@ -267,6 +270,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
         fileName={previewDoc?.name}
         loadUrl={previewDoc ? () => documentUrl(previewDoc.path) : null}
         onSaveText={previewDoc && isEditableDocument(previewDoc.name) ? async (text) => { await updateDocumentText(previewDoc.path, text); setReload((value) => value + 1); } : undefined}
+        onSaveDocx={previewDoc && isEditableWordDocument(previewDoc.name) ? async (bytes) => { await updateDocumentBytes(previewDoc.path, bytes, DOCX_MIME); setReload((value) => value + 1); } : undefined}
       />
 
       {tab === "notifications" && <><section className={cn(panelClass, "p-4 sm:p-6")}><SectionHeader title="Notifications" subtitle="Published announcements currently visible in the portal." action={<div className="flex gap-2"><Button variant="outline" onClick={() => exportRows("announcements.csv", notificationRows)}><FileDown data-icon="inline-start" /> CSV</Button><Button variant="outline" onClick={() => exportPdf("announcements.pdf", "Notifications", notificationRows)}><FileText data-icon="inline-start" /> PDF</Button></div>} />{activeAnnouncements.length ? <div className="mt-5 grid gap-3">{activeAnnouncements.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-medium text-slate-800">{item.title}</p><p className="mt-1 text-sm text-slate-600">{item.body}</p></div><span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">{item.category}</span></div><p className="mt-3 text-xs text-slate-500">{item.date} · {item.audience ?? "all"}</p></article>)}</div> : <div className="mt-5"><EmptyState icon={Bell} title="No notifications" /></div>}</section><div className="mt-4"><OneSignalAdminPanel /></div></>}

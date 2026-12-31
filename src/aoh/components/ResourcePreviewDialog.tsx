@@ -49,6 +49,7 @@ export default function ResourcePreviewDialog({
   mime,
   loadUrl,
   onSaveText,
+  onSaveDocx,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -58,6 +59,7 @@ export default function ResourcePreviewDialog({
   mime?: string;
   loadUrl: (() => Promise<string>) | null;
   onSaveText?: (text: string) => Promise<void>;
+  onSaveDocx?: (bytes: Uint8Array) => Promise<void>;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -140,6 +142,7 @@ export default function ResourcePreviewDialog({
                 fileName={fileName || title}
                 downloadUrl={url}
                 onSaveText={onSaveText ? async (text) => { await onSaveText(text); toast.success("Document saved"); } : undefined}
+                onSaveDocx={onSaveDocx ? async (bytes) => { await onSaveDocx(bytes); toast.success("Document saved"); } : undefined}
               />
             )}
             <div className="flex justify-end">

@@ -92,6 +92,14 @@ export function isEditableDocument(name: string): boolean {
   return EDITABLE_DOCUMENT_TYPES.includes(ext);
 }
 
+/** True when a Word .docx file can be edited and saved in place. */
+export function isEditableWordDocument(name: string): boolean {
+  const ext = (name.split("?")[0].split("#")[0].split(".").pop() || "").toLowerCase();
+  return ext === "docx";
+}
+
+export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
 function extension(file: File): string {
   const fromName = file.name.includes(".") ? file.name.split(".").pop() : "";
   return (fromName || file.type.split("/")[1] || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -322,6 +330,16 @@ export async function updateDocumentText(path: string, content: string): Promise
   const ext = (path.split("?")[0].split(".").pop() || "txt").toLowerCase();
   const mime = ext === "csv" ? "text/csv" : ext === "json" ? "application/json" : ext === "md" ? "text/markdown" : "text/plain";
   const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  await overwriteDocument(path, blob, mime);
+}
+
+/** Saves edited binary content, such as a rebuilt DOCX, back to the same private document. */
+export async function updateDocumentBytes(path: string, bytes: Uint8Array, mime: string): Promise<void> {
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  await overwriteDocument(path, new Blob([buffer], { type: mime }), mime);
+}
+
+async function overwriteDocument(path: string, blob: Blob, mime: string): Promise<void> {
   if (isBlobPath(path)) {
     const parsed = parseBlobPath(path);
     if (!parsed) throw new Error("Unknown file.");
