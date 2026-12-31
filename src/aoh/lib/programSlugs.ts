@@ -42,9 +42,9 @@ export const COURSE_CATALOGUE: CourseEntry[] = TITLES.map(([slug, title, track])
   title,
   track,
   blurb: BLURBS[slug] ?? "",
-  modes: ["Fully online", "Partially online", "Fully on-site"],
+  modes: ["Strictly Online Cohort-Based", "Blended Online/On-Site Cohort-Based", "Strictly On-Site Cohort-Based"],
   schedule:
-    "Fully online: 1 hour a day, 3 days a week. Fully on-site: 2 hours daily, 2 days a week. Partially online: online lessons plus one 2-hour campus practical day.",
+    "Strictly Online Cohort-Based: 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat; Morning 9–11 AM, Afternoon 2–4 PM or Evening 6–8 PM WAT). Blended Online/On-Site: one online day (Mon–Thu) plus compulsory Friday 2:00–4:00 PM on-site. Strictly On-Site Cohort-Based: every Saturday, 10:00 AM – 4:00 PM at the Monrovia or BoysTown Training Site. Self-Paced Learning: any 2 days (Mon–Sat), 2 hours daily (4 hours weekly).",
 }));
 
 export function courseEntryForSlug(slug: string): CourseEntry | null {

@@ -147,8 +147,8 @@ export function applyPublicSeo({ view, displayName, programs }: SeoInput) {
         provider: { "@type": "EducationalOrganization", name: SITE_NAME, url: CANONICAL_ORIGIN },
         hasCourseInstance: {
           "@type": "CourseInstance",
-          courseMode: liveModes?.length ? liveModes : course?.modes ?? ["Fully online", "Partially online", "Fully on-site"],
-          courseWorkload: live ? (live.studyPlan || durationLabel(live)) : course?.schedule ?? "1 hour a day, 3 days a week (online)",
+          courseMode: liveModes?.length ? liveModes : course?.modes ?? ["Strictly Online Cohort-Based", "Blended Online/On-Site Cohort-Based", "Strictly On-Site Cohort-Based", "Self-Paced Learning"],
+          courseWorkload: live ? (live.studyPlan || durationLabel(live)) : course?.schedule ?? "2 hours per session, 2 days a week (online cohort)",
         },
         offers: {
           "@type": "Offer",

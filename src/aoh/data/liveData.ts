@@ -540,6 +540,7 @@ export async function fetchState(
     endDate: txt(c.end_date).slice(0, 10),
     room: txt(c.room),
     studentIds: linkRows.filter((l) => txt(l.cohort_id) === txt(c.id)).map((l) => txt(l.student_id)),
+    learningMode: (txt(c.learning_mode) || null) as Cohort["learningMode"],
   }));
 
   const settingsPair = mapSettings(

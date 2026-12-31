@@ -607,7 +607,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           description: p.description,
           entry_requirements: p.entryRequirements,
           delivery_modes: p.deliveryModes,
-          study_plan: "Fully online, partially online or on-site",
+          study_plan: "Strictly online cohort, blended online/on-site cohort, strictly on-site cohort or self-paced learning",
         }));
         const { error } = await supabase.from("programs").insert(rows);
         if (error) {

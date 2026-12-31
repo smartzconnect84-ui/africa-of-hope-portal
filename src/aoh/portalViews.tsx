@@ -84,6 +84,8 @@ const CoursePlayer = lazy(() => import("./components/academic/CoursePlayer"));
 const LessonBuilder = lazy(() => import("./components/lms/LessonBuilder"));
 const StudentCalendar = lazy(() => import("./components/academic/StudentCalendar"));
 const StudyPlanner = lazy(() => import("./components/academic/StudyPlanner"));
+const TrainingPlanPlanner = lazy(() => import("./components/training/TrainingPlanPlanner"));
+const TrainingPlanAdmin = lazy(() => import("./components/training/TrainingPlanAdmin"));
 const AssignmentInbox = lazy(() => import("./components/academic/AssignmentInbox"));
 const CompletionCertificates = lazy(() => import("./components/academic/CompletionCertificates"));
 const TeacherInsights = lazy(() => import("./components/academic/TeacherInsights"));
@@ -276,7 +278,7 @@ function LearningHub({ ctx, initial }: { ctx: PortalViewContext; initial?: strin
     tabs.push({ key: "courses", label: isStudent ? "My Courses" : "Course Player" });
   }
   if (ctx.canAny("courses.enroll", "academic_plans.manage", "academic_plans.approve")) {
-    tabs.push({ key: "plan", label: isStudent ? "My Course Plan" : ctx.role === "Teacher-Instructor" ? "Course Planning" : "Academic Approvals" });
+    tabs.push({ key: "plan", label: isStudent ? "My Training Plan" : ctx.role === "Teacher-Instructor" ? "Course Planning" : "Academic Approvals" });
   }
   if (ctx.canAny("lessons.manage", "materials.manage", "academic_plans.manage", "academic_plans.approve", "materials.approve")) {
     tabs.push({ key: "builder", label: "Lesson Builder" });
@@ -347,7 +349,7 @@ function ClassesHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string
     tabs.push({ key: "timetable", label: "Timetable" });
   }
   if (ctx.isSignedIn) tabs.push({ key: "calendar", label: "Study Calendar" });
-  if (isStudent) tabs.push({ key: "plan", label: "My Study Plan" });
+  if (isStudent) tabs.push({ key: "plan", label: "My Training Plan" });
   if (ctx.isSignedIn) tabs.push({ key: "classroom", label: "Virtual Classroom" });
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
@@ -494,11 +496,29 @@ export const PORTAL_VIEWS: PortalView[] = [
   },
   {
     key: "academic-planning",
-    label: (ctx) => ctx.role === "Student" ? "My Course Plan" : ctx.role === "Teacher-Instructor" ? "Course Planning" : "Academic Approvals",
+    label: (ctx) => ctx.role === "Student" ? "My Training Plan" : ctx.role === "Teacher-Instructor" ? "Course Planning" : "Academic Approvals",
     icon: CalendarRange,
     visible: (ctx) => ctx.canAny("courses.enroll", "academic_plans.manage", "academic_plans.approve"),
     sidebar: false,
     render: (ctx) => <LearningHub ctx={ctx} initial="plan" />,
+  },
+  {
+    key: "training-plans",
+    label: (ctx) => (ctx.role === "Student" ? "My Training Plan" : "Training Plan Management"),
+    icon: CalendarRange,
+    visible: (ctx) =>
+      ctx.isSignedIn &&
+      (ctx.role === "Student" ||
+        ctx.canAny("academic_plans.approve", "academic_plans.manage", "timetable.manage", "cohorts.manage", "attendance.manage", "students.manage")),
+    render: (ctx) =>
+      ctx.role === "Student" ? (
+        <TrainingPlanPlanner />
+      ) : (
+        <TrainingPlanAdmin
+          readOnly={!ctx.can("academic_plans.approve")}
+          canManageSites={ctx.canAny("academic_plans.approve", "cohorts.manage", "academic_plans.manage")}
+        />
+      ),
   },
   {
     key: "course-player",
@@ -547,7 +567,7 @@ export const PORTAL_VIEWS: PortalView[] = [
   },
   {
     key: "study-plan",
-    label: "My Study Plan",
+    label: "My Training Plan",
     icon: CalendarRange,
     visible: (ctx) => ctx.role === "Student",
     sidebar: false,

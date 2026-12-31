@@ -56,7 +56,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
             transition={{ duration: 0.5, delay: 0.16 }}
             className="mt-4 max-w-2xl text-sm leading-6 text-emerald-100/90 sm:text-base"
           >
-            Our school offers both online and onsite training. Online training enrolment is open to every student at any time once the admission requirements are met — pick your 3 training days and begin. Onsite cohorts meet at Boystown Junction, Lower Margibi; the next onsite intake dates are published below, or contact us on +231776679963 to reserve a seat.
+            Our school offers four learning arrangements. Strictly online cohorts meet 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat) with Morning, Afternoon or Evening sessions. Blended cohorts attend one online day (Mon–Thu) plus compulsory Friday 2:00–4:00 PM on-site. Strictly on-site cohorts meet every Saturday, 10:00 AM – 4:00 PM at the Monrovia or BoysTown Training Site. Self-paced students choose any 2 days (Mon–Sat), 2 hours daily. Every student submits a training plan for administrative approval. On-site and blended sessions depend on training-site availability; the next intake dates are published below, or contact us on +231776679963.
           </motion.p>
           {next && (
             <div className="mt-8 max-w-xl rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md" role="timer" aria-label={`Countdown to ${next.label}`}>

@@ -3,10 +3,11 @@ import type { DeliveryMode, Program, SystemSettings } from "@/aoh/types";
 export const DELIVERY_MODES: DeliveryMode[] = ["online", "blended", "onsite"];
 
 /**
- * Class-schedule rules fixed by the registrar:
- *  · strictly online  → 1 hour a day, 3 days a week
- *  · strictly on-site → 2 hours daily, 2 days a week
- *  · partially online → online lessons plus one 2-hour campus practical day
+ * Institutional training-schedule rules (WAT):
+ *  · strictly online  → 2 h per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat)
+ *  · blended          → 1 online day (Mon–Thu) + compulsory Friday 2:00–4:00 PM on-site
+ *  · strictly on-site → every Saturday, 10:00 AM – 4:00 PM at Monrovia or BoysTown Training Site
+ *  · self-paced       → any 2 days Mon–Sat, 2 hours daily (4 hours weekly), no live classes
  */
 export const DELIVERY_META: Record<DeliveryMode, {
   label: string;
@@ -16,27 +17,49 @@ export const DELIVERY_META: Record<DeliveryMode, {
   planNote: string;
 }> = {
   online: {
-    label: "Fully online",
-    short: "100% online",
-    schedule: "1 hour a day · 3 days a week",
-    description: "Strictly online classes: 1 hour a day, 3 days a week, live with recordings — no campus travel.",
-    planNote: "Attend online for 1 hour a day, 3 days a week, from any location with a phone or laptop and a data bundle.",
+    label: "Strictly Online Cohort-Based",
+    short: "Online cohort",
+    schedule: "2 hours per session · 2 days a week",
+    description: "Strictly online live cohort classes: 2 hours per session, 2 days a week — Monday & Wednesday, Tuesday & Thursday, or Friday & Saturday — with a Morning (9–11 AM), Afternoon (2–4 PM) or Evening (6–8 PM) session.",
+    planNote: "Attend online for 2 hours, twice a week, from any location with a phone or laptop and a data bundle. Choose an approved day pair and session in your training plan for administrative approval.",
   },
   blended: {
-    label: "Partially online",
-    short: "Blended",
-    schedule: "1 hour online, 2 days a week + 2 hours on campus, 1 day a week",
-    description: "Most lessons online (1 hour a day, 2 days a week) plus one 2-hour practical day on campus each week.",
-    planNote: "Learn online twice a week and come to campus for one 2-hour practical day a week for studio and lab work.",
+    label: "Blended Online/On-Site Cohort-Based",
+    short: "Blended cohort",
+    schedule: "2 h online (1 day, Mon–Thu) + compulsory Friday 2:00–4:00 PM on-site",
+    description: "Blended cohort learning: one 2-hour online session (Monday–Thursday) plus compulsory physical training every Friday, 2:00–4:00 PM, at the Monrovia or BoysTown Training Site. Available to Monrovia and BoysTown residents.",
+    planNote: "Learn online one day a week and attend physical training every Friday, 2:00–4:00 PM, at your chosen site. Friday attendance is compulsory and cannot be opted out.",
   },
   onsite: {
-    label: "Fully on-site",
-    short: "On campus",
-    schedule: "2 hours daily · 2 days a week",
-    description: "Strictly physical classes on campus: 2 hours daily, 2 days a week, in studios and labs with your cohort.",
-    planNote: "Attend on campus for 2 hours daily, 2 days a week, with the full cohort.",
+    label: "Strictly On-Site Cohort-Based",
+    short: "On-site cohort",
+    schedule: "Every Saturday · 10:00 AM – 4:00 PM (6 hours)",
+    description: "Strictly physical cohort training every Saturday, 10:00 AM – 4:00 PM, at the Monrovia Training Site or the BoysTown Training Site. No online session is required.",
+    planNote: "Attend on-site every Saturday, 10:00 AM – 4:00 PM, at your selected training site. Site availability is controlled by the administrator.",
   },
 };
+
+/** Self-Paced Learning is a fourth arrangement available for courses with self-paced enabled. */
+export const SELF_PACED_META = {
+  label: "Self-Paced Learning",
+  short: "Self-paced",
+  schedule: "Any 2 days (Mon–Sat) · 2 hours daily · 4 hours weekly",
+  description: "Strictly online self-paced study: choose any two days from Monday to Saturday and a 2-hour daily study window (4 hours weekly). No mandatory live classes — videos, audio, manuals, reading materials, assessments and weekly module progression.",
+  planNote: "Choose any two days (not Sunday), confirm a 2-hour daily commitment and submit your plan. After approval you are enrolled in the Self-Paced Student List and get immediate access to the course materials.",
+} as const;
+
+/** All four institutional learning arrangements, in display order (for public pages and summaries). */
+export const ALL_LEARNING_ARRANGEMENTS = [
+  { mode: "online" as DeliveryMode, ...DELIVERY_META.online },
+  { mode: "blended" as DeliveryMode, ...DELIVERY_META.blended },
+  { mode: "onsite" as DeliveryMode, ...DELIVERY_META.onsite },
+  { mode: "self_paced" as const, ...SELF_PACED_META },
+];
+
+/** "Self-Paced Learning · Any 2 days (Mon–Sat) · 2 hours daily · 4 hours weekly" */
+export function selfPacedLine(): string {
+  return `${SELF_PACED_META.label} · ${SELF_PACED_META.schedule}`;
+}
 
 /** Special short courses use the Crashed Course category and run for 3–7 days. */
 export function isCrashedCourse(program: Pick<Program, "category"> | null | undefined): boolean {
@@ -65,12 +88,12 @@ export function modeLabel(mode: DeliveryMode): string {
   return DELIVERY_META[mode].label;
 }
 
-/** Class hours for a study mode, e.g. "1 hour a day · 3 days a week". */
+/** Class hours for a study mode, e.g. "2 hours per session · 2 days a week". */
 export function scheduleLabel(mode: DeliveryMode): string {
   return DELIVERY_META[mode].schedule;
 }
 
-/** "Fully online · 1 hour a day, 3 days a week" used on cards, offers and admin records. */
+/** "Strictly Online Cohort-Based · 2 hours per session · 2 days a week" used on cards, offers and admin records. */
 export function scheduleLine(mode: DeliveryMode): string {
   return `${DELIVERY_META[mode].label} · ${DELIVERY_META[mode].schedule}`;
 }

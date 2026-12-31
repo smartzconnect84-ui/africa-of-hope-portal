@@ -10,7 +10,11 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { submitStudyPlan } from "@/aoh/lib/engagement";
-import { DELIVERY_META, costSummary, durationLabel, isCrashedCourse, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { costSummary, durationLabel, isCrashedCourse, programModes } from "@/aoh/lib/programDelivery";
+import {
+  BLENDED_ONLINE_DAYS, DAY_NAMES, MODE_CARDS, ONLINE_PAIRS, ONLINE_SESSIONS, SELF_PACED_DAYS,
+  modeMeta, sessionLabel, type LearningMode, type TrainingSession,
+} from "@/aoh/lib/trainingPlans";
 import type { DeliveryMode, Program } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
 import { CurrencyConvertButton } from '../CurrencyConverter';
@@ -21,9 +25,9 @@ const EDUCATION_LEVELS = [
   "Diploma", "Bachelor's Degree", "Postgraduate", "Other",
 ];
 
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const SITE_OPTIONS = ["Monrovia Training Site", "BoysTown Training Site"];
 
-/** Applicant picks the study plan (duration + delivery + cost) before applying. */
+/** Applicant picks the study arrangement (duration + mode + schedule + cost) before applying. */
 export default function StudyPlanDialog({
   program,
   open,
@@ -36,14 +40,21 @@ export default function StudyPlanDialog({
   onApply: (programId?: string) => void;
 }) {
   const { state } = useApp();
-  const modes = program ? programModes(program) : (["online"] as DeliveryMode[]);
-  const [mode, setMode] = useState<DeliveryMode>(modes[0]);
+  const baseModes: DeliveryMode[] = program ? programModes(program) : ["online"];
+  const modes: LearningMode[] = program?.selfPacedEnabled ? [...baseModes, "self_paced"] : [...baseModes];
+  const [pickedMode, setPickedMode] = useState<LearningMode>(modes[0]);
+  const mode: LearningMode = modes.includes(pickedMode) ? pickedMode : modes[0];
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [level, setLevel] = useState("");
   const [notes, setNotes] = useState("");
-  const [trainingDays, setTrainingDays] = useState<string[]>([]);
+  const [pairKey, setPairKey] = useState(ONLINE_PAIRS[0].key);
+  const [blendedDay, setBlendedDay] = useState<number>(BLENDED_ONLINE_DAYS[0]);
+  const [session, setSession] = useState<TrainingSession>("morning");
+  const [spDays, setSpDays] = useState<number[]>([]);
+  const [site, setSite] = useState(SITE_OPTIONS[0]);
+  const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,30 +63,48 @@ export default function StudyPlanDialog({
   const crash = isCrashedCourse(program);
   const cost = costSummary(program, state.settings);
   const intake = state.settings.academicYear || "2027/2028";
+  const meta = modeMeta(mode);
+
+  const pair = ONLINE_PAIRS.find((p) => p.key === pairKey) ?? ONLINE_PAIRS[0];
+  const sessionObj = ONLINE_SESSIONS.find((s) => s.value === session) ?? ONLINE_SESSIONS[0];
+  const spDayText = spDays.map((d) => DAY_NAMES[d]).join(" & ");
+
+  const scheduleSummary = (() => {
+    if (mode === "online") return `${pair.label} · ${sessionObj.label} ${sessionObj.time}`;
+    if (mode === "blended") return `${DAY_NAMES[blendedDay]} online ${sessionObj.time} + Friday 2:00–4:00 PM on-site`;
+    if (mode === "onsite") return `Every Saturday 10:00 AM – 4:00 PM · ${site}`;
+    return `${spDayText || "2 days"} · ${sessionObj.label} study window ${sessionObj.time}`;
+  })();
+
+  const toggleSpDay = (day: number) => {
+    setSpDays((prev) => prev.includes(day) ? prev.filter((d) => d !== day) : prev.length >= 2 ? prev : [...prev, day]);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     if (name.trim().length < 3) return setError("Enter your full name.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError("Enter a valid email address.");
     if (phone.replace(/\D/g, "").length < 7) return setError("Enter a valid phone number.");
     if (!level) return setError("Select your level of education.");
-    if (mode === "online" && !crash && trainingDays.length !== 3) return setError("Strictly online students select exactly 3 training days.");
+    if (!crash && mode === "self_paced" && spDays.length !== 2) return setError("Self-Paced Learning needs exactly 2 training days (Monday to Saturday).");
+    if (mode === "self_paced" && !confirmed) return setError("Confirm your 2-hour daily study commitment to continue.");
     setBusy(true);
-    const daysSuffix = mode === "online" && trainingDays.length > 0 ? ` · Class days: ${trainingDays.join(", ")}` : "";
-    const prefix = mode === "online"
-      ? crash
-        ? `Strictly online — crash course. I will complete this ${durationLabel(program)} course within its duration to be certificated. `
-        : `Strictly online — class days ${trainingDays.join(", ")}. I will attend within my selected days and complete the course within the duration to be certificated. `
-      : "";
+    const prefix =
+      mode === "online" ? `Strictly Online Cohort-Based — ${pair.label}, ${sessionObj.label} ${sessionObj.time} (WAT). `
+      : mode === "blended" ? `Blended Online/On-Site Cohort-Based — ${DAY_NAMES[blendedDay]} online ${sessionObj.time} plus compulsory Friday 2:00–4:00 PM physical training. `
+      : mode === "onsite" ? `Strictly On-Site Cohort-Based — every Saturday 10:00 AM – 4:00 PM at ${site}. `
+      : `Self-Paced Learning — ${spDayText}, 2-hour daily study window ${sessionObj.time}; commitment confirmed. No mandatory live classes. `;
+    // The legacy study_plans table only allows online/blended/onsite — self-paced is a strictly online arrangement.
+    const storedMode: DeliveryMode = mode === "self_paced" ? "online" : mode;
     const result = await submitStudyPlan({
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
       programId: program.id,
       programTitle: program.title,
-      mode,
-      duration: `${durationLabel(program)} · ${scheduleLabel(mode)}${daysSuffix}`,
+      mode: storedMode,
+      duration: `${durationLabel(program)} · ${meta.title} · ${scheduleSummary}`,
       registrationFee: cost.registration,
       educationLevel: level,
       intake,
@@ -94,7 +123,7 @@ export default function StudyPlanDialog({
           <DialogTitle>{done ? "Study plan submitted" : "Plan your study"}</DialogTitle>
           <DialogDescription>
             {done
-              ? "Admissions now knows your programme, duration, delivery mode and fees. Continue to registration to create your portal account."
+              ? "Admissions now knows your programme, learning arrangement, schedule and fees. Continue to registration to create your portal account."
               : `${program.title} — choose how you want to study, then send it to admissions.`}
           </DialogDescription>
         </DialogHeader>
@@ -104,9 +133,12 @@ export default function StudyPlanDialog({
             <div className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                {program.title} · {DELIVERY_META[mode].label} · {scheduleLabel(mode)} · {durationLabel(program)}{mode === "online" && trainingDays.length > 0 ? ` · ${trainingDays.join(", ")}` : ""} · Registration {cost.registration} (tuition-free).
+                {program.title} · {meta.title} · {scheduleSummary} · {durationLabel(program)} · Registration {cost.registration} (tuition-free).
               </span>
             </div>
+            <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">
+              Your official training plan is submitted and approved in your student portal under <strong>My Training Plan</strong>. Pending plans are not enrolled until an administrator approves them.
+            </p>
             <Button onClick={() => { onOpenChange(false); setDone(false); onApply(program.id); }} className="h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800">
               Continue to registration <ArrowRight className="h-4 w-4" />
             </Button>
@@ -121,43 +153,156 @@ export default function StudyPlanDialog({
             </div>
 
             <div className="space-y-2">
-              <p className="text-sm font-medium text-slate-700">Delivery mode</p>
+              <p className="text-sm font-medium text-slate-700">Learning arrangement</p>
               <div className="grid gap-2">
-                {modes.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    aria-pressed={mode === m}
-                    className={cn(
-                      "rounded-xl border p-3 text-left transition",
-                      mode === m ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-slate-200 hover:border-emerald-300",
-                    )}
-                  >
-                    <span className="block text-sm font-semibold text-emerald-950">{DELIVERY_META[m].label}</span>
-                    <span className="mt-0.5 block text-xs font-semibold text-emerald-700">{scheduleLabel(m)}</span>
-                    <span className="mt-1 block text-xs text-slate-600">{DELIVERY_META[m].description}</span>
-                  </button>
-                ))}
+                {modes.map((m) => {
+                  const card = MODE_CARDS.find((c) => c.mode === m) ?? modeMeta(m);
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setPickedMode(m)}
+                      aria-pressed={mode === m}
+                      className={cn(
+                        "rounded-xl border p-3 text-left transition",
+                        mode === m ? "border-emerald-700 bg-emerald-50 ring-1 ring-emerald-700" : "border-slate-200 hover:border-emerald-300",
+                      )}
+                    >
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-emerald-950">{card.title}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", card.chip)}>{card.badge}</span>
+                      </span>
+                      <span className="mt-1 block text-xs font-semibold text-emerald-800">{card.days} · {card.hours}</span>
+                      <span className="mt-1 block text-xs text-slate-600">{card.delivery} {card.location}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {mode === "online" && !crash && (
-              <div className="space-y-2 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
-                <p className="text-sm font-medium text-emerald-950">Strictly online — select 3 training days</p>
-                <p className="text-xs leading-5 text-slate-600">Online enrolment is open anytime once you complete the requirements — no waiting for the general school opening. You must attend within your selected days and complete the course within {durationLabel(program)} to be certificated. Your certificate is issued upon completion.</p>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Select 3 training days">
-                  {WEEKDAYS.map((day) => {
-                    const active = trainingDays.includes(day);
-                    return <button key={day} type="button" aria-pressed={active} onClick={() => setTrainingDays((prev) => active ? prev.filter((d) => d !== day) : prev.length >= 3 ? prev : [...prev, day])} className={cn("min-h-10 rounded-full border px-3 text-xs font-semibold transition", active ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400")}>{day.slice(0, 3)}</button>;
-                  })}
+            {!crash && mode === "online" && (
+              <div className="space-y-3 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
+                <div>
+                  <p className="text-sm font-medium text-emerald-950">Choose one approved day pair</p>
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Approved online day pairs">
+                    {ONLINE_PAIRS.map((p) => (
+                      <button key={p.key} type="button" aria-pressed={pairKey === p.key} onClick={() => setPairKey(p.key)}
+                        className={cn("min-h-10 rounded-full border px-3 text-xs font-semibold transition", pairKey === p.key ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400")}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-[11px] font-medium text-emerald-800">{trainingDays.length}/3 selected{trainingDays.length > 0 ? `: ${trainingDays.join(", ")}` : ""}</p>
+                <div>
+                  <p className="text-sm font-medium text-emerald-950">Choose one session (WAT)</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3" role="group" aria-label="Online session">
+                    {ONLINE_SESSIONS.map((s) => (
+                      <button key={s.value} type="button" aria-pressed={session === s.value} onClick={() => setSession(s.value)}
+                        className={cn("rounded-lg border px-3 py-2 text-left text-xs transition", session === s.value ? "border-emerald-700 bg-white ring-1 ring-emerald-600" : "border-slate-200 bg-white hover:border-emerald-400")}>
+                        <span className="block font-semibold text-emerald-950">{s.label}</span>
+                        <span className="block text-slate-600">{s.time}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-[11px] leading-4 text-slate-600">Sunday training is not available. Your plan is submitted for administrative approval before enrolment in the Online Cohort Student List.</p>
               </div>
             )}
-            {mode !== "online" && (
-              <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">Onsite and blended cohorts follow the published term dates. Strictly online students may enrol anytime and are certificated upon completion within the course duration.</p>
+
+            {!crash && mode === "blended" && (
+              <div className="space-y-3 rounded-xl border border-amber-900/15 bg-amber-50/70 p-3">
+                <p className="text-xs leading-5 text-amber-900">Available to students residing in Monrovia or BoysTown, Liberia. Your plan is checked for eligibility and approved by an administrator.</p>
+                <div>
+                  <p className="text-sm font-medium text-amber-950">Choose one online day (Monday to Thursday)</p>
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Blended online day">
+                    {BLENDED_ONLINE_DAYS.map((d) => (
+                      <button key={d} type="button" aria-pressed={blendedDay === d} onClick={() => setBlendedDay(d)}
+                        className={cn("min-h-10 rounded-full border px-3 text-xs font-semibold transition", blendedDay === d ? "border-amber-600 bg-amber-500 text-slate-900" : "border-slate-200 bg-white text-slate-700 hover:border-amber-400")}>
+                        {DAY_NAMES[d]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-amber-950">Choose one online session (WAT)</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3" role="group" aria-label="Blended online session">
+                    {ONLINE_SESSIONS.map((s) => (
+                      <button key={s.value} type="button" aria-pressed={session === s.value} onClick={() => setSession(s.value)}
+                        className={cn("rounded-lg border px-3 py-2 text-left text-xs transition", session === s.value ? "border-amber-600 bg-white ring-1 ring-amber-500" : "border-slate-200 bg-white hover:border-amber-400")}>
+                        <span className="block font-semibold text-amber-950">{s.label}</span>
+                        <span className="block text-slate-600">{s.time}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="rounded-lg bg-white/80 p-2 text-xs font-medium text-amber-950 ring-1 ring-amber-900/10">
+                  Compulsory physical training every Friday, 2:00 PM – 4:00 PM. It is added to your schedule automatically and cannot be opted out.
+                </p>
+              </div>
             )}
+
+            {!crash && mode === "onsite" && (
+              <div className="space-y-2 rounded-xl border border-slate-900/15 bg-slate-50 p-3">
+                <p className="text-sm font-medium text-slate-900">Choose your training site</p>
+                <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="On-site training site">
+                  {SITE_OPTIONS.map((s) => (
+                    <button key={s} type="button" aria-pressed={site === s} onClick={() => setSite(s)}
+                      className={cn("rounded-lg border px-3 py-2 text-left text-xs font-semibold transition", site === s ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400")}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] leading-4 text-slate-600">Strictly physical training every Saturday, 10:00 AM – 4:00 PM (6 hours). No online session is required. A site can be closed by the administrator; you then choose the other open site.</p>
+              </div>
+            )}
+
+            {mode === "self_paced" && (
+              <div className="space-y-3 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
+                <div>
+                  <p className="text-sm font-medium text-emerald-950">Choose any 2 training days (Monday to Saturday, not Sunday)</p>
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Self-paced training days">
+                    {SELF_PACED_DAYS.map((d) => {
+                      const active = spDays.includes(d);
+                      return <button key={d} type="button" aria-pressed={active} onClick={() => toggleSpDay(d)}
+                        className={cn("min-h-10 rounded-full border px-3 text-xs font-semibold transition", active ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400")}>
+                        {DAY_NAMES[d].slice(0, 3)}
+                      </button>;
+                    })}
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-emerald-800">{spDays.length}/2 selected{spDayText ? `: ${spDayText}` : ""}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-emerald-950">Choose your 2-hour daily study window (WAT)</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3" role="group" aria-label="Self-paced study window">
+                    {ONLINE_SESSIONS.map((s) => (
+                      <button key={s.value} type="button" aria-pressed={session === s.value} onClick={() => setSession(s.value)}
+                        className={cn("rounded-lg border px-3 py-2 text-left text-xs transition", session === s.value ? "border-emerald-700 bg-white ring-1 ring-emerald-600" : "border-slate-200 bg-white hover:border-emerald-400")}>
+                        <span className="block font-semibold text-emerald-950">{s.label}</span>
+                        <span className="block text-slate-600">{s.time}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="flex items-start gap-2 text-xs leading-5 text-emerald-950">
+                  <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-700" />
+                  <span>I confirm my commitment to study 2 hours daily on my 2 chosen days (4 hours weekly). I understand there are no mandatory live classes and that course materials open after approval.</span>
+                </label>
+              </div>
+            )}
+
+            {crash && (
+              <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">Crashed Courses run for a short fixed period (3–7 days). Admissions confirms the exact training days for your course.</p>
+            )}
+            {mode !== "online" && mode !== "self_paced" && !crash && (
+              <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Cohort schedules follow the published term dates and your approved training plan.</p>
+            )}
+
+            <div className="rounded-xl bg-emerald-900 px-3 py-2 text-xs font-medium text-white">
+              Weekly timetable preview: <span className="font-semibold text-amber-200">{scheduleSummary}</span>
+              {mode === "blended" ? ` · Friday 2:00–4:00 PM physical` : ""}
+              {mode === "onsite" ? ` · ${site}` : ""}
+              {mode === "self_paced" ? ` · ${sessionLabel(session)}` : ""}
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div><Label htmlFor="plan-name">Full name</Label><Input id="plan-name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" placeholder="Amina Diallo" autoComplete="name" /></div>

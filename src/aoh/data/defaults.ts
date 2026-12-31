@@ -172,7 +172,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
       id: "faq-4",
       question: "How many days a week will I attend?",
       answer:
-        "You choose: fully online is 1 hour a day, 3 days a week; fully on-site is 2 hours daily, 2 days a week; partially online mixes both. The schedule follows the study plan you pick when applying.",
+        "Every student submits a training plan for administrative approval. Strictly Online Cohort-Based: 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat). Blended Online/On-Site: one online day (Mon–Thu) plus compulsory Friday 2:00–4:00 PM on-site. Strictly On-Site Cohort-Based: every Saturday, 10:00 AM – 4:00 PM. Self-Paced Learning: any 2 days (Mon–Sat), 2 hours daily (4 hours weekly).",
     },
     {
       id: "faq-5",

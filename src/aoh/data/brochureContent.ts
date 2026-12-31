@@ -112,7 +112,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
     "Information is correct at the date of publication. Fees, dates and programmes follow the official website. AFRICA OF HOPE is a training school, not a university.",
   facts: [
     { id: "fact-year", label: "Academic year", value: "2027/2028" },
-    { id: "fact-options", label: "Study options", value: "Fully online · On-site · Partially online" },
+    { id: "fact-options", label: "Learning arrangements", value: "Strictly online cohort · Blended online/on-site cohort · Strictly on-site cohort · Self-paced" },
     { id: "fact-programmes", label: "Programmes", value: "34 short certificate and diploma courses" },
     { id: "fact-registration", label: "Registration", value: "US$5 – US$45 (one-time). Tuition is sponsored." },
     { id: "fact-campus", label: "Campus", value: "Boystown Junction, Lower Margibi County, Republic of Liberia" },
@@ -171,8 +171,8 @@ export const DEFAULT_BROCHURE: BrochureContent = {
           type: "steps",
           items: [
             "**Sponsored tuition.** The training is sponsored. Learners pay only a one-time registration package, from **US$5** for two-week courses to **US$45** for six-month courses.",
-            "**Three ways to study.** Learn fully online, fully on-site, or combine online lessons with one campus practical day each week.",
-            "**Start your way.** Online students can enrol at any time. Choose your three training days from Monday to Saturday.",
+            "**Four ways to study.** Choose Strictly Online Cohort-Based, Blended Online/On-Site Cohort-Based, Strictly On-Site Cohort-Based, or Self-Paced Learning.",
+            "**Start your way.** Every student submits a training plan for administrative approval. Strictly online cohorts meet 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat); self-paced students choose any 2 days from Monday to Saturday.",
             "**Short, job-ready courses.** Complete a two-week course, a one-month course, a three-month course or a six-month diploma.",
             "**Practice over theory.** Every module ends with a real deliverable, graded like a workplace brief.",
             "**Mentors who practise.** Instructors are working professionals.",
@@ -184,16 +184,17 @@ export const DEFAULT_BROCHURE: BrochureContent = {
     },
     {
       id: "sec-study-modes",
-      title: "Study modes and schedule",
+      title: "Learning arrangements and schedule",
       blocks: [
         {
           id: "b-modes-table",
           type: "table",
-          head: ["Study mode", "How it works", "Best for"],
+          head: ["Learning arrangement", "How it works", "Best for"],
           rows: [
-            ["Fully online", "1 hour a day, 3 days a week. Choose any 3 days, Monday to Saturday. Enrol any time.", "Working adults and learners outside Margibi"],
-            ["Fully on-site", "2 hours daily, 2 days a week at the Boystown Junction campus.", "Learners who want hands-on studio and workshop practice"],
-            ["Partially online", "Online lessons plus one 2-hour campus practical day each week.", "Learners who need both flexibility and practical sessions"],
+            ["Strictly Online Cohort-Based", "2 hours per session, 2 days a week: Mon & Wed, Tue & Thu, or Fri & Sat. Sessions: Morning 9–11 AM, Afternoon 2–4 PM, Evening 6–8 PM (WAT).", "Working adults and learners anywhere with internet"],
+            ["Blended Online/On-Site Cohort-Based", "One online day (Mon–Thu, 2 hours) plus compulsory physical training every Friday, 2:00–4:00 PM, at the Monrovia or BoysTown Training Site.", "Monrovia and BoysTown residents who want weekly hands-on practice"],
+            ["Strictly On-Site Cohort-Based", "Every Saturday, 10:00 AM – 4:00 PM (6 hours) at the Monrovia or BoysTown Training Site.", "Learners who want fully physical studio and workshop practice"],
+            ["Self-Paced Learning", "Any 2 days (Mon–Sat), 2 hours daily (4 hours weekly). No mandatory live classes: videos, audio, manuals, reading materials and assessments.", "Learners who need a flexible weekly study timetable"],
           ],
         },
         {
@@ -284,7 +285,10 @@ export const DEFAULT_BROCHURE: BrochureContent = {
             ["Intake status", "Open — closing soon"],
             ["Classes begin", "First week of January"],
             ["Online enrolment", "Anytime, once requirements are met"],
-            ["Choose your days", "Any 3 days from Monday to Saturday (fully online)"],
+            ["Online cohort days", "2 days a week: Mon & Wed, Tue & Thu, or Fri & Sat (2 hours per session)"],
+            ["Blended physical day", "Every Friday, 2:00 PM – 4:00 PM on-site (compulsory)"],
+            ["On-site day", "Every Saturday, 10:00 AM – 4:00 PM at Monrovia or BoysTown Training Site"],
+            ["Self-paced days", "Any 2 days from Monday to Saturday, 2 hours daily (not Sunday)"],
             ["Office hours", "10:00 AM – 4:00 PM Liberian time; online support 24/7"],
           ],
         },
@@ -307,7 +311,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
           rows: [
             ["Dashboard", "See your courses, upcoming classes and tasks in one view"],
             ["My courses", "Open lessons, materials and daily modules for your programme"],
-            ["Calendar and study planner", "Plan study time around your 3 training days"],
+            ["Calendar and study planner", "Plan study time around your approved training days and sessions"],
             ["Assignments and quizzes", "Submit work and take tests online"],
             ["Study materials", "Download notes and resources from your teachers"],
             ["Messages and notifications", "Get updates from the school and your instructors"],

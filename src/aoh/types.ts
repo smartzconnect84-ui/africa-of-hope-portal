@@ -110,6 +110,8 @@ export interface Cohort {
   endDate: string;
   room: string;
   studentIds: string[];
+  /** Learning-mode cohort marker: online / blended / onsite (mode student lists). */
+  learningMode?: "online" | "blended" | "onsite" | null;
 }
 
 export interface AttendanceRecord {

@@ -58,7 +58,7 @@ const CHECKLIST = [
   "I know the fee and my payment plan",
   "I practised answering out loud (not only in my head)",
   "I prepared one question to ask the panel",
-  "I know the training-days rule: 3 days a week",
+  "I know my training schedule: the days, times and site of my chosen learning arrangement",
   "My documents are in a bag, ready to carry",
 ];
 
@@ -191,7 +191,7 @@ export default function EntrancePrepPack() {
           <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-6 text-amber-900">
             <span className={labelCls}>Good to know</span>
             There are no trick questions and no written exam to fear. The panel wants to see that you are serious,
-            can attend 3 training days a week, and have a plan for your fees.
+            can follow the training schedule of your chosen learning arrangement, and have a plan for your fees.
           </p>
         </div>
       </div>

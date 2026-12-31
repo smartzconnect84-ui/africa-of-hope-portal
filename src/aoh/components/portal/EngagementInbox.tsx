@@ -250,7 +250,7 @@ export default function EngagementInbox() {
                       <p className="text-xs text-slate-500">{p.educationLevel || "Education level not given"}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="capitalize text-slate-800">{p.mode === "onsite" ? "Fully on-site" : p.mode === "blended" ? "Partially online" : "Fully online"}</p>
+                      <p className="capitalize text-slate-800">{p.mode === "onsite" ? "Strictly On-Site Cohort-Based" : p.mode === "blended" ? "Blended Online/On-Site Cohort-Based" : "Strictly Online Cohort-Based"}</p>
                       <p className="text-xs text-slate-500">{p.duration}</p>
                       <p className="text-xs text-slate-500">{p.intake}</p>
                     </td>

@@ -47,9 +47,9 @@ export default function ProgrammeDetailPage({
   const modesLine = modes.map((m) => `${DELIVERY_META[m].label}: ${scheduleLabel(m)}`).join(" · ");
   const modesText = program
     ? crashProgram
-      ? program.studyPlan || "Fully online short course."
+      ? program.studyPlan || "Strictly online short course."
       : [modesLine, program.studyPlan].filter(Boolean).join(" · ")
-    : "Fully online: 1 hour a day, 3 days a week. Fully on-site: 2 hours daily, 2 days a week. Partially online blends both with one campus practical day.";
+    : "Strictly online cohort: 2 hours per session, 2 days a week. Blended online/on-site: one online day plus compulsory Friday 2:00–4:00 PM on-site. Strictly on-site cohort: every Saturday, 10:00 AM – 4:00 PM. Self-paced: any 2 days (Mon–Sat), 2 hours daily.";
   const cost = program ? costSummary(program, state.settings) : null;
   const feesText = cost
     ? cost.registration === "Contact admissions"
@@ -67,14 +67,14 @@ export default function ProgrammeDetailPage({
         ]
       : [
           "Click Apply for this programme and create an account or sign in.",
-          "Complete the online form and choose your study mode.",
-          "Pay the registration package (or half to reserve a seat) and receive your study plan.",
+          "Complete the online form and choose your learning arrangement.",
+          "Pay the registration package (or half to reserve a seat), then submit your training plan in your portal for administrative approval.",
           "Finish within the course duration to receive your verifiable certificate.",
         ]
     : [
         "Open the Admissions page and complete the online form in minutes.",
-        "Strictly online students can enrol anytime — pick your 3 training days each week.",
-        "Pay the registration package (or half to reserve a seat) and receive your study plan.",
+        "Choose one of four learning arrangements: strictly online cohort, blended online/on-site cohort, strictly on-site cohort or self-paced learning.",
+        "Pay the registration package (or half to reserve a seat), then submit your training plan in your portal for administrative approval.",
         "Finish within the course duration to receive your verifiable certificate.",
       ];
 
@@ -112,7 +112,7 @@ export default function ProgrammeDetailPage({
           </div>
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
-              <Globe className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Study modes
+              <Globe className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Learning arrangements
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">{modesText}</p>
           </div>

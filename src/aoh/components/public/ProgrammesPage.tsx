@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/aoh/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
 import { programImage } from "@/aoh/lib/programImages";
-import { DELIVERY_META, costSummary, durationLabel, modesPresent, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { ALL_LEARNING_ARRANGEMENTS, DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, modesPresent, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
 import WhatsAppShareButton from "./WhatsAppShareButton";
 import StudyPlanDialog from "./StudyPlanDialog";
 import type { DeliveryMode, Program } from "@/aoh/types";
@@ -35,7 +35,7 @@ export default function ProgrammesPage({
   const [query, setQuery] = useState("");
   const [track, setTrack] = useState("All");
   const [skill, setSkill] = useState("All");
-  const [mode, setMode] = useState<"All" | DeliveryMode>("All");
+  const [mode, setMode] = useState<"All" | DeliveryMode | "self_paced">("All");
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [planProgram, setPlanProgram] = useState<Program | null>(null);
 
@@ -58,7 +58,8 @@ export default function ProgrammesPage({
     return programs.filter((p) => {
       if (skill !== "All" && (p.skillCategory || "Professional Skills") !== skill) return false;
       if (track !== "All" && (p.category || "General") !== track) return false;
-      if (mode !== "All" && !programModes(p).includes(mode)) return false;
+      if (mode === "self_paced" && !p.selfPacedEnabled) return false;
+      if (mode !== "All" && mode !== "self_paced" && !programModes(p).includes(mode)) return false;
       if (!q) return true;
       return (
         p.title.toLowerCase().includes(q) ||
@@ -106,8 +107,8 @@ export default function ProgrammesPage({
             transition={{ duration: 0.5, delay: 0.16 }}
             className="mt-4 max-w-2xl text-sm leading-6 text-white/85 sm:text-base"
           >
-            {programs.length} courses in 3–7 day Crashed Courses and two-week, one-month, three-month and six-month tracks. Fully online is 1 hour a day, 3 days a week;
-            fully on-site is 2 hours daily, 2 days a week. Tuition-free: you only pay the registration package.
+            {programs.length} courses in 3–7 day Crashed Courses and two-week, one-month, three-month and six-month tracks. Strictly online cohorts meet 2 hours a session, 2 days a week;
+            blended cohorts add compulsory Friday 2:00–4:00 PM on-site training; on-site cohorts meet every Saturday, 10:00 AM – 4:00 PM; self-paced students choose any 2 days (Mon–Sat), 2 hours daily. Tuition-free: you only pay the registration package.
           </motion.p>
         </div>
       </section>
@@ -177,6 +178,13 @@ export default function ProgrammesPage({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMode("self_paced")}
+            className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 transition", mode === "self_paced" ? "bg-emerald-800 text-white ring-emerald-800" : "bg-white text-emerald-900 ring-emerald-900/15 hover:bg-emerald-50")}
+          >
+            <Sparkles className="h-3.5 w-3.5" /> Self-Paced Learning
+          </button>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-900/10 bg-white px-3 py-2.5">
@@ -229,6 +237,11 @@ export default function ProgrammesPage({
                                 </span>
                               );
                             })}
+                            {program.selfPacedEnabled && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900 ring-1 ring-amber-900/15">
+                                <Sparkles className="h-3 w-3" /> {SELF_PACED_META.short}
+                              </span>
+                            )}
                           </div>
                           <dl className="mt-4 space-y-2 border-t border-emerald-900/10 pt-4 text-sm text-slate-600">
                             <div className="flex items-center gap-2">
@@ -240,7 +253,7 @@ export default function ProgrammesPage({
                               <Globe className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                               <dt className="sr-only">Class schedule</dt>
                               <dd className="text-[13px] leading-5">
-                                {programModes(program).map((m) => `${DELIVERY_META[m].label}: ${scheduleLabel(m)}`).join(" · ")}
+                                {[...programModes(program).map((m) => `${DELIVERY_META[m].label}: ${scheduleLabel(m)}`), ...(program.selfPacedEnabled ? [`${SELF_PACED_META.label}: ${SELF_PACED_META.schedule}`] : [])].join(" · ")}
                               </dd>
                             </div>
                             <div className="flex items-center gap-2">
@@ -289,14 +302,24 @@ export default function ProgrammesPage({
           </ScrollReveal>
         )}
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          {availableModes.map((m) => (
-            <div key={m} className="rounded-2xl border border-emerald-900/10 bg-white p-5">
-              <p className="text-sm font-semibold text-emerald-950">{DELIVERY_META[m].label}</p>
-              <p className="mt-1 text-xs font-semibold text-emerald-700">{scheduleLabel(m)}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{DELIVERY_META[m].planNote}</p>
-            </div>
-          ))}
+        <div className="mt-10">
+          <h2 className="text-lg font-bold text-emerald-950">Four learning arrangements</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600">Every student submits a training plan for administrative approval. On approval you are enrolled in the course-specific Online, Blended, On-Site or Self-Paced Student List.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ALL_LEARNING_ARRANGEMENTS.map((m, i) => (
+              <div key={m.mode} className="flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-sm">
+                <div className={["bg-emerald-800 p-4 text-white", "bg-amber-400 p-4 text-black", "bg-black p-4 text-white", "bg-gradient-to-br from-emerald-950 via-slate-900 to-amber-500 p-4 text-white"][i]}>
+                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Arrangement {i + 1}</p>
+                  <p className="mt-1 text-sm font-bold leading-5">{m.label}</p>
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <p className="text-xs font-semibold text-emerald-800">{m.schedule}</p>
+                  <p className="text-sm leading-6 text-slate-600">{m.description}</p>
+                  <p className="mt-auto border-t border-emerald-900/10 pt-2 text-xs leading-5 text-slate-600">{m.planNote}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

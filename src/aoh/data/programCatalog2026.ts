@@ -8,9 +8,10 @@ import type { DeliveryMode, Program } from "@/aoh/types";
  *  · former 1-month courses → 2 weeks, registration US$5
  * Tuition stays sponsored; the registration package is the only fixed charge.
  * Class times depend on the chosen study mode:
- *  · fully online  → 1 hour a day, 3 days a week
- *  · fully on-site → 2 hours daily, 2 days a week
- *  · partially online → online lessons plus one 2-hour campus practical day a week
+ *  · strictly online cohort  → 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat)
+ *  · blended online/on-site   → one online day (Mon–Thu) + compulsory Friday 2:00–4:00 PM on-site
+ *  · strictly on-site cohort  → every Saturday, 10:00 AM – 4:00 PM
+ *  · self-paced               → any 2 days (Mon–Sat), 2 hours daily (4 hours weekly)
  */
 const SIX_MONTH = { category: "Six-Month Courses", weeks: 26, fee: 45 } as const;
 const THREE_MONTH = { category: "Three-Month Courses", weeks: 13, fee: 30 } as const;
@@ -60,8 +61,9 @@ function make(
     description,
     entryRequirements:
       "Be a high school student or above. Pay 50% of the registration package to reserve your seat and own a smartphone or laptop. " +
-      "Classes follow your study plan: fully online is 1 hour a day, 3 days a week; fully on-site is 2 hours daily, 2 days a week; " +
-      "partially online combines online lessons with one 2-hour campus practical day a week.",
+      "Classes follow your approved training plan: strictly online cohorts meet 2 hours per session, 2 days a week; " +
+      "blended cohorts add compulsory Friday 2:00–4:00 PM on-site training; on-site cohorts meet every Saturday, 10:00 AM – 4:00 PM; " +
+      "self-paced students study any 2 days (Mon–Sat), 2 hours daily.",
     // Photography comes from programImages (the owner's African student photo)
     // unless an administrator uploads a programme image.
     imageUrl: undefined,

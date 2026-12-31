@@ -23,7 +23,7 @@ export const OG_IMAGE_ALT =
 export const SEO_FAQS = [
   {
     q: "What courses can I study?",
-    a: "Two-week, one-month, three-month or six-month certificate tracks, including computer studies, tailoring, catering, electrical work, plumbing, business and more. Fully online study is 1 hour a day, 3 days a week; fully on-site study is 2 hours daily, 2 days a week.",
+    a: "Two-week, one-month, three-month or six-month certificate tracks, including computer studies, tailoring, catering, electrical work, plumbing, business and more. Strictly Online Cohort-Based study is 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat); Blended Online/On-Site adds compulsory Friday 2:00–4:00 PM on-site training after one online day; Strictly On-Site Cohort-Based is every Saturday, 10:00 AM – 4:00 PM; Self-Paced Learning is any 2 days (Mon–Sat), 2 hours daily.",
   },
   {
     q: "How much does it cost?",
@@ -31,7 +31,7 @@ export const SEO_FAQS = [
   },
   {
     q: "How do admissions work?",
-    a: "Admissions for 2027/2028 are open. Strictly online students can enrol anytime once they meet the requirements — pick your 3 training days, attend within them, finish within the course duration and receive your certificate on completion. Apply online in minutes from the Admissions page.",
+    a: "Admissions for 2027/2028 are open. Every student submits a training plan for administrative approval and is enrolled only after approval. Strictly Online Cohort-Based: 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat; Morning, Afternoon or Evening WAT). Blended Online/On-Site: one online day (Mon–Thu) plus compulsory Friday 2:00–4:00 PM on-site. Strictly On-Site Cohort-Based: every Saturday, 10:00 AM – 4:00 PM. Self-Paced Learning: any 2 days (Mon–Sat), 2 hours daily. Finish within the course duration to receive your certificate. Apply online in minutes from the Admissions page.",
   },
   {
     q: "Who is AFRICA OF HOPE for, and what does it not do?",

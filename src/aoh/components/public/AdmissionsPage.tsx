@@ -3,11 +3,10 @@ import { ArrowRight, Award, CalendarCheck2, ClipboardCheck, Download, FileText, 
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { brochureLinks } from "@/aoh/data/brochureContent";
+import { ALL_LEARNING_ARRANGEMENTS } from "@/aoh/lib/programDelivery";
 import { PageHeroImage } from "./PageImage";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-/** Dedicated Admissions page: anytime online enrolment + 3 training days rule. */
+/** Dedicated Admissions page: four learning arrangements + training-plan approval. */
 export default function AdmissionsPage({ onApply }: { onApply: () => void; onLogin?: () => void }) {
   const { state } = useApp();
   const steps = state.websiteSettings.admissionSteps;
@@ -32,8 +31,9 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void; onLog
             transition={{ duration: 0.5, delay: 0.16 }}
             className="mt-4 max-w-2xl text-sm leading-6 text-amber-100/90 sm:text-base"
           >
-            Strictly online students can enrol anytime — no waiting for the general school opening. Pick your 3
-            training days, attend within them, complete within the duration and receive your certificate on completion.
+            Choose from four learning arrangements: strictly online cohort, blended online/on-site cohort, strictly
+            on-site cohort or self-paced learning. Every student submits a training plan for administrative approval, is
+            enrolled in the right cohort list on approval, and receives a certificate on completion.
           </motion.p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Button type="button" onClick={onApply} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">
@@ -83,15 +83,39 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void; onLog
         <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-3">
           <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-900/10">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><MonitorSmartphone className="h-4 w-4" /> Enrol anytime</p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Online enrolment stays open once you meet the requirements. No waiting for the general opening.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Strictly online and self-paced plans can start once your training plan is approved. Blended and on-site cohorts follow site availability.</p>
           </div>
           <div className="rounded-xl bg-white p-4 ring-1 ring-emerald-900/10">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><CalendarCheck2 className="h-4 w-4" /> Pick 3 training days</p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Choose any 3 days ({DAYS.join(", ")}). Attendance counts only within your selected days.</p>
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><CalendarCheck2 className="h-4 w-4" /> Plan your training week</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Strictly online: 2 hours per session, 2 days a week (Mon &amp; Wed, Tue &amp; Thu, or Fri &amp; Sat). Self-paced: any 2 days (Mon–Sat), 2 hours daily. Sunday training is not available.</p>
           </div>
           <div className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-900/10">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber-700"><Award className="h-4 w-4" /> Certificate on completion</p>
             <p className="mt-2 text-sm leading-6 text-slate-600">Finish within the course duration and your certificate is issued on completion.</p>
+          </div>
+        </div>
+
+        <div className="mt-8">
+          <h2 className="text-lg font-semibold text-emerald-950">Four learning arrangements</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600">Every arrangement is submitted as a training plan and approved by an administrator before enrolment. You may take more than one course when the schedules do not overlap.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ALL_LEARNING_ARRANGEMENTS.map((m, i) => (
+              <article key={m.mode} className="flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-sm">
+                <div className={["bg-emerald-800 text-white", "bg-amber-400 text-black", "bg-black text-white", "bg-gradient-to-br from-emerald-950 via-slate-900 to-amber-500 text-white"][i]}>
+                  <div className="p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Learning arrangement {i + 1}</p>
+                    <h3 className="mt-1 text-sm font-bold leading-5">{m.label}</h3>
+                  </div>
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <p className="text-xs font-semibold text-emerald-800">{m.schedule}</p>
+                  <dl className="space-y-1.5 text-xs leading-5 text-slate-600">
+                    <div><dt className="inline font-semibold text-slate-800">Delivery: </dt><dd className="inline">{m.description}</dd></div>
+                    <div><dt className="inline font-semibold text-slate-800">Commitment: </dt><dd className="inline">{m.planNote}</dd></div>
+                  </dl>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
 
