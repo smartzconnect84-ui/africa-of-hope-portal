@@ -214,7 +214,7 @@ export default function ProgrammesPage({
                             src={programImage(program)}
                             alt={program.imageUrl ? `${program.title} students at Africa of Hope` : "Africa of Hope School of Professional Studies official mark"}
                             className="block"
-                            imgClassName={program.imageUrl ? "!h-44 w-full object-cover" : "aoh-logo !h-44 w-full bg-[#fdf9ec] object-contain p-4"}
+                            imgClassName={program.imageUrl ? "aoh-content-img w-full rounded-none" : "aoh-logo !h-44 w-full bg-[#fdf9ec] object-contain p-4"}
                           />
                           <span className="absolute left-3 top-3 rounded-full bg-black px-2.5 py-1 text-[11px] font-bold text-white shadow">REG {cost.registration}</span>
                         </div>

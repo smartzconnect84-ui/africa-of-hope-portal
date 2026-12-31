@@ -263,7 +263,7 @@ export default function PublicNav({ links, programs, onHomeTop, maxDirect = 5, c
                           loading="lazy"
                           decoding="async"
                           className={p.imageUrl
-                            ? "!h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-emerald-900/10"
+                            ? "!h-10 w-10 shrink-0 rounded-lg bg-emerald-50 object-contain ring-1 ring-emerald-900/10"
                             : "aoh-logo !h-10 w-10 shrink-0 rounded-lg bg-[#fdf9ec] object-contain p-1 ring-1 ring-emerald-900/10"}
                         />
                         <span className="min-w-0">

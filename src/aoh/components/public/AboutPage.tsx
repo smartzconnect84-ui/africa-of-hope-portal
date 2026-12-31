@@ -46,14 +46,18 @@ function DevelopmentCard({
         wide ? "md:flex-row lg:col-span-2" : ""
       }`}
     >
-      <div className={`relative shrink-0 overflow-hidden ${wide ? "h-52 md:h-auto md:w-[44%]" : "h-44"}`}>
+      <div className={`relative shrink-0 overflow-hidden bg-emerald-50/60 ${wide ? "aspect-[4/3] md:flex md:aspect-auto md:w-[44%] md:items-center md:self-stretch" : "aspect-[4/3]"}`}>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 scale-110 bg-cover bg-center opacity-55 blur-xl"
+          style={{ backgroundImage: `url(${area.image})` }}
+        />
         <img
           src={area.image}
           alt={area.imageAlt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          style={{ height: "100%", width: "100%" }}
-          className="object-contain object-center bg-emerald-50/60 transition duration-700 group-hover:scale-[1.02]"
+          className="relative z-10 h-full w-full object-contain object-center transition duration-700 group-hover:scale-[1.02]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#121613]/60 via-transparent to-transparent" />
         <span className="absolute left-4 top-4 inline-flex min-h-9 items-center rounded-full bg-[#121613]/85 px-3 text-xs font-bold tracking-[0.18em] text-[#F4BE00] ring-1 ring-white/20 backdrop-blur">
@@ -284,7 +288,7 @@ export default function AboutPage() {
                     alt={visionCardPhoto.alt}
                     loading="lazy"
                     decoding="async"
-                    className="relative mb-5 aspect-[4/3] w-full rounded-2xl bg-emerald-50/70 object-contain object-center"
+                    className="aoh-content-img relative mb-5 rounded-2xl"
                   />
                 )}
                 <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-[#F4BE00] ring-1 ring-white/25">
@@ -308,7 +312,7 @@ export default function AboutPage() {
                     alt={missionCardPhoto.alt}
                     loading="lazy"
                     decoding="async"
-                    className="relative mb-5 aspect-[4/3] w-full rounded-2xl bg-emerald-50/70 object-contain object-center"
+                    className="aoh-content-img relative mb-5 rounded-2xl"
                   />
                 )}
                 <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-[#F4BE00] text-[#121613]">
@@ -366,7 +370,7 @@ export default function AboutPage() {
                         alt={valuePhoto.alt}
                         loading="lazy"
                         decoding="async"
-                        className="mb-4 aspect-[4/3] w-full rounded-xl bg-emerald-50/70 object-contain object-center"
+                        className="aoh-content-img mb-4 rounded-xl"
                       />
                     )}
                     <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#16803C] text-[#F4BE00] ring-1 ring-white/15">
@@ -411,7 +415,7 @@ export default function AboutPage() {
           )}
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {profile.developmentAreas.items.map((area, index) => {
-              const wide = index === 0 || index === profile.developmentAreas.items.length - 1;
+              const wide = false;
               return (
                 <ScrollReveal key={area.id} delay={Math.min(index, 3) * 0.05} className={wide ? "md:col-span-2 lg:col-span-2" : undefined}>
                   <DevelopmentCard area={area} wide={wide} eager={index === 0} />
@@ -488,7 +492,7 @@ export default function AboutPage() {
                             alt={itemPhoto.alt}
                             loading="lazy"
                             decoding="async"
-                            className="mb-3 aspect-[4/3] w-full rounded-xl bg-emerald-50/70 object-contain object-center"
+                            className="aoh-content-img mb-3 rounded-xl"
                           />
                         )}
                         <span className="block text-sm font-semibold leading-6 text-white">{item.label}</span>
@@ -551,7 +555,7 @@ export default function AboutPage() {
                           alt={stepPhoto.alt}
                           loading="lazy"
                           decoding="async"
-                          className="mb-4 aspect-[4/3] w-full rounded-2xl bg-emerald-50/70 object-contain object-center"
+                          className="aoh-content-img mb-4 rounded-2xl"
                         />
                       )}
                       <span className="relative mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#F4BE00] text-[#121613] shadow-lg shadow-amber-500/20 ring-4 ring-white">
@@ -617,7 +621,7 @@ export default function AboutPage() {
                               alt={typePhoto.alt}
                               loading="lazy"
                               decoding="async"
-                              className="mb-3 aspect-[4/3] w-full rounded-xl bg-emerald-50/70 object-contain object-center"
+                              className="aoh-content-img mb-3 rounded-xl"
                             />
                           )}
                           <h3 className="text-[15px] font-bold leading-snug text-[#121613]">{type.title}</h3>

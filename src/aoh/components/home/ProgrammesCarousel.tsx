@@ -145,7 +145,7 @@ export default function ProgrammesCarousel({ programs, onApply }: { programs: Pr
                     <img
                       src={programImage(program)}
                       alt=""
-                      className={program.imageUrl ? "!h-40 w-full object-cover" : "aoh-logo !h-40 w-full bg-[#fdf9ec] object-contain p-5"}
+                      className={program.imageUrl ? "aoh-content-img w-full rounded-none" : "aoh-logo !h-40 w-full bg-[#fdf9ec] object-contain p-5"}
                       loading="lazy"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/25 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

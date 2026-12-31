@@ -73,7 +73,7 @@ export default function YearbookWall() {
           <select id="yearbook-cohort" className={`${inputClass} sm:max-w-56`} value={cohort} onChange={(event) => setCohort(event.target.value)}>{cohorts.map((item) => <option key={item}>{item}</option>)}</select>
         </div>
         {visibleRows.length ? <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleRows.map((entry) => <article key={entry.id} className="overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm">
-          {entry.photo_url ? <img src={entry.photo_url} alt={`Photo submitted by ${entry.graduate_name}`} loading="lazy" className="aspect-[4/3] w-full object-cover" /> : null}
+          {entry.photo_url ? <img src={entry.photo_url} alt={`Photo submitted by ${entry.graduate_name}`} loading="lazy" className="aoh-content-img w-full rounded-none" /> : null}
           <div className="p-4"><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{entry.cohort}</p><h3 className="mt-1 font-bold text-emerald-950">{entry.graduate_name}</h3>{entry.programme ? <p className="mt-1 text-sm text-slate-600">{entry.programme}</p> : null}{entry.note ? <p className="mt-3 text-sm leading-6 text-slate-600">{entry.note}</p> : null}</div>
         </article>)}</div> : <p className="mt-5 rounded-2xl border border-emerald-950/10 bg-white p-5 text-sm text-slate-600">No approved entries match your search.</p>}
       </> : null}

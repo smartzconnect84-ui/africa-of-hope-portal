@@ -36,10 +36,10 @@ function Gallery() {
       {photos.length === 0 ? (
         <p className={cardClass}>No campus photos have been published yet.</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {photos.map((photo) => (
-            <figure key={photo.id} className="overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm">
-              <img src={photo.src} alt={photo.caption || "Africa of Hope campus"} loading="lazy" onError={(e) => { e.currentTarget.closest("figure")?.setAttribute("hidden", ""); }} className="aspect-[4/3] w-full bg-emerald-50/60 object-contain" />
+            <figure key={photo.id} className="self-start overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm">
+              <img src={photo.src} alt={photo.caption || "Africa of Hope campus"} loading="lazy" onError={(e) => { e.currentTarget.closest("figure")?.setAttribute("hidden", ""); }} className="aoh-content-img w-full rounded-none" />
               <figcaption className="p-4">
                 {photo.tag ? <span className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{photo.tag}</span> : null}
                 <p className="mt-1 text-sm font-medium text-slate-800">{photo.caption}</p>
@@ -225,7 +225,7 @@ function Businesses() {
         <input id="business-search" className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search businesses" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {loading ? <p className={`${cardClass} col-span-full`}>Loading approved listings…</p> : !backendReady ? <p role="status" className={`${cardClass} col-span-full`}>The business directory is temporarily unavailable.</p> : visibleRows.length === 0 ? <p className={`${cardClass} col-span-full`}>{rows.length ? "No listings match your search." : "No approved business listings have been published yet."}</p> : visibleRows.map((row) => <article key={row.id} className={cardClass}>
-            {row.logo_url ? <img src={row.logo_url} alt={`${row.name} logo`} loading="lazy" className="mb-3 aspect-[4/3] w-full rounded-xl bg-emerald-50/60 object-contain" /> : null}
+            {row.logo_url ? <img src={row.logo_url} alt={`${row.name} logo`} loading="lazy" className="aoh-content-img mb-3 rounded-xl" /> : null}
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{row.category}</p>
             <h3 className="mt-2 font-bold text-emerald-950">{row.name}</h3>
             <p className="mt-1 text-xs text-slate-600">{row.owner_name} · {row.location}</p>
@@ -345,10 +345,10 @@ export function CampusLifePreview() {
           </a>
         </div>
         {photos.length ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {photos.map((photo) => (
-              <figure key={photo.id} className="overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm">
-                <img src={photo.image} alt={photo.caption} loading="lazy" onError={(e) => { e.currentTarget.closest("figure")?.setAttribute("hidden", ""); }} className="aspect-[4/3] w-full bg-emerald-50/60 object-contain" />
+              <figure key={photo.id} className="self-start overflow-hidden rounded-2xl border border-emerald-950/10 bg-white shadow-sm">
+                <img src={photo.image} alt={photo.caption} loading="lazy" onError={(e) => { e.currentTarget.closest("figure")?.setAttribute("hidden", ""); }} className="aoh-content-img w-full rounded-none" />
                 <figcaption className="p-4 text-sm font-medium text-emerald-950">{photo.caption}</figcaption>
               </figure>
             ))}

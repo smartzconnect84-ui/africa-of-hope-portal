@@ -69,7 +69,7 @@ export default function InstitutionSummarySection({
                   alt={headline.imageAlt || ""}
                   loading="lazy"
                   decoding="async"
-                  className="!h-52 w-full rounded-2xl object-cover object-center shadow-sm sm:!h-64"
+                  className="aoh-content-img rounded-2xl shadow-sm"
                 />
               </ScrollReveal>
             )}

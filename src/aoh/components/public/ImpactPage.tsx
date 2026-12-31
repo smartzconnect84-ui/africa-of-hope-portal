@@ -9,7 +9,7 @@ function StoryAvatar({ src, name }: { src?: string; name: string }) {
   const [failed, setFailed] = useState(false);
   const url = (src ?? '').trim();
   if (url && !failed) {
-    return <img src={url} alt={`${name} photo`} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full object-cover" />;
+    return <img src={url} alt={`${name} photo`} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-11 w-11 shrink-0 rounded-full bg-emerald-50 object-contain" />;
   }
   return <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-emerald-100 text-base font-bold text-emerald-900">{name.trim().charAt(0).toUpperCase()}</span>;
 }
@@ -58,7 +58,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
         </div>
       </section>
 
-      {heroImage ? <ExpandableImage src={heroImage} alt="Africa of Hope learning community" className="border-b bg-white" imgClassName="aoh-media-img mx-auto max-w-6xl object-contain sm:h-96" /> : null}
+      {heroImage ? <ExpandableImage src={heroImage} alt="Africa of Hope learning community" className="aoh-media-frame border-b bg-white" imgClassName="aoh-media-img" /> : null}
 
       {/* Mission body */}
       <section className="bg-white py-5 sm:py-6">
@@ -153,7 +153,7 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
               <ul className="mt-6 flex flex-wrap items-center gap-3">
                 {partners.map((partner) => (
                   <li key={partner.id} className="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white px-4 py-2 text-sm font-medium text-emerald-950 shadow-sm">
-                    {partner.logo ? <img src={partner.logo} alt="" loading="lazy" className="h-6 w-6 rounded-full object-cover" /> : null}
+                    {partner.logo ? <img src={partner.logo} alt="" loading="lazy" className="h-6 w-6 rounded-full bg-white object-contain" /> : null}
                     {partner.name}
                   </li>
                 ))}

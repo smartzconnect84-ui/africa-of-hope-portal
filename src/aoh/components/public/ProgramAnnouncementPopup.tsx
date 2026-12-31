@@ -198,7 +198,8 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
               <img
                 src={image}
                 alt=""
-                className={customImage ? "!h-32 w-full object-cover" : "aoh-logo !h-32 w-full bg-[#fdf9ec] object-contain p-3"}
+                style={customImage ? { maxHeight: "10rem" } : undefined}
+                className={customImage ? "aoh-content-img" : "aoh-logo !h-32 w-full bg-[#fdf9ec] object-contain p-3"}
                 loading="lazy"
               />
               {customImage && (

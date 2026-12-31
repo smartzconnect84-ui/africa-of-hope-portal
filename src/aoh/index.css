@@ -40,25 +40,31 @@ img.aoh-photo {
   display: flex !important;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  width: fit-content !important;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
   background: linear-gradient(135deg, #f6f8f7, #eef4f0);
 }
 img.aoh-media-img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
   max-height: min(72dvh, 36rem);
   object-fit: contain !important;
   object-position: center !important;
 }
 img.aoh-content-img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
   max-height: min(72dvh, 36rem);
+  margin-left: auto;
+  margin-right: auto;
   object-fit: contain !important;
   object-position: center !important;
-  background: linear-gradient(135deg, #f6f8f7, #eef4f0);
 }
 @media (max-width: 640px) {
   img.aoh-media-img,
@@ -1428,16 +1434,20 @@ body :is(button, [role="button"], [data-slot="button"]):not(:disabled):not([aria
   .aoh-public .aoh-site-footer ul > li + li { margin-top: 0 !important; }
 }
 
-/* Public blog covers: show the full uploaded image inside a fixed frame. */
+/* Public blog covers: show the full uploaded image at its natural shape. */
 .aoh-blog-cover-img {
+  display: block;
   width: 100% !important;
-  height: 100% !important;
+  height: auto !important;
+  max-height: min(72dvh, 36rem);
   object-fit: contain !important;
   object-position: center !important;
 }
 .aoh-blog-post-cover {
+  display: block;
   width: 100% !important;
-  height: clamp(18rem, 40vw, 32rem) !important;
+  height: auto !important;
+  max-height: min(72dvh, 40rem);
   object-fit: contain !important;
   object-position: center !important;
   background: var(--aoh-canvas-soft, #f2ebd6);

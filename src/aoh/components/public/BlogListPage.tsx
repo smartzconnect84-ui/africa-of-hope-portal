@@ -154,7 +154,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
               href={`/blog/${featured.slug}`}
               className="group grid lg:grid-cols-2"
             >
-              <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#f6f8f7] p-2 lg:aspect-auto lg:min-h-[26rem]">
+              <div className="flex items-center justify-center overflow-hidden bg-[#f6f8f7] p-2">
                 <CoverImage post={featured} />
               </div>
               <div className="flex flex-col justify-center p-6 sm:p-8">
@@ -224,7 +224,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                 className="aoh-card aoh-glass flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-shadow duration-200 hover:shadow-lg"
               >
                 <a href={`/blog/${post.slug}`} className="flex flex-1 flex-col">
-                  <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#f6f8f7] p-2">
+                  <div className="flex items-center justify-center overflow-hidden bg-[#f6f8f7] p-2">
                     <CoverImage post={post} />
                   </div>
                   <div className="flex flex-1 flex-col p-5">
