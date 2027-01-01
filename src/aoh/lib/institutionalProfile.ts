@@ -57,6 +57,8 @@ export function normalizeDesign(raw: unknown, fallback: ProfileDesign): ProfileD
   return {
     ...fallback,
     ...value,
+    // The Institutional Profile is a widescreen slide deck only.
+    orientation: "landscape",
     colors: { ...fallback.colors, ...(value.colors ?? {}) },
     margins: { ...fallback.margins, ...(value.margins ?? {}) },
     cover: { ...fallback.cover, ...(value.cover ?? {}) },

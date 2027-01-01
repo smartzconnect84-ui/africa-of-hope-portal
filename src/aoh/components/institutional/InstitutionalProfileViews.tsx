@@ -772,13 +772,10 @@ export function BrandingEditor({
           ))}
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label>
-            <Lbl>Master page orientation</Lbl>
-            <select className={inputCls} value={design.orientation} onChange={(e) => patch({ orientation: e.target.value as ProfileDesign["orientation"] })}>
-              <option value="portrait">A4 portrait</option>
-              <option value="landscape">A4 landscape (slides)</option>
-            </select>
-          </label>
+          <div>
+            <Lbl>Slide format</Lbl>
+            <div className="flex h-9 items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-900">16:9 landscape slides</div>
+          </div>
           <label>
             <Lbl>Heading font</Lbl>
             <select className={inputCls} value={design.headingFont} onChange={(e) => patch({ headingFont: e.target.value as ProfileDesign["headingFont"] })}>
@@ -896,7 +893,7 @@ export function BrandingEditor({
       {meta && onMetaChange ? (
         <div className="rounded-2xl border border-amber-300/60 bg-amber-50/40 p-4">
           <h3 className="text-sm font-bold text-slate-900">Cover ambassador</h3>
-          <p className="mt-1 text-[11px] leading-5 text-slate-600">This portrait and caption appear on the cover of the online profile, the portrait output, the landscape slides, the PDF and the Word document.</p>
+          <p className="mt-1 text-[11px] leading-5 text-slate-600">This photo and caption appear on the cover of the online profile, the landscape slides, the PDF and the Word document.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Lbl>Ambassador photograph</Lbl>

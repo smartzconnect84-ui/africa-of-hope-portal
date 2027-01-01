@@ -1,7 +1,7 @@
 /** Data model for the editable Institutional Profile builder. Everything in the
  * profile document is data (stored in Supabase), never hardcoded in components. */
 
-export type ProfileOrientation = "portrait" | "landscape";
+export type ProfileOrientation = "landscape";
 
 export type ProfileTemplateId = "corporate" | "editorial" | "annual" | "modern" | "education";
 

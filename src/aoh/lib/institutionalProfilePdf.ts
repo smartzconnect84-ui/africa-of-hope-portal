@@ -92,9 +92,9 @@ export interface ProfilePdfResult {
 
 export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle): Promise<ProfilePdfResult> {
   const { document: profile, design, settings } = bundle;
-  const landscape = design.orientation === "landscape";
-  const PAGE_W = landscape ? 297 : 210;
-  const PAGE_H = landscape ? 210 : 297;
+  // Widescreen 16:9 slide deck: 320 mm × 180 mm.
+  const PAGE_W = 320;
+  const PAGE_H = 180;
   const margins = {
     top: Math.max(10, Math.min(45, design.margins?.top ?? 18)),
     right: Math.max(10, Math.min(35, design.margins?.right ?? 16)),
@@ -102,6 +102,9 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     left: Math.max(10, Math.min(35, design.margins?.left ?? 16)),
   };
   const contentW = PAGE_W - margins.left - margins.right;
+  // Active block column. Split slides narrow this while text runs on the left.
+  let colX = margins.left;
+  let colW = contentW;
   const primary = hex(design.colors.primary);
   const accent = hex(design.colors.accent);
   const dark = hex(design.colors.dark, "#0B2417");
@@ -114,7 +117,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
   const hScale = Math.max(0.8, Math.min(1.4, design.headingScale || 1));
   const palette = PALETTE.map((c) => hex(c));
 
-  const doc = new jsPDF({ orientation: landscape ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: [320, 180], compress: true });
   doc.setProperties({
     title: bundle.title || profile.meta.title,
     subject: `${profile.meta.institutionName} — ${profile.meta.title}`,
@@ -240,10 +243,10 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     const ambassadorImg = ambassadorUrl ? await loadProfileImage(ambassadorUrl) : null;
     const hasAmbassador = Boolean(ambassadorImg || profile.meta.ambassadorName);
     if (ambassadorImg) {
-      const ampW = landscape ? 40 : 44;
+      const ampW = 38;
       const ampH = ampW * 4 / 3;
       const ax = PAGE_W - margins.right - ampW - 2;
-      const ay = PAGE_H - 40 - ampH;
+      const ay = PAGE_H - 46 - ampH;
       const cropped = await croppedProfileImage(ambassadorImg, 3 / 4, 50, 18, 100);
       doc.setFillColor(255, 255, 255);
       doc.roundedRect(ax - 1.4, ay - 1.4, ampW + 2.8, ampH + 2.8, 2, 2, "F");
@@ -252,10 +255,10 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       doc.roundedRect(ax - 1.4, ay - 1.4, ampW + 2.8, ampH + 2.8, 2, 2, "D");
     }
     if (profile.meta.ambassadorName) {
-      const ampW = landscape ? 40 : 44;
+      const ampW = 38;
       const ampH = ampW * 4 / 3;
       const ax = PAGE_W - margins.right - ampW - 2;
-      const ay = PAGE_H - 40 - ampH;
+      const ay = PAGE_H - 46 - ampH;
       doc.setTextColor(255, 255, 255);
       doc.setFont(headingFam, "bold");
       doc.setFontSize(6.6);
@@ -366,8 +369,8 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     const family = opts.family ?? bodyFam;
     const color = opts.color ?? ink;
     const align = opts.align ?? "left";
-    const maxW = opts.width ?? contentW;
-    const x0 = opts.x ?? margins.left;
+    const maxW = opts.width ?? colW;
+    const x0 = opts.x ?? colX;
     const lineH = size * 0.3528 * (opts.lineFactor ?? 1.38);
     const segs = parseInline(text || "");
     interface Word { text: string; bold: boolean; italic: boolean; link?: string }
@@ -458,30 +461,31 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       const marker = block.ordered ? `${i + 1}.` : "•";
       bodyFont("bold", bodySize, primary);
       await ensureSpace(bodySize * 0.5);
-      doc.text(marker, margins.left, y + bodySize * 0.3528 * 0.86);
-      await drawRich(block.items[i], { x: margins.left + 6, width: contentW - 6, lineFactor: 1.35 });
+      doc.text(marker, colX, y + bodySize * 0.3528 * 0.86);
+      await drawRich(block.items[i], { x: colX + 6, width: colW - 6, lineFactor: 1.35 });
       y += 1.2;
     }
   };
 
-  const drawImageBlock = async (block: ProfileImageBlock) => {
+  const drawImageBlock = async (block: ProfileImageBlock, opts: { maxH?: number } = {}) => {
     if (!block.url) return;
     const img = await loadProfileImage(block.url);
     if (!img) return;
     const widthPct = Math.max(15, Math.min(100, block.widthPercent || 100));
-    const boxW = (contentW * widthPct) / 100;
-    const maxH = Math.min(115, (contentBottom - contentTop) * 0.5);
+    const boxW = (colW * widthPct) / 100;
+    const maxH = opts.maxH ?? Math.min(115, Math.max(45, (contentBottom - contentTop) * 0.55));
     const align = block.align || "center";
-    const x = align === "center" ? margins.left + (contentW - boxW) / 2 : align === "right" ? margins.left + contentW - boxW : margins.left;
+    const x = align === "center" ? colX + (colW - boxW) / 2 : align === "right" ? colX + colW - boxW : colX;
     let drawW = boxW;
     let drawH = 0;
     let source = img;
     if (block.fit === "contain") {
-      const ratio = Math.min(boxW / img.width, maxH / img.height);
+      drawH = Math.min(maxH, Math.max(45, boxW * 0.68));
+      const ratio = Math.min(boxW / img.width, drawH / img.height);
       drawW = img.width * ratio;
       drawH = img.height * ratio;
     } else {
-      drawH = Math.min(maxH, Math.max(35, boxW * 0.58));
+      drawH = Math.min(maxH, Math.max(35, boxW * 0.68));
       source = await croppedProfileImage(img, boxW / drawH, block.positionX ?? 50, block.positionY ?? 50, block.zoom ?? 100);
     }
     const captionH = block.caption ? 7 : 0;
@@ -491,7 +495,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     } catch { /* ignore bad image */ }
     y += drawH + 2;
     if (block.caption) {
-      await drawRich(block.caption, { size: bodySize * 0.76, color: muted, align: "center", width: contentW });
+      await drawRich(block.caption, { size: bodySize * 0.76, color: muted, align: "center", width: colW });
     }
     y += 2;
   };
@@ -501,7 +505,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     if (!images.length) return;
     const cols = block.columns === 3 ? 3 : 2;
     const gap = 3.5;
-    const cellW = (contentW - gap * (cols - 1)) / cols;
+    const cellW = (colW - gap * (cols - 1)) / cols;
     const cellH = Math.min(58, cellW * 0.68);
     for (let i = 0; i < images.length; i += cols) {
       const row = images.slice(i, i + cols);
@@ -512,7 +516,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
         const img = await loadProfileImage(asset.url);
         if (!img) continue;
         const cropped = await croppedProfileImage(img, cellW / cellH, asset.positionX ?? 50, asset.positionY ?? 50, asset.zoom ?? 100);
-        const x = margins.left + c * (cellW + gap);
+        const x = colX + c * (cellW + gap);
         try { doc.addImage(cropped.dataUrl, cropped.mime === "image/jpeg" ? "JPEG" : "PNG", x, y, cellW, cellH); } catch { /* ignore */ }
         if (asset.caption) {
           bodyFont("normal", bodySize * 0.72, muted);
@@ -529,7 +533,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
   const drawTable = async (block: ProfileTableBlock) => {
     const headers = block.headers.length ? block.headers : [""];
     const colCount = headers.length;
-    const widths = colCount === 2 ? [contentW * 0.32, contentW * 0.68] : Array.from({ length: colCount }, () => contentW / colCount);
+    const widths = colCount === 2 ? [colW * 0.32, colW * 0.68] : Array.from({ length: colCount }, () => colW / colCount);
     const size = Math.max(7, bodySize * 0.82);
     const lineH = size * 0.3528 * 1.28;
     const pad = 2;
@@ -539,11 +543,11 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       const rowH = maxLines * lineH + pad * 2;
       if (y + rowH > contentBottom) return rowH + 1;
       doc.setFillColor(isHeader ? primary[0] : striped ? mix(primary, WHITE, 0.93)[0] : WHITE[0], isHeader ? primary[1] : striped ? mix(primary, WHITE, 0.93)[1] : WHITE[1], isHeader ? primary[2] : striped ? mix(primary, WHITE, 0.93)[2] : WHITE[2]);
-      doc.rect(margins.left, y, contentW, rowH, "F");
+      doc.rect(colX, y, colW, rowH, "F");
       doc.setDrawColor(mix(primary, WHITE, 0.72)[0], mix(primary, WHITE, 0.72)[1], mix(primary, WHITE, 0.72)[2]);
       doc.setLineWidth(0.15);
-      doc.rect(margins.left, y, contentW, rowH);
-      let x = margins.left;
+      doc.rect(colX, y, colW, rowH);
+      let x = colX;
       for (let c = 0; c < colCount; c += 1) {
         if (c > 0) doc.line(x, y, x, y + rowH);
         bodyFont(isHeader ? "bold" : "normal", size, isHeader ? WHITE : ink);
@@ -586,7 +590,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     }
     const startY = y;
     if (block.chartType === "pie" || block.chartType === "donut") {
-      const cx = margins.left + 25;
+      const cx = colX + 25;
       const cy = startY + chartH / 2;
       const radius = 19;
       let angle = -Math.PI / 2;
@@ -609,7 +613,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
         doc.circle(cx, cy, 10, "F");
       }
       let ly = startY + 7;
-      const legendX = margins.left + 56;
+      const legendX = colX + 56;
       block.labels.forEach((label, i) => {
         if (ly > contentBottom - 4) return;
         const color = palette[i % palette.length];
@@ -621,9 +625,9 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       });
       y = startY + chartH + 3;
     } else if (block.chartType === "line") {
-      const plotX = margins.left + 7;
+      const plotX = colX + 7;
       const plotY = startY + 3;
-      const plotW = contentW - 10;
+      const plotW = colW - 10;
       const plotH = chartH - 10;
       doc.setDrawColor(mix(muted, WHITE, 0.5)[0], mix(muted, WHITE, 0.5)[1], mix(muted, WHITE, 0.5)[2]);
       doc.setLineWidth(0.2);
@@ -644,8 +648,8 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       });
       y = startY + chartH + 3;
     } else {
-      const chartX = margins.left + 4;
-      const chartW = contentW - 8;
+      const chartX = colX + 4;
+      const chartW = colW - 8;
       const baseY = startY + chartH - 6;
       const topY = startY + 4;
       doc.setDrawColor(mix(muted, WHITE, 0.45)[0], mix(muted, WHITE, 0.45)[1], mix(muted, WHITE, 0.45)[2]);
@@ -696,7 +700,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
     for (let li = 0; li < levels.length; li += 1) {
       const level = levels[li];
       const gap = 3;
-      const boxW = Math.min(48, (contentW - gap * (level.length - 1)) / level.length);
+      const boxW = Math.min(48, (colW - gap * (level.length - 1)) / level.length);
       const labelSize = Math.max(6.4, bodySize * 0.76);
       const roleSize = Math.max(5.8, bodySize * 0.66);
       const wrapped = level.map((node) => ({
@@ -707,11 +711,11 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       const boxH = Math.max(15, linesCount * 3.3 + 7);
       await ensureSpace(boxH + 5);
       const totalW = level.length * boxW + (level.length - 1) * gap;
-      const startX = margins.left + (contentW - totalW) / 2;
+      const startX = colX + (colW - totalW) / 2;
       if (li > 0) {
         doc.setDrawColor(mix(primary, WHITE, 0.45)[0], mix(primary, WHITE, 0.45)[1], mix(primary, WHITE, 0.45)[2]);
         doc.setLineWidth(0.25);
-        doc.line(PAGE_W / 2, y, PAGE_W / 2, y + 3.5);
+        doc.line(colX + colW / 2, y, colX + colW / 2, y + 3.5);
         y += 3.5;
       }
       level.forEach((_, i) => {
@@ -739,13 +743,13 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
   const drawStats = async (block: Extract<ProfileBlock, { type: "stats" }>) => {
     const cols = Math.min(4, Math.max(1, block.items.length));
     const gap = 3;
-    const boxW = (contentW - gap * (cols - 1)) / cols;
+    const boxW = (colW - gap * (cols - 1)) / cols;
     const boxH = 22;
     for (let i = 0; i < block.items.length; i += cols) {
       const row = block.items.slice(i, i + cols);
       await ensureSpace(boxH + gap);
       row.forEach((item, c) => {
-        const x = margins.left + c * (boxW + gap);
+        const x = colX + c * (boxW + gap);
         const light = mix(primary, WHITE, 0.92);
         doc.setFillColor(light[0], light[1], light[2]);
         doc.roundedRect(x, y, boxW, boxH, 1.5, 1.5, "F");
@@ -773,38 +777,38 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
 
   const drawContact = async (block: Extract<ProfileBlock, { type: "contact" }>) => {
     for (const item of block.items) {
-      const lines = wrapLines(doc, item.value, contentW - 48, bodySize, bodyFam, "normal");
+      const lines = wrapLines(doc, item.value, colW - 48, bodySize, bodyFam, "normal");
       const h = Math.max(1, lines.length) * bodySize * 0.3528 * 1.35 + 3;
       await ensureSpace(h);
       bodyFont("bold", bodySize * 0.78, primary);
-      doc.text(plainText(item.label).toUpperCase(), margins.left, y + 3.2);
+      doc.text(plainText(item.label).toUpperCase(), colX, y + 3.2);
       bodyFont("normal", bodySize, ink);
-      lines.forEach((line, i) => doc.text(line, margins.left + 44, y + 3.2 + i * bodySize * 0.3528 * 1.35));
+      lines.forEach((line, i) => doc.text(line, colX + 44, y + 3.2 + i * bodySize * 0.3528 * 1.35));
       doc.setDrawColor(mix(primary, WHITE, 0.82)[0], mix(primary, WHITE, 0.82)[1], mix(primary, WHITE, 0.82)[2]);
       doc.setLineWidth(0.15);
-      doc.line(margins.left, y + h - 1, PAGE_W - margins.right, y + h - 1);
+      doc.line(colX, y + h - 1, colX + colW, y + h - 1);
       y += h;
     }
     y += 2;
   };
 
   const drawQuote = async (block: Extract<ProfileBlock, { type: "quote" }>) => {
-    const lines = (doc.splitTextToSize(plainText(block.text), contentW - 16) || []) as string[];
+    const lines = (doc.splitTextToSize(plainText(block.text), colW - 16) || []) as string[];
     const lineH = bodySize * 1.12 * 0.3528 * 1.4;
     const citeH = block.cite ? 6 : 0;
     const boxH = lines.length * lineH + 10 + citeH;
     await ensureSpace(boxH + 3);
     const light = mix(primary, WHITE, 0.92);
     doc.setFillColor(light[0], light[1], light[2]);
-    doc.rect(margins.left, y, contentW, boxH, "F");
+    doc.rect(colX, y, colW, boxH, "F");
     doc.setFillColor(accent[0], accent[1], accent[2]);
-    doc.rect(margins.left, y, 1.4, boxH, "F");
+    doc.rect(colX, y, 1.4, boxH, "F");
     let ty = y + 8;
     bodyFont("italic", bodySize * 1.1, dark, headingFam);
-    lines.forEach((line) => { doc.text(line, margins.left + 7, ty); ty += lineH; });
+    lines.forEach((line) => { doc.text(line, colX + 7, ty); ty += lineH; });
     if (block.cite) {
       bodyFont("bold", bodySize * 0.74, primary);
-      doc.text(plainText(block.cite).toUpperCase(), margins.left + 7, ty + 1.5, { charSpace: 0.3 });
+      doc.text(plainText(block.cite).toUpperCase(), colX + 7, ty + 1.5, { charSpace: 0.3 });
     }
     y += boxH + 3;
   };
@@ -867,7 +871,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
         await ensureSpace(4);
         doc.setDrawColor(accent[0], accent[1], accent[2]);
         doc.setLineWidth(0.35);
-        doc.line(margins.left, y + 1.5, PAGE_W - margins.right, y + 1.5);
+        doc.line(colX, y + 1.5, colX + colW, y + 1.5);
         y += 4;
         break;
       case "spacer":
@@ -911,8 +915,38 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
         y += 1.5;
       }
       if (section.subtitle && sectionIndex > 0) await drawRich(section.subtitle, { size: bodySize * 0.9, color: muted, italic: true });
-      for (const block of section.blocks) {
-        await drawBlock(block);
+      const splitImage = page.layout === "split"
+        ? section.blocks.find((block): block is ProfileImageBlock => block.type === "image" && Boolean(block.url))
+        : undefined;
+      if (splitImage) {
+        const fullX = margins.left;
+        const fullW = contentW;
+        const gap = fullW * 0.038;
+        const leftW = fullW * 0.58;
+        const rightX = fullX + leftW + gap;
+        const rightW = fullW - leftW - gap;
+        const startY = y;
+        colX = fullX;
+        colW = leftW;
+        for (const block of section.blocks) {
+          if (block.id === splitImage.id) continue;
+          await drawBlock(block);
+        }
+        const leftEndY = y;
+        colX = rightX;
+        colW = rightW;
+        y = startY;
+        await drawImageBlock(splitImage, { maxH: Math.min(96, Math.max(55, (contentBottom - startY) * 0.68)) });
+        const rightEndY = y;
+        colX = fullX;
+        colW = fullW;
+        y = Math.max(leftEndY, rightEndY);
+      } else {
+        colX = margins.left;
+        colW = contentW;
+        for (const block of section.blocks) {
+          await drawBlock(block);
+        }
       }
       sectionIndex += 1;
     }
@@ -951,7 +985,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       doc.text("Table of Contents", margins.left, margins.top + 12);
       doc.setFillColor(accent[0], accent[1], accent[2]);
       doc.rect(margins.left, margins.top + 16, 22, 1.1, "F");
-      entryY = margins.top + 26;
+      entryY = margins.top + 22;
     };
     initTocPage();
     for (let i = 0; i < contentPages.length; i += 1) {
@@ -973,7 +1007,7 @@ export async function generateInstitutionalProfilePdf(bundle: ProfileDataBundle)
       try {
         doc.link(margins.left, entryY - 4, contentW, Math.max(6, lineHeight), { pageNumber: entry.pageNumber });
       } catch { /* ignore */ }
-      entryY += lineHeight + 3.2;
+      entryY += lineHeight + 2.2;
     }
   }
 

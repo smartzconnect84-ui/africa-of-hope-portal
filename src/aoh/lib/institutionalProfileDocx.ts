@@ -236,20 +236,20 @@ function getCoverMeta(profile: ProfileDocument): { title: string; subtitle: stri
 
 export async function generateInstitutionalProfileDocx(bundle: ProfileDataBundle): Promise<{ bytes: Uint8Array; fileName: string }> {
   const { document: profile, design, settings } = bundle;
-  const landscape = design.orientation === "landscape";
-  const pageW = landscape ? 16838 : 11906;
-  const pageH = landscape ? 11906 : 16838;
-  const mmTwips = (mm: number) => Math.round(Math.max(8, Math.min(45, mm)) * 56.6929);
+  // Widescreen 16:9 slide deck: 320 mm × 180 mm.
+  const pageW = 18142;
+  const pageH = 10205;
+  const mmTwips = (mm: number) => Math.round(Math.max(8, Math.min(30, mm)) * 56.6929);
   const margins = {
-    top: mmTwips(design.margins?.top ?? 18),
-    right: mmTwips(design.margins?.right ?? 16),
-    bottom: mmTwips(design.margins?.bottom ?? 18),
-    left: mmTwips(design.margins?.left ?? 16),
+    top: mmTwips(design.margins?.top ?? 10),
+    right: mmTwips(design.margins?.right ?? 12),
+    bottom: mmTwips(design.margins?.bottom ?? 10),
+    left: mmTwips(design.margins?.left ?? 12),
   };
   const contentWidthTwips = pageW - margins.left - margins.right;
   const contentWidthMm = contentWidthTwips / 56.6929;
   const maxImageWidthEmu = Math.round(contentWidthMm * EMU_PER_MM);
-  const maxImageHeightEmu = Math.round(95 * EMU_PER_MM);
+  const maxImageHeightEmu = Math.round(62 * EMU_PER_MM);
   const primary = hex(design.colors.primary, "16803C");
   const accent = hex(design.colors.accent, "D4AF37");
   const dark = hex(design.colors.dark, "0B2417");
@@ -278,41 +278,40 @@ export async function generateInstitutionalProfileDocx(bundle: ProfileDataBundle
   const coverPage = profile.pages.find((p) => p.layout === "cover");
   const useCover = settings.includeCover !== false && Boolean(coverPage) && !coverPage?.hidden;
   if (useCover) {
-    body.push(para("", { spacingBefore: 900 }));
+    body.push(para("", { spacingBefore: 80 }));
     if (design.logoUrl) {
       const logo = await registerImage(design.logoUrl, ctx);
-      if (logo) body.push(imageXml(logo, Math.round(42 * EMU_PER_MM), Math.round(36 * EMU_PER_MM), "center"));
+      if (logo) body.push(imageXml(logo, Math.round(32 * EMU_PER_MM), Math.round(26 * EMU_PER_MM), "center"));
     }
-    body.push(para("", { spacingBefore: 500 }));
-    body.push(para(inlineRuns(profile.meta.institutionName.toUpperCase(), ctx, { bold: true, color: primary, size: 26, font: bodyFont }), { align: "center", spacingAfter: 80 }));
+    body.push(para("", { spacingBefore: 120 }));
+    body.push(para(inlineRuns(profile.meta.institutionName.toUpperCase(), ctx, { bold: true, color: primary, size: 24, font: bodyFont }), { align: "center", spacingAfter: 60 }));
     if (profile.meta.tagline) {
-      body.push(para(inlineRuns(profile.meta.tagline, ctx, { italic: true, color: accent, size: 22, font: headingFont }), { align: "center", spacingAfter: 120 }));
+      body.push(para(inlineRuns(profile.meta.tagline, ctx, { italic: true, color: accent, size: 20, font: headingFont }), { align: "center", spacingAfter: 80 }));
     }
-    body.push(para("", { borderBottom: accent, align: "center", spacingBefore: 260, spacingAfter: 260 }));
-    body.push(para(inlineRuns(getCoverMeta(profile).title, ctx, { bold: true, color: dark, size: Math.round(56 * hScale), font: headingFont }), { style: "CoverTitle", align: "center", spacingBefore: 420, spacingAfter: 160 }));
+    body.push(para("", { borderBottom: accent, align: "center", spacingBefore: 100, spacingAfter: 100 }));
+    body.push(para(inlineRuns(getCoverMeta(profile).title, ctx, { bold: true, color: dark, size: Math.round(50 * hScale), font: headingFont }), { style: "CoverTitle", align: "center", spacingBefore: 120, spacingAfter: 80 }));
     if (profile.meta.subtitle) {
-      body.push(para(inlineRuns(profile.meta.subtitle, ctx, { italic: true, color: primary, size: 28, font: headingFont }), { align: "center", spacingAfter: 240 }));
+      body.push(para(inlineRuns(profile.meta.subtitle, ctx, { italic: true, color: primary, size: 24, font: headingFont }), { align: "center", spacingAfter: 100 }));
     }
     if (profile.meta.intro) {
-      body.push(para(inlineRuns(profile.meta.intro, ctx, { color: ink, size: 21, font: bodyFont }), { align: "center", spacingAfter: 400, indent: 700 }));
+      body.push(para(inlineRuns(profile.meta.intro, ctx, { color: ink, size: 19, font: bodyFont }), { align: "center", spacingAfter: 100, indent: 500 }));
     }
     const ambassadorUrl = profile.meta.ambassadorImage?.trim();
     if (ambassadorUrl) {
       const ambassador = await registerImage(ambassadorUrl, ctx, { cropAspect: 3 / 4, focalX: 50, focalY: 18, zoom: 100 });
       if (ambassador) {
-        body.push(imageXml(ambassador, Math.round(50 * EMU_PER_MM), Math.round(66 * EMU_PER_MM), "center"));
+        body.push(imageXml(ambassador, Math.round(34 * EMU_PER_MM), Math.round(44 * EMU_PER_MM), "center"));
       }
     }
     if (profile.meta.ambassadorName) {
-      body.push(para(inlineRuns(profile.meta.ambassadorName, ctx, { bold: true, color: primary, size: 24, font: headingFont }), { align: "center", spacingBefore: 180, spacingAfter: 50 }));
+      body.push(para(inlineRuns(profile.meta.ambassadorName, ctx, { bold: true, color: primary, size: 21, font: headingFont }), { align: "center", spacingBefore: 80, spacingAfter: 30 }));
       if (profile.meta.ambassadorTitle) {
-        body.push(para(inlineRuns(profile.meta.ambassadorTitle, ctx, { italic: true, color: accent, size: 18, font: bodyFont }), { align: "center", spacingAfter: 160 }));
+        body.push(para(inlineRuns(profile.meta.ambassadorTitle, ctx, { italic: true, color: accent, size: 16, font: bodyFont }), { align: "center", spacingAfter: 70 }));
       }
     }
-    body.push(para("", { spacingBefore: 800 }));
     const bottom = [profile.meta.edition, profile.meta.website].filter(Boolean).join("  ·  ");
-    if (bottom) body.push(para(inlineRuns(bottom, ctx, { bold: true, color: primary, size: 17, font: bodyFont }), { align: "center", spacingAfter: 70 }));
-    if (profile.meta.address) body.push(para(inlineRuns(profile.meta.address, ctx, { color: muted, size: 17, font: bodyFont }), { align: "center" }));
+    if (bottom) body.push(para(inlineRuns(bottom, ctx, { bold: true, color: primary, size: 16, font: bodyFont }), { align: "center", spacingBefore: 100, spacingAfter: 40 }));
+    if (profile.meta.address) body.push(para(inlineRuns(profile.meta.address, ctx, { color: muted, size: 16, font: bodyFont }), { align: "center" }));
     body.push(pageBreak());
   }
 
@@ -503,8 +502,6 @@ export async function generateInstitutionalProfileDocx(bundle: ProfileDataBundle
       inlineRuns(pageTitle, ctx, { bold: true, color: primary, size: Math.round(38 * hScale), font: headingFont }),
       { style: "Heading1", bookmark: `profile_page_${pi + 1}`, ctx, spacingBefore: pi === 0 ? 0 : 260, spacingAfter: 60, borderBottom: accent, keepNext: true },
     ));
-    // Sub-number and subtitle
-    body.push(para(inlineRuns(`${String(pi + 1).padStart(2, "0")}  ·  ${profile.meta.institutionName}`, ctx, { bold: true, color: muted, size: 15, font: bodyFont }), { spacingAfter: 160 }));
     let sectionIndex = 0;
     for (const section of page.sections) {
       if (!section.visible) continue;
@@ -581,7 +578,7 @@ export async function generateInstitutionalProfileDocx(bundle: ProfileDataBundle
   const sectPr = `<w:sectPr>` +
     `<w:headerReference w:type="default" r:id="rIdHeader"/>` +
     `<w:footerReference w:type="default" r:id="rIdFooter"/>` +
-    `<w:pgSz w:w="${pageW}" w:h="${pageH}"${landscape ? ' w:orient="landscape"' : ""}/>` +
+    `<w:pgSz w:w="${pageW}" w:h="${pageH}" w:orient="landscape"/>` +
     `<w:pgMar w:top="${margins.top}" w:right="${margins.right}" w:bottom="${margins.bottom}" w:left="${margins.left}" w:header="720" w:footer="720" w:gutter="0"/>` +
     (useCover ? "<w:titlePg/>" : "") +
     `</w:sectPr>`;

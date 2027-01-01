@@ -138,7 +138,6 @@ export default function InstitutionalProfileManager() {
   const [versionLabel, setVersionLabel] = useState("");
   const [workflowBusy, setWorkflowBusy] = useState<string | null>(null);
   const [exportBusy, setExportBusy] = useState<"pdf" | "docx" | "print" | null>(null);
-  const [exportOrientation, setExportOrientation] = useState<ProfileDesign["orientation"]>("portrait");
 
   const revRef = useRef(0);
   const dirtyRef = useRef(false);
@@ -162,7 +161,6 @@ export default function InstitutionalProfileManager() {
     setDocument(normalizeDocument(next.document, seed.document));
     const nextDesign = normalizeDesign(next.design, seed.design);
     setDesign(nextDesign);
-    setExportOrientation(nextDesign.orientation);
     setSettings(normalizeExportSettings(next.settings, seed.settings));
     const pages = normalizeDocument(next.document, seed.document).pages;
     setActivePageId((cur) => (pages.some((p) => p.id === cur) ? cur : pages[0]?.id ?? ""));
@@ -611,13 +609,13 @@ export default function InstitutionalProfileManager() {
   };
 
   // ── Exports ───────────────────────────────────────────────────────────────────
-  const exportDesign = useMemo(() => ({ ...design, orientation: exportOrientation }), [design, exportOrientation]);
+  const exportDesign = design;
   const exportBundle = useMemo(() => ({ profileId: row?.id, title, document, design: exportDesign, settings }), [row?.id, title, document, exportDesign, settings]);
 
-  const runExport = async (formatKind: "pdf" | "docx", target: ProfileDesign["orientation"] = exportOrientation) => {
+  const runExport = async (formatKind: "pdf" | "docx") => {
     setExportBusy(formatKind);
     try {
-      const context = { profileId: row?.id, source: "admin" as const, actor, orientation: target };
+      const context = { profileId: row?.id, source: "admin" as const, actor };
       const result = formatKind === "pdf"
         ? await downloadProfilePdf(exportBundle, context)
         : await downloadProfileDocx(exportBundle, context);
@@ -883,7 +881,7 @@ export default function InstitutionalProfileManager() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Image & Media Library</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">Upload institutional photographs, leadership portraits, programme photos, logos, illustrations and banners. Supported: JPG, JPEG, PNG, WEBP, GIF and safe SVG.</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Upload institutional photographs, leadership photos, programme photos, logos, illustrations and banners. Supported: JPG, JPEG, PNG, WEBP, GIF and safe SVG.</p>
               </div>
               <label className={`${primaryBtn} cursor-pointer`}>
                 {pickerBusy || uploadStatus ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />} {pickerBusy || uploadStatus ? "Uploading…" : "Upload images"}
@@ -975,21 +973,17 @@ export default function InstitutionalProfileManager() {
                 <p className="mt-1 text-xs text-slate-500">This is the document that will be published. Draft changes are visible only here and in the admin, never on the public page until you publish.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex overflow-hidden rounded-lg border border-slate-200">
-                  {([["portrait", "Portrait"], ["landscape", "Landscape slides"]] as const).map(([value, label]) => (
-                    <button key={value} type="button" onClick={() => setExportOrientation(value)} className={`px-2.5 py-1.5 text-[11px] font-semibold ${exportOrientation === value ? "bg-emerald-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}>{label}</button>
-                  ))}
-                </div>
+                <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800">16:9 landscape slides</span>
                 <div className="inline-flex overflow-hidden rounded-lg border border-slate-200">
                   {[70, 85, 100].map((z) => (
                     <button key={z} type="button" onClick={() => setPreviewZoom(z)} className={`px-2.5 py-1.5 text-[11px] font-semibold ${previewZoom === z ? "bg-emerald-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}>{z}%</button>
                   ))}
                 </div>
-                <button type="button" onClick={() => void runExport("pdf", exportOrientation)} disabled={exportBusy !== null} className={btnCls}>
-                  {exportBusy === "pdf" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {exportOrientation === "landscape" ? "Slides PDF" : "Portrait PDF"}
+                <button type="button" onClick={() => void runExport("pdf")} disabled={exportBusy !== null} className={btnCls}>
+                  {exportBusy === "pdf" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Slides PDF
                 </button>
-                <button type="button" onClick={() => void runExport("docx", exportOrientation)} disabled={exportBusy !== null} className={btnCls}>
-                  {exportBusy === "docx" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowDownToLine className="h-3.5 w-3.5" />} {exportOrientation === "landscape" ? "Slides DOCX" : "Portrait DOCX"}
+                <button type="button" onClick={() => void runExport("docx")} disabled={exportBusy !== null} className={btnCls}>
+                  {exportBusy === "docx" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowDownToLine className="h-3.5 w-3.5" />} Slides DOCX
                 </button>
                 <button type="button" onClick={runPrint} disabled={exportBusy !== null} className={btnCls}>
                   {exportBusy === "print" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Printer className="h-3.5 w-3.5" />} Print
@@ -1157,19 +1151,14 @@ export default function InstitutionalProfileManager() {
               </label>
               <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-[11px] leading-5 text-slate-600">
                 <p className="font-semibold text-slate-800">Export behaviour</p>
-                <p>PDF: A4 {exportOrientation}, embedded photographs, clickable table of contents, page numbers and headers/footers.</p>
-                <p>DOCX: real editable Word document with headings, paragraphs, photographs, tables, org charts and page layout.</p>
-                <p>One master profile exports as a portrait document or landscape slides from the same published version.</p>
+                <p>PDF: 16:9 landscape slides with embedded photographs and slide numbers.</p>
+                <p>DOCX: editable landscape slide deck with headings, text, photographs and tables.</p>
+                <p>Every preview and download uses the same widescreen slide layout.</p>
               </div>
             </div>
             <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Output layout for download and preview</p>
-              <div className="inline-flex overflow-hidden rounded-lg border border-emerald-700/25 bg-white">
-                {([["portrait", "Portrait page"], ["landscape", "Landscape slides"]] as const).map(([value, label]) => (
-                  <button key={value} type="button" onClick={() => setExportOrientation(value)} className={`min-h-9 px-3 text-xs font-semibold ${exportOrientation === value ? "bg-emerald-800 text-white" : "text-emerald-900 hover:bg-emerald-50"}`}>{label}</button>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] text-slate-600">This only changes the output layout for download and preview. It does not change the saved master orientation.</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Output format: widescreen landscape slides only</p>
+              <p className="mt-1 text-[11px] text-slate-600">The profile is fixed to 16:9 landscape slides only.</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-4">
               {([
@@ -1184,11 +1173,11 @@ export default function InstitutionalProfileManager() {
               ))}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void runExport("pdf", exportOrientation)} disabled={exportBusy !== null} className={primaryBtn}>
-                {exportBusy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download {exportOrientation === "landscape" ? "landscape slides" : "portrait"} PDF
+              <button type="button" onClick={() => void runExport("pdf")} disabled={exportBusy !== null} className={primaryBtn}>
+                {exportBusy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download slides PDF
               </button>
-              <button type="button" onClick={() => void runExport("docx", exportOrientation)} disabled={exportBusy !== null} className={primaryBtn}>
-                {exportBusy === "docx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />} Download editable {exportOrientation === "landscape" ? "landscape slides" : "portrait"} DOCX
+              <button type="button" onClick={() => void runExport("docx")} disabled={exportBusy !== null} className={primaryBtn}>
+                {exportBusy === "docx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />} Download editable slides DOCX
               </button>
               <button type="button" onClick={runPrint} disabled={exportBusy !== null} className={btnCls}>
                 {exportBusy === "print" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print profile
