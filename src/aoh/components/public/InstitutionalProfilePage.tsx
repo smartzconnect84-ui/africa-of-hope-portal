@@ -3,6 +3,7 @@ import {
   ArrowDownToLine, CalendarDays, Clock3, Download, FileText, Globe, Loader2, MapPin, MonitorPlay, Printer, RefreshCw,
 } from "lucide-react";
 import { fetchPublishedInstitutionalProfile } from "@/aoh/lib/institutionalProfile";
+import { createDefaultInstitutionalProfile } from "@/aoh/data/institutionalProfileDefaults";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import type { InstitutionalProfileVersionRow } from "@/aoh/lib/institutionalProfileTypes";
 import ProfileDocumentView from "@/aoh/components/institutional/ProfileDocumentView";
@@ -18,39 +19,57 @@ function niceDate(value?: string | null) {
   }
 }
 
+function createBundledPublicProfile(): InstitutionalProfileVersionRow {
+  const seed = createDefaultInstitutionalProfile();
+  return {
+    id: "bundled-public-profile",
+    profile_id: "",
+    slug: "institutional-profile",
+    version_number: 0,
+    title: seed.title,
+    document: seed.document,
+    design: seed.design,
+    settings: seed.settings,
+    label: "",
+    is_current: true,
+    published_at: "",
+    published_by: null,
+    published_by_name: "",
+    created_at: "",
+  };
+}
+
 export default function InstitutionalProfilePage() {
-  const [version, setVersion] = useState<InstitutionalProfileVersionRow | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState<InstitutionalProfileVersionRow | null>(() => createBundledPublicProfile());
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     let first = true;
-    const load = async (showLoader: boolean) => {
-      if (showLoader) setLoading(true);
+    const load = async () => {
       setError("");
       try {
         const row = await fetchPublishedInstitutionalProfile();
         if (active) {
           setVersion(row);
+          setReady(true);
           first = false;
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "The institutional profile could not be loaded.");
-      } finally {
-        if (active && showLoader) setLoading(false);
       }
     };
-    void load(true);
+    void load();
     // A new published version appears automatically on every open page.
     const channel = supabase
       .channel("institutional-profile-public-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "institutional_profile_versions" }, () => { void load(false); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "institutional_profiles" }, () => { void load(false); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "institutional_profile_versions" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "institutional_profiles" }, () => { void load(); })
       .subscribe();
     const poll = window.setInterval(() => {
-      if (document.visibilityState === "visible" && !first) void load(false);
+      if (document.visibilityState === "visible" && !first) void load();
     }, 30000);
     return () => {
       active = false;
@@ -82,7 +101,7 @@ export default function InstitutionalProfilePage() {
   );
 
   const runDownload = async (formatKind: "pdf" | "docx") => {
-    if (!bundle) return;
+    if (!bundle || !ready) return;
     setBusy(formatKind);
     setError("");
     try {
@@ -101,6 +120,7 @@ export default function InstitutionalProfilePage() {
   };
 
   const printProfile = () => {
+    if (!ready) return;
     setBusy("print");
     const ok = printProfileElement("aoh-ip-public-doc", `${version?.document.meta.institutionName || "AFRICA OF HOPE"} — ${version?.document.meta.title || "Institutional Profile"}`);
     if (!ok) setError("Allow pop-ups to print the institutional profile.");
@@ -116,6 +136,7 @@ export default function InstitutionalProfilePage() {
 
   const meta = version?.document.meta;
   const busyAny = busy !== null;
+  const actionsDisabled = busyAny || !ready;
 
   return (
     <div className="min-h-[60vh] bg-[#f4f7f4] text-slate-900">
@@ -126,12 +147,7 @@ export default function InstitutionalProfilePage() {
           aria-hidden="true"
         />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          {loading ? (
-            <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 text-emerald-100">
-              <Loader2 className="h-7 w-7 animate-spin" />
-              <p className="text-sm">Loading the published institutional profile…</p>
-            </div>
-          ) : !version || !bundle || !activeDesign ? (
+          {!version || !bundle || !activeDesign ? (
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">AFRICA OF HOPE, INC.</p>
               <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Institutional Profile</h1>
@@ -165,8 +181,12 @@ export default function InstitutionalProfilePage() {
                   {meta?.intro}
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-emerald-100/85">
-                  <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-amber-300" /> Published {niceDate(version.published_at)}</span>
-                  <span className="inline-flex items-center gap-1.5"><FileText className="h-4 w-4 text-amber-300" /> Version {version.version_number}</span>
+                  {ready ? (
+                    <>
+                      <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-amber-300" /> Published {niceDate(version.published_at)}</span>
+                      <span className="inline-flex items-center gap-1.5"><FileText className="h-4 w-4 text-amber-300" /> Version {version.version_number}</span>
+                    </>
+                  ) : null}
                   {meta?.address ? <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-amber-300" /> {meta.address}</span> : null}
                 </div>
 
@@ -175,11 +195,11 @@ export default function InstitutionalProfilePage() {
                     <MonitorPlay className="h-4 w-4" /> Landscape slide deck · 16:9
                   </p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    <button type="button" onClick={() => void runDownload("pdf")} disabled={busyAny} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-400 px-3 text-sm font-semibold text-emerald-950 transition hover:bg-amber-300 disabled:opacity-60">
+                    <button type="button" onClick={() => void runDownload("pdf")} disabled={actionsDisabled} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-400 px-3 text-sm font-semibold text-emerald-950 transition hover:bg-amber-300 disabled:opacity-60">
                       {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                       Download Slides PDF
                     </button>
-                    <button type="button" onClick={() => void runDownload("docx")} disabled={busyAny} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60">
+                    <button type="button" onClick={() => void runDownload("docx")} disabled={actionsDisabled} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60">
                       {busy === "docx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowDownToLine className="h-4 w-4" />}
                       Download Slides Word
                     </button>
@@ -193,7 +213,7 @@ export default function InstitutionalProfilePage() {
                   <button type="button" onClick={scrollOnline} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 bg-transparent px-4 text-sm font-semibold text-white transition hover:bg-white/10">
                     <Globe className="h-4 w-4" /> Read Online
                   </button>
-                  <button type="button" onClick={printProfile} disabled={busyAny} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 bg-transparent px-4 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-60">
+                  <button type="button" onClick={printProfile} disabled={actionsDisabled} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 bg-transparent px-4 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-60">
                     {busy === "print" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print Slides
                   </button>
                 </div>
@@ -239,7 +259,7 @@ export default function InstitutionalProfilePage() {
                   </div>
                 </div>
                 <p className="mt-2 text-center text-[11px] text-emerald-100/80">
-                  Slide cover preview · 16:9 landscape · Version {version.version_number}
+                  Slide cover preview · 16:9 landscape{ready ? ` · Version ${version.version_number}` : ""}
                 </p>
               </div>
             </div>
@@ -247,7 +267,7 @@ export default function InstitutionalProfilePage() {
         </div>
       </section>
 
-      {version && bundle && activeDesign && !loading ? (
+      {version && bundle && activeDesign ? (
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
             <aside className="lg:sticky lg:top-24 lg:self-start">
@@ -273,7 +293,7 @@ export default function InstitutionalProfilePage() {
               </div>
               <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-emerald-50/70 p-5 text-xs leading-5 text-emerald-950">
                 <p className="font-bold uppercase tracking-wide text-emerald-800">Published slide deck</p>
-                <p className="mt-1.5">Version {version.version_number} · Published {niceDate(version.published_at)}</p>
+                {ready ? <p className="mt-1.5">Version {version.version_number} · Published {niceDate(version.published_at)}</p> : null}
                 <p className="mt-1">The online view, PDF and editable Word file all use the latest published widescreen slides.</p>
               </div>
             </aside>
@@ -288,10 +308,10 @@ export default function InstitutionalProfilePage() {
                   <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-700/20 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900">
                     <MonitorPlay className="h-3.5 w-3.5" /> 16:9 slides
                   </span>
-                  <button type="button" onClick={() => void runDownload("pdf")} disabled={busyAny} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-white px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60">
+                  <button type="button" onClick={() => void runDownload("pdf")} disabled={actionsDisabled} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-white px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60">
                     <Download className="h-3.5 w-3.5" /> Slides PDF
                   </button>
-                  <button type="button" onClick={() => void runDownload("docx")} disabled={busyAny} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-white px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60">
+                  <button type="button" onClick={() => void runDownload("docx")} disabled={actionsDisabled} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-white px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60">
                     <ArrowDownToLine className="h-3.5 w-3.5" /> Slides Word
                   </button>
                 </div>
