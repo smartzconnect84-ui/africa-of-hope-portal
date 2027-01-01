@@ -16,7 +16,8 @@ export type Role =
   | "Program Director"
   | "Coordinator"
   | "Intern"
-  | "Student";
+  | "Student"
+  | "Parent/Guardian";
 export type AcademicStatus =
   | "Active"
   | "Suspended"

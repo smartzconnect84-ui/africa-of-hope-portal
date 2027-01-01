@@ -1,9 +1,9 @@
-// Deployed Edge Function `admin-users` (recovered from the live deployment,
-// version 58) with the Intern role added to the allowed staff roles.
+// Deployed Edge Function `admin-users` with the Intern and Parent/Guardian
+// roles added to the allowed managed roles.
 //
 // The function validates roles and statuses against a fixed list before it
-// updates a profile. "Intern" was missing from that list, so changing a person
-// to Intern returned "Unknown role or status (bad_input)".
+// updates a profile. "Intern" and "Parent/Guardian" must be listed or account
+// creation/update returns "Unknown role".
 //
 // Deploy with:
 //   SUPABASE_DEPLOY_FUNCTION slug=admin-users file_content=<this file>
@@ -40,6 +40,7 @@ const STAFF_ROLES = [
   "Program Director",
   "Coordinator",
   "Intern",
+  "Parent/Guardian",
 ];
 
 const ADMIN_ROLES = ["Super Admin", "School Admin", "CEO", "Founder"];

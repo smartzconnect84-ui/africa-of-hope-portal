@@ -54,6 +54,7 @@ import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import EnquiryInbox from "./portal/EnquiryInbox";
 import OneSignalAdminPanel from "./admin/OneSignalAdminPanel";
 import EngagementInbox from "./portal/EngagementInbox";
+import AuditLogPanel from "./portal/AuditLogPanel";
 import ResourcePreviewDialog from "./ResourcePreviewDialog";
 import { MessageCircle, HeartHandshake } from "lucide-react";
 
@@ -282,7 +283,7 @@ export default function OperationsHub({ personalOnly = false }: { personalOnly?:
       {tab === "enquiries" && <EnquiryInbox />}
   {tab === "support" && <EngagementInbox />}
 
-      {tab === "audit" && <section className={cn(panelClass, "p-4 sm:p-6")}><SectionHeader title="Audit readiness" subtitle="Controls available to keep operations accountable." /><div className="mt-5 grid gap-3 md:grid-cols-2">{[{ title: "Role-based access", body: "Every module follows the current permission matrix before exposing actions." }, { title: "Private document storage", body: "Files use signed URLs and are scoped to the signed-in profile." }, { title: "Exportable records", body: "Announcements and timetable records can be exported for review." }, { title: "Live data refresh", body: "The portal listens for Supabase changes and refreshes operational data." }].map((item) => <div key={item.title} className="flex gap-3 rounded-xl border border-slate-200 p-4"><ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" /><div><p className="font-medium text-slate-800">{item.title}</p><p className="mt-1 text-sm text-slate-500">{item.body}</p></div></div>)}</div></section>}
+      {tab === "audit" && <AuditLogPanel />}
     </div>
   );
 }

@@ -1,13 +1,28 @@
-import { Wifi, WifiOff } from "lucide-react";
+import { useState } from "react";
+import { RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { useOnlineStatus } from "@/aoh/lib/pwa";
+import { useOfflineQueue } from "@/aoh/lib/offlineQueue";
 
 /**
  * Honest connectivity notice: what still works offline and what genuinely
  * needs the network. It never claims a submission or payment went through.
+ * Saved items waiting to send are listed with a retry action.
  */
 export default function OfflineBanner() {
   const { online, restored } = useOnlineStatus();
-  if (online && !restored) return null;
+  const { items, pending, flush } = useOfflineQueue();
+  const [sending, setSending] = useState(false);
+  if (online && !restored && pending === 0) return null;
+
+  const lastLabel = items[items.length - 1]?.label;
+  const onRetry = async () => {
+    setSending(true);
+    try {
+      await flush();
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <div
@@ -31,13 +46,28 @@ export default function OfflineBanner() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.12em]">
-            {online ? "Back online" : "You are offline"}
+            {online ? (pending > 0 ? "Sending saved items" : "Back online") : "You are offline"}
           </p>
           <p className="mt-0.5 text-xs leading-5 text-white/85">
             {online
-              ? "Everything is connected again. Submit anything that was waiting."
-              : "Cached pages still open. Sign-in, applications, payments and portal data need internet — nothing is saved to the server until you reconnect."}
+              ? pending > 0
+                ? `${pending} item${pending === 1 ? "" : "s"} saved on this device ${pending === 1 ? "is" : "are"} waiting to send${lastLabel ? ` (latest: ${lastLabel})` : ""}. Retrying automatically.`
+                : "Everything is connected again. All saved items were sent."
+              : pending > 0
+                ? `${pending} item${pending === 1 ? "" : "s"} saved on this device ${pending === 1 ? "is" : "are"} waiting to send. They will be sent when you reconnect.`
+                : "Cached pages still open. Sign-in, applications, payments and portal data need internet — nothing is saved to the server until you reconnect."}
           </p>
+          {online && pending > 0 && (
+            <button
+              type="button"
+              onClick={() => void onRetry()}
+              disabled={sending}
+              className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/25 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3 w-3 ${sending ? "animate-spin" : ""}`} aria-hidden="true" />
+              {sending ? "Sending…" : "Send now"}
+            </button>
+          )}
         </div>
       </div>
     </div>

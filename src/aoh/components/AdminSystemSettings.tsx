@@ -10,6 +10,7 @@ import type { AppState, PortalNavModule, PortalThemeSettings, Role, SystemSettin
 import { PORTAL_VIEWS } from "../portalViews";
 import { THEME_PREVIEW } from "@/aoh/lib/portalTheme";
 import { Button } from "@/aoh/components/ui/button";
+import BackupStatusCard from "./admin/BackupStatusCard";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
 import { Textarea } from "@/aoh/components/ui/textarea";
@@ -260,7 +261,7 @@ export default function AdminSystemSettings() {
   const transactionCount =
     state.attendance.length + state.submissions.length + state.fees.length + state.certificates.length;
 
-  const staffRoles: Role[] = roleListFrom(state.roles).filter((r) => r !== "Student");
+  const staffRoles: Role[] = roleListFrom(state.roles).filter((r) => r !== "Student" && r !== "Parent/Guardian");
   const staff = state.users.filter((u) => staffRoles.includes(u.role) && u.status === "Active");
 
   return (
@@ -767,6 +768,7 @@ export default function AdminSystemSettings() {
                     {reloading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />} Reload
                   </Button>
                 </div>
+                <BackupStatusCard />
               </div>
             </div>
           </div>

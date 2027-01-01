@@ -1,5 +1,6 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { newId } from "@/aoh/lib/ids";
+import { enqueueOffline, registerQueueHandler } from "@/aoh/lib/offlineQueue";
 
 /**
  * Donations, volunteer sign-ups, partnership requests and applicant study
@@ -87,6 +88,56 @@ interface LooseClient {
 }
 const remote = supabase as unknown as LooseClient;
 
+const isDuplicateError = (message: string | undefined) => /duplicate key|already exists/i.test(message ?? "");
+
+async function syncSupportPledge(row: SupportPledge) {
+  const { error } = await remote.from("support_pledges").insert({
+    id: row.id,
+    kind: row.kind,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    amount: row.amount,
+    frequency: row.frequency,
+    method: row.method,
+    message: row.message,
+    status: row.status,
+    created_at: row.createdAt,
+  });
+  if (error && !isDuplicateError(error.message)) throw new Error(error.message ?? "Could not reach the server");
+  writeLocal(SUPPORT_KEY, readLocal<SupportPledge>(SUPPORT_KEY).map((r) => (r.id === row.id ? { ...r, synced: true } : r)));
+}
+
+async function syncStudyPlan(row: StudyPlanRequest) {
+  const { error } = await remote.from("study_plans").insert({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    program_id: row.programId,
+    program_title: row.programTitle,
+    mode: row.mode,
+    duration: row.duration,
+    registration_fee: row.registrationFee,
+    education_level: row.educationLevel,
+    intake: row.intake,
+    notes: row.notes,
+    status: row.status,
+    created_at: row.createdAt,
+  });
+  if (error && !isDuplicateError(error.message)) throw new Error(error.message ?? "Could not reach the server");
+  writeLocal(PLAN_KEY, readLocal<StudyPlanRequest>(PLAN_KEY).map((r) => (r.id === row.id ? { ...r, synced: true } : r)));
+}
+
+registerQueueHandler("support-pledge", async (payload) => {
+  const row = (payload as { row?: SupportPledge } | null)?.row;
+  if (row) await syncSupportPledge(row);
+});
+registerQueueHandler("study-plan", async (payload) => {
+  const row = (payload as { row?: StudyPlanRequest } | null)?.row;
+  if (row) await syncStudyPlan(row);
+});
+
 export interface SubmitResult {
   row: SupportPledge | StudyPlanRequest;
   stored: "remote" | "local";
@@ -120,6 +171,7 @@ export async function submitSupportPledge(
   if (remoteError) error = remoteError.message ?? "Could not reach the server";
   else row.synced = true;
   writeLocal(SUPPORT_KEY, [row, ...readLocal<SupportPledge>(SUPPORT_KEY)]);
+  if (!row.synced) enqueueOffline("support-pledge", `Support form from ${row.name || "visitor"}`, { row }, { dedupeKey: `support:${row.id}` });
   return { row, stored: row.synced ? "remote" : "local", error };
 }
 
@@ -153,6 +205,7 @@ export async function submitStudyPlan(
   if (remoteError) error = remoteError.message ?? "Could not reach the server";
   else row.synced = true;
   writeLocal(PLAN_KEY, [row, ...readLocal<StudyPlanRequest>(PLAN_KEY)]);
+  if (!row.synced) enqueueOffline("study-plan", `Study plan request from ${row.name || "visitor"}`, { row }, { dedupeKey: `study-plan:${row.id}` });
   return { row, stored: row.synced ? "remote" : "local", error };
 }
 

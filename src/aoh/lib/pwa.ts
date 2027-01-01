@@ -102,6 +102,24 @@ export function installGateApplies(): boolean {
   return true;
 }
 
+/* --------------------------------------------------- install gate bypass */
+
+const INSTALL_GATE_BYPASS_KEY = "aoh-install-gate-bypass";
+
+/** True when the visitor chose to continue in the browser instead of installing. */
+export function installGateBypassed(): boolean {
+  try { return localStorage.getItem(INSTALL_GATE_BYPASS_KEY) === "1"; } catch { return false; }
+}
+
+/** Remember the browser choice on this device so the gate does not return. */
+export function bypassInstallGate() {
+  try { localStorage.setItem(INSTALL_GATE_BYPASS_KEY, "1"); } catch { /* private mode */ }
+}
+
+export function resetInstallGateBypass() {
+  try { localStorage.removeItem(INSTALL_GATE_BYPASS_KEY); } catch { /* private mode */ }
+}
+
 /* ------------------------------------------------------------------ install */
 
 export function usePwaInstall() {

@@ -18,6 +18,8 @@ import {
 import Navigation from "./Navigation";
 import { useVisiblePortalViews, getPortalView } from "../portalViews";
 import AuthPortal, { type AuthTab } from "./AuthPortal";
+import MfaGate from "./MfaGate";
+import ErrorBoundary from "./ErrorBoundary";
 import PortalBulletinBanner from "./portal/PortalBulletinBanner";
 import PromotionSpotlight from "./promotions/PromotionSpotlight";
 import KnockProviderShell from "./notifications/KnockProviderShell";
@@ -485,6 +487,7 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
   const activeView = getPortalView(activeKey);
 
   return (
+    <MfaGate>
     <KnockProviderShell>
     <Navigation
       view={activeKey}
@@ -493,9 +496,11 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
       banner={<PortalBulletinBanner onOpen={() => setView("announcements")} />}
     >
       <div key={currentUser.id} className={activeKey === "messages" ? "flex min-h-0 min-w-0 max-w-full flex-1 flex-col" : "min-w-0 max-w-full"}>
-        <Suspense fallback={<div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
-          {activeView?.render(ctx)}
-        </Suspense>
+        <ErrorBoundary key={`${currentUser.id}:${activeKey}`} viewKey={activeKey}>
+          <Suspense fallback={<div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
+            {activeView?.render(ctx)}
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </Navigation>
     <FirstLoginLanguageDialog
@@ -506,5 +511,6 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
     <PromotionSpotlight surface="portal" role={currentUser.role} view={activeKey} />
     <PushPermissionPrompt />
     </KnockProviderShell>
+    </MfaGate>
   );
 }

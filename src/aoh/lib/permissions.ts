@@ -30,6 +30,7 @@ export const ROLES: Role[] = [
   "Coordinator",
   "Intern",
   "Student",
+  "Parent/Guardian",
 ];
 
 /** Live role names from the database directory, or the built-in fallback. */
@@ -216,6 +217,8 @@ const SCHOOL_ADMIN_PERMISSIONS: PermissionKey[] = [
 ];
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<Exclude<Role, "Super Admin">, PermissionKey[]> = {
+  // Read-only linked guardian view. Access is limited to the parent summary RPC.
+  "Parent/Guardian": [],
   "School Admin": SCHOOL_ADMIN_PERMISSIONS,
   Founder: SCHOOL_ADMIN_PERMISSIONS,
   CEO: SCHOOL_ADMIN_PERMISSIONS,

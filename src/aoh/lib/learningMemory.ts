@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { enqueueOffline, registerQueueHandler } from "@/aoh/lib/offlineQueue";
 
 export interface LearningMemory {
   user_id: string; unit_id: string; program_id: string; lesson_title: string;
@@ -102,8 +103,9 @@ function rebaseRow(row: LearningMemory, base: LearningMemory | undefined, remote
   return next;
 }
 
-async function flushUser(userId: string, owner: { current?: string }, setNotice: (message: string) => void) {
-  if (flushing.has(userId)) return;
+async function flushUser(userId: string, owner: { current?: string }, setNotice: (message: string) => void): Promise<boolean> {
+  if (flushing.has(userId)) return true;
+  let ok = true;
   flushing.add(userId);
   try {
     for (let guard = 0; guard < 20; guard++) {
@@ -133,11 +135,20 @@ async function flushUser(userId: string, owner: { current?: string }, setNotice:
       setNotice("Saved to your account.");
     }
   } catch {
+    ok = false;
     if (owner.current === userId) setNotice("Saved on this device only. Account sync is unavailable; check your connection or ask an administrator to apply the learning-memory migration.");
   } finally {
     flushing.delete(userId);
   }
+  return ok;
 }
+
+registerQueueHandler("learning-sync", async (payload) => {
+  const userId = String((payload as { userId?: string } | null)?.userId ?? "");
+  if (!userId) return;
+  const ok = await flushUser(userId, { current: userId }, () => undefined);
+  if (!ok) throw new Error("Learning progress is still saved on this device only.");
+});
 
 /** Local writes are immediate; a missing migration/offline connection never looks like cloud sync. */
 export function useLearningMemory(userId?: string) {
@@ -216,7 +227,9 @@ export function useLearningMemory(userId?: string) {
     try { store(userId, [...local.filter((r) => r.unit_id !== unit.id), row]); }
     catch { setNotice("This browser cannot save your learning position. Enable browser storage and retry."); return; }
     setNotice("Saved on this device. Syncing to your account…");
-    void flushUser(userId, owner, setNotice);
+    void flushUser(userId, owner, setNotice).then((ok) => {
+      if (!ok) enqueueOffline("learning-sync", "Learning progress", { userId }, { dedupeKey: `learning:${userId}` });
+    });
   }, [userId]);
   /** Remove saved rows for lessons that are no longer available (local cache + account). */
   const forget = useCallback(async (unitIds: string[]) => {

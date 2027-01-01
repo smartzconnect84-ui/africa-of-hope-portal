@@ -54,6 +54,7 @@ const TeacherDashboard = lazy(() => import("./components/AdminTeacherViews").the
 const AttendanceSheet = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.AttendanceSheet })));
 const GradeEvaluation = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.GradeEvaluation })));
 const StudentPortal = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.StudentPortal })));
+const ParentDashboard = lazy(() => import("./components/parent/ParentDashboard"));
 const StudentAssignments = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.StudentAssignments })));
 const FeeRegister = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.FeeRegister })));
 const CertificateStudio = lazy(() => import("./components/CertificateVerification").then((m) => ({ default: m.CertificateStudio })));
@@ -249,6 +250,7 @@ function PeopleHub({ ctx }: { ctx: PortalViewContext }) {
 
 function DashboardView({ role }: { role: Role | null }) {
   if (role === "Student") return <StudentPortal />;
+  if (role === "Parent/Guardian") return <ParentDashboard />;
   if (role === "Teacher-Instructor") return <TeacherDashboard />;
   if (role === "Admission Officer") return <PeopleManagement initialTab="applicants" />;
   if (role === "Customer Care Officer") return <Helpdesk key="dashboard-helpdesk" />;
@@ -553,7 +555,7 @@ export const PORTAL_VIEWS: PortalView[] = [
   {
     key: "dashboard",
     label: (ctx) =>
-      ctx.role === "Student" ? "My Portal" : ctx.role === "Teacher-Instructor" ? "My Workspace" : "Dashboard",
+      ctx.role === "Student" ? "My Portal" : ctx.role === "Parent/Guardian" ? "My Children" : ctx.role === "Teacher-Instructor" ? "My Workspace" : "Dashboard",
     icon: LayoutDashboard,
     visible: () => true,
     render: (ctx) => <DashboardView role={ctx.role} />,

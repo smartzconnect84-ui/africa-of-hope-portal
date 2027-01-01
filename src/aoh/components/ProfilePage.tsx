@@ -20,6 +20,7 @@ import { INPUT_CLASS, newPasswordErrors } from "@/aoh/lib/forms";
 import UserAvatar from "./UserAvatar";
 import ReminderSettings from "./academic/ReminderSettings";
 import OneSignalPanel from "./notifications/OneSignalPanel";
+import MfaPanel from "./MfaPanel";
 import ResourcePreviewDialog from "./ResourcePreviewDialog";
 import { accountId } from "@/aoh/lib/identifiers";
 import { useUploadPercent } from "@/aoh/lib/uploadProgress";
@@ -73,7 +74,12 @@ export default function ProfilePage() {
 
       {tab === "details" && <DetailsForm key={currentUser.id} user={currentUser} />}
       {tab === "documents" && <DocumentsPanel user={currentUser} />}
-      {tab === "security" && <SecurityPanel user={currentUser} />}
+      {tab === "security" && (
+        <div className="space-y-5">
+          <SecurityPanel user={currentUser} />
+          <MfaPanel user={currentUser} />
+        </div>
+      )}
       {tab === "device" && <DeviceSettings />}
     </div>
   );

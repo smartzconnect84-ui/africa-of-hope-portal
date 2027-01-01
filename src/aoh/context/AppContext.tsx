@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { notify } from "@/aoh/lib/notifications";
+import { logActivity } from "@/aoh/lib/activityLog";
 import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import { fetchState, mergeThemeSettings, mergeWebsiteSettings, persistSettingsPatch, settingsRow, today, uid, type Row } from "@/aoh/data/liveData";
 import type {
@@ -489,10 +490,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return error.message;
         }
         if (!data.user) return "The server did not create a sign-in session. Please retry.";
+        void logActivity("login", "session", data.user.id, "Signed in to the portal");
         // Auth events establish identity and trigger a fresh, isolated read.
         return null;
       },
       logout: () => {
+        if (currentUser) void logActivity("logout", "session", currentUser.id, "Signed out of the portal");
         identityRef.current = null;
         refreshVersion.current += 1;
         stateRef.current = initialState;

@@ -3,7 +3,7 @@ import { AlertTriangle, Check, Clipboard, Download, RefreshCw, Share, Smartphone
 import { useApp } from "../../context/AppContext";
 import { resolvedPwa } from "@/aoh/lib/publicSettingsValidation";
 import { DEFAULT_PWA } from "@/aoh/data/publicPresentation";
-import { installGateApplies, usePwaInstall } from "@/aoh/lib/pwa";
+import { bypassInstallGate, installGateApplies, installGateBypassed, usePwaInstall } from "@/aoh/lib/pwa";
 
 const FALLBACK_ICON = "/icons/icon-192.png";
 
@@ -106,14 +106,23 @@ export default function InstallPrompt() {
   const heading = pwa.installTitle.replace(/\{app\}/gi, appName);
   const customSteps = pwa.installSteps.trim();
   const [gateActive, setGateActive] = useState(false);
+  const [bypassed, setBypassed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [checkingAgain, setCheckingAgain] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
-  useEffect(() => { setGateActive(installGateApplies()); }, []);
+  useEffect(() => {
+    setGateActive(installGateApplies());
+    setBypassed(installGateBypassed());
+  }, []);
 
-  if (!gateActive || pwa.requireInstall === false || installed || checking) return null;
+  if (!gateActive || bypassed || pwa.requireInstall === false || installed || checking) return null;
+
+  const onContinueInBrowser = () => {
+    bypassInstallGate();
+    setBypassed(true);
+  };
 
   const onInstall = async () => {
     setBusy(true);
@@ -229,6 +238,18 @@ export default function InstallPrompt() {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {note}
             </p>
           )}
+
+          <button
+            type="button"
+            onClick={onContinueInBrowser}
+            data-install-continue="true"
+            className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl border border-white/25 px-4 text-sm font-medium text-white/90 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+          >
+            Continue in browser
+          </button>
+          <p className="mt-2 text-center text-xs leading-5 text-white/55">
+            You can install the app later from your browser menu.
+          </p>
 
           <p className="mt-5 flex items-center gap-1.5 text-xs leading-5 text-white/55">
             <Check className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" aria-hidden="true" />
