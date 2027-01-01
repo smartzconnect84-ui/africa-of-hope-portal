@@ -172,7 +172,7 @@ export interface ProgramPopupSettings {
 }
 export const DEFAULT_PROGRAM_POPUP: ProgramPopupSettings = {
   enabled: true,
-  badge: 'Admissions open',
+  badge: 'Cohort-3 opens Jan 15, 2027',
   categoryFallback: 'Certificate programme',
   descriptionFallback: 'Practical, mentor-supported training with a verifiable certificate.',
   title: '',

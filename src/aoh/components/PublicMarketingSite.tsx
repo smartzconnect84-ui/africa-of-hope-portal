@@ -1011,7 +1011,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-5 text-center text-[12px] leading-relaxed text-slate-600 sm:px-6 md:flex-row md:justify-between md:gap-5 md:text-left lg:px-8">
             <p className="max-w-2xl break-words text-balance md:flex-1">{footerCopyright}</p>
             <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 md:w-auto md:shrink-0 md:justify-end">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> Admissions {settings.academicYear || "2027/2028"} are open</span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> Cohort-3 opens Jan 15, 2027</span>
             </div>
           </div>
         </div>

@@ -160,7 +160,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
     timerRef.current = window.setTimeout(maybeShow, repeatDelayMs);
   };
 
-  const badge = saved.badge?.trim() || t("Admissions open");
+  const badge = saved.badge?.trim() || "Cohort-3 opens Jan 15, 2027";
   const category = program?.category || saved.categoryFallback?.trim() || t("Certificate programme");
   const title = saved.title?.trim() || program?.title || "";
   const description =

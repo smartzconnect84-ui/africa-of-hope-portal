@@ -419,7 +419,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
           >
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-white/25 bg-black/35 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-white/85 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: GOLD }} aria-hidden="true" />
-              Admissions 2027/2028
+              Cohort-3 opens Jan 15, 2027
             </div>
 
             {brandCards.map(({ icon: Icon, title, body }) => (

@@ -192,7 +192,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
                       closed ? (
                         <><span className="font-semibold">Closed:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""} is no longer accepting applications.</>
                       ) : (
-                        <><span className="font-semibold">Admissions open:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""}</>
+                        <><span className="font-semibold">Cohort-3 opens Jan 15, 2027:</span> {fp.title}{crash ? ` · ${durationLabel(fp)}` : ""}</>
                       )
                     ) : (
                       "Register your interest and our team will guide you."

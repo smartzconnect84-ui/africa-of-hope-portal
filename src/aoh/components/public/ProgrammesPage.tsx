@@ -89,7 +89,7 @@ export default function ProgrammesPage({
             transition={{ duration: 0.45 }}
             className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-black"
           >
-            <Sparkles className="h-3.5 w-3.5" /> Admission 2027/2028 is open
+            <Sparkles className="h-3.5 w-3.5" /> Cohort-3 opens January 15, 2027
           </motion.p>
           <motion.p
             initial={{ opacity: 0, y: 16 }}

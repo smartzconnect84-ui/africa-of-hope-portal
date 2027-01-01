@@ -62,7 +62,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "Choose your course, duration and how you study.",
-      eyebrow: "Admission 2027/2028 is open",
+      eyebrow: "Cohort-3 opens January 15, 2027",
       subtitle: "Two-week, one-month, three-month and six-month tracks.",
       body: "Strictly online cohorts meet 2 hours a session, 2 days a week; blended cohorts add compulsory Friday 2:00–4:00 PM on-site training; on-site cohorts meet every Saturday, 10:00 AM – 4:00 PM; self-paced students choose any 2 days (Mon–Sat), 2 hours daily. Tuition-free: you only pay the registration package. Every student submits a training plan for administrative approval before enrolment.",
       image: "",
@@ -78,7 +78,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "Admissions: start with your training plan.",
-      eyebrow: "Admissions 2027/2028 is open",
+      eyebrow: "Admissions open · Cohort-3 opens January 15, 2027",
       subtitle: "Apply online, submit your training plan and start after approval.",
       body: "Every student submits a training plan for administrative approval. Four learning arrangements: Strictly Online Cohort-Based (2 hours per session, 2 days a week: Mon & Wed, Tue & Thu, or Fri & Sat), Blended Online/On-Site (one online day Mon–Thu plus compulsory Friday 2:00–4:00 PM on-site), Strictly On-Site Cohort-Based (every Saturday, 10:00 AM – 4:00 PM), and Self-Paced Learning (any 2 days Mon–Sat, 2 hours daily). Complete within the course duration and receive your certificate.",
       image: "",

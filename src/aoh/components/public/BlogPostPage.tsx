@@ -185,7 +185,7 @@ export default function BlogPostPage({ slug, onApply }: { slug: string; onApply?
                   {program
                     ? closed
                       ? `${crashProgram ? "Crashed course" : "Programme"} closed for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
-                      : `Admissions open for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
+                      : `Cohort-3 opens Jan 15, 2027 for ${program.title}${crashProgram ? ` · ${durationLabel(crashProgram)}` : ""}.`
                     : "Register your interest and our team will guide you."}
                 </p>
               </div>

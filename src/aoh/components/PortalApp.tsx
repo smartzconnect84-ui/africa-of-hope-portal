@@ -159,7 +159,7 @@ function PendingNotice({ user, onSignOut }: { user: User; onSignOut: () => void 
                 Welcome to the 2027/2028 Academic Year!
               </h2>
               <p className="mt-2 max-w-4xl text-sm leading-6 text-black/70 sm:text-[15px] sm:leading-7">
-                Admissions for the 2027/2028 academic year are officially open. Prospective students are invited to submit their applications online through our Admissions Portal. Our Admissions Team will review your application and contact you regarding the next steps.
+                Admissions for the 2027/2028 academic year are open. Cohort-3 classes and blended learning begin January 15, 2027. Self-paced learning can start now after your training plan is approved. Prospective students are invited to submit their applications online through our Admissions Portal. Our Admissions Team will review your application and contact you regarding the next steps.
               </p>
             </div>
           </div>

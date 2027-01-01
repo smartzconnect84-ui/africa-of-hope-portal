@@ -17,7 +17,7 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void; onLog
       <StaticPageHero
         image={state.websiteSettings.pageImages?.["admissions"]}
         alt="Admissions"
-        eyebrow="Admissions 2027/2028 is open"
+        eyebrow="Admissions open · Cohort-3 opens January 15, 2027"
         title="Admissions"
         description="Choose from four learning arrangements: strictly online cohort, blended online/on-site cohort, strictly on-site cohort or self-paced learning. Every student submits a training plan for administrative approval, is enrolled in the right cohort list on approval, and receives a certificate on completion."
       >
