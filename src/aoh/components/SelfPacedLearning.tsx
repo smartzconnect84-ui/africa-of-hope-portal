@@ -717,6 +717,25 @@ export default function SelfPacedLearning() {
   const statusLabel = (status: string) => status.replace(/_/g, " ");
   const myParticipations = participations.filter((p) => p.userId === currentUser?.id);
   const pendingApprovals = studentParticipations.filter((p) => p.status === "pending_approval");
+  const activeStudentGroups = useMemo(() => {
+    const map = new Map<string, { key: string; userId: string; name: string; email: string; programs: string[] }>();
+    for (const p of studentParticipations) {
+      if (p.status !== "active") continue;
+      const user = userById.get(p.userId);
+      const email = (user?.email ?? "").trim();
+      // One row per student email, with every active self-paced course listed.
+      const key = email.toLowerCase() || p.userId;
+      const name = user?.name || "Student";
+      const program = programById.get(p.programId)?.title || "Course";
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, { key, userId: p.userId, name, email, programs: [program] });
+      } else if (!existing.programs.includes(program)) {
+        existing.programs.push(program);
+      }
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email));
+  }, [studentParticipations, userById, programById]);
   const viewerMaterial = selfPacedMaterial();
   const viewerState = viewerResource ? (readerResources(readerStates[viewerResource.weekId])[viewerResource.id] ?? {}) : {};
   const viewerMemory: LearningMemory | null = viewerResource && viewerMaterial && currentUser ? {
@@ -947,23 +966,30 @@ export default function SelfPacedLearning() {
         <>
           <section className={panelClass + " p-4 sm:p-6"}>
             <h3 className="font-semibold text-slate-900">Participating Students</h3>
-            <p className="mt-1 text-sm text-slate-500">Monitor self-paced learners and their weekly progress.</p>
-            {studentParticipations.filter((p) => p.status === "active" || p.status === "pending_approval").length === 0 ? (
+            <p className="mt-1 text-sm text-slate-500">One row per active student email, with all active self-paced courses listed. Pending approvals stay separate.</p>
+            {activeStudentGroups.length === 0 && pendingApprovals.length === 0 ? (
               <p className="mt-2 text-xs text-slate-500">No participants yet.</p>
             ) : (
               <div className="mt-3 grid gap-2">
-                {studentParticipations.filter((p) => p.status === "active" || p.status === "pending_approval").map((p) => (
+                {activeStudentGroups.map((g) => (
+                  <div key={`active:${g.key}`} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-800">{g.name}</p>
+                      <p className="break-words text-xs text-slate-500">{g.programs.join(", ")} · active</p>
+                      {g.email && <p className="break-all text-[11px] text-slate-400">{g.email}</p>}
+                    </div>
+                  </div>
+                ))}
+                {pendingApprovals.map((p) => (
                   <div key={p.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-800">{learnerName(p.userId)}</p>
                       <p className="break-words text-xs text-slate-500">{programTitle(p.programId)} · {statusLabel(p.status)}</p>
                       {learnerEmail(p.userId) && <p className="break-all text-[11px] text-slate-400">{learnerEmail(p.userId)}</p>}
                     </div>
-                    {p.status === "pending_approval" && (
-                      <Button size="sm" className="shrink-0" disabled={busy} onClick={() => void handleApproveParticipation(p)}>
-                        <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Approve
-                      </Button>
-                    )}
+                    <Button size="sm" className="shrink-0" disabled={busy} onClick={() => void handleApproveParticipation(p)}>
+                      <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Approve
+                    </Button>
                   </div>
                 ))}
               </div>
