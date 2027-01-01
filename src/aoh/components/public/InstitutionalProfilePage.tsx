@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import {
-  ArrowDownToLine, CalendarDays, Clock3, Download, FileText, Globe, Loader2, MapPin, MonitorPlay, Printer, RefreshCw,
+  ArrowDownToLine, CalendarDays, Clock3, Download, FileText, Globe, Handshake, Loader2, MapPin, MonitorPlay, Printer, RefreshCw,
 } from "lucide-react";
 import { fetchPublishedInstitutionalProfile } from "@/aoh/lib/institutionalProfile";
 import { createDefaultInstitutionalProfile } from "@/aoh/data/institutionalProfileDefaults";
@@ -210,6 +210,9 @@ export default function InstitutionalProfilePage() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2.5">
+                  <a href="/?section=support&support=partner" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-amber-300">
+                    <Handshake className="h-4 w-4" /> Partner with us
+                  </a>
                   <button type="button" onClick={scrollOnline} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 bg-transparent px-4 text-sm font-semibold text-white transition hover:bg-white/10">
                     <Globe className="h-4 w-4" /> Read Online
                   </button>
@@ -326,6 +329,20 @@ export default function InstitutionalProfilePage() {
                 />
               </div>
             </main>
+          </div>
+          <div className="mt-10 rounded-2xl bg-[#0A2A16] px-6 py-8 text-white sm:px-10">
+            <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Work with us</p>
+                <h2 className="mt-1.5 text-2xl font-bold">Let us build stronger communities together.</h2>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-50/85">
+                  Bring your organisation, skills or support to our work in Liberia.
+                </p>
+              </div>
+              <a href="/?section=support&support=partner" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-amber-300">
+                <Handshake className="h-4 w-4" /> Partner with us
+              </a>
+            </div>
           </div>
         </div>
       ) : null}
