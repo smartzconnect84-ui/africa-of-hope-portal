@@ -6,6 +6,7 @@ const CARDS = [
     mode: "online",
     heading: "Online Cohort",
     subheading: "Live classes. Strictly online.",
+    opening: "Opens January 15, 2027 · Cohort-3",
     schedule: "2 hours · 2 days a week",
     detail: "Join live classes from anywhere. Choose Monday & Wednesday, Tuesday & Thursday, or Friday & Saturday.",
     meta: "Morning, afternoon or evening sessions",
@@ -17,6 +18,7 @@ const CARDS = [
     mode: "blended",
     heading: "Blended Cohort",
     subheading: "Online study plus hands-on practice.",
+    opening: "Opens January 15, 2027 · Cohort-3",
     schedule: "1 online day + Friday on-site",
     detail: "One 2-hour online class each week and compulsory practical training every Friday, 2:00–4:00 PM.",
     meta: "Monrovia and BoysTown sites",
@@ -28,6 +30,7 @@ const CARDS = [
     mode: "onsite",
     heading: "On-Site Cohort",
     subheading: "Practical training every Saturday.",
+    opening: "Opens January 15, 2027 · Cohort-3",
     schedule: "Every Saturday · 10:00 AM – 4:00 PM",
     detail: "Six hours of guided, hands-on training each week at the Monrovia or BoysTown Training Site.",
     meta: "Monrovia and BoysTown sites",
@@ -39,6 +42,7 @@ const CARDS = [
     mode: "self_paced",
     heading: "Self-Paced",
     subheading: "Learn on your own schedule.",
+    opening: "Open now — start immediately",
     schedule: "Any 2 days · 2 hours daily",
     detail: "Study online with videos, manuals, readings and weekly modules. No live classes are required.",
     meta: "Choose any 2 days from Monday to Saturday",
@@ -82,6 +86,7 @@ export default function LearningArrangementCards() {
 
                 <h3 className="mt-4 text-[1.35rem] font-extrabold leading-tight tracking-tight text-emerald-950">{card.heading}</h3>
                 <p className="mt-1.5 text-sm font-bold leading-5 text-emerald-800">{card.subheading}</p>
+                <p className="mt-1 text-xs font-bold leading-5 text-amber-700">{card.opening}</p>
 
                 <span className={`mt-4 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ring-1 ${card.chip}`}>
                   <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />

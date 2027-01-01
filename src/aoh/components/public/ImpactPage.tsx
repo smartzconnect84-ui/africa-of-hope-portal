@@ -167,8 +167,8 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
       <section className="bg-[#f6f8f7] pb-8 pt-1 sm:pb-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-950 p-8 text-white sm:p-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Join the next cohort</p>
-            <h2 className="mt-3 max-w-2xl text-2xl font-bold leading-tight sm:text-3xl">Start a practical certificate — online anytime or onsite with a cohort.</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Join Cohort-3</p>
+            <h2 className="mt-3 max-w-2xl text-2xl font-bold leading-tight sm:text-3xl">Start self-paced learning now, or join Cohort-3 on January 15, 2027.</h2>
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 type="button"

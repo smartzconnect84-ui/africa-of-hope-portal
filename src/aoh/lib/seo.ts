@@ -31,7 +31,7 @@ export const SEO_FAQS = [
   },
   {
     q: "How do admissions work?",
-    a: "Admissions for 2027/2028 are open. Every student submits a training plan for administrative approval and is enrolled only after approval. Strictly Online Cohort-Based: 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat; Morning, Afternoon or Evening WAT). Blended Online/On-Site: one online day (Mon–Thu) plus compulsory Friday 2:00–4:00 PM on-site. Strictly On-Site Cohort-Based: every Saturday, 10:00 AM – 4:00 PM. Self-Paced Learning: any 2 days (Mon–Sat), 2 hours daily. Finish within the course duration to receive your certificate. Apply online in minutes from the Admissions page.",
+    a: "Admissions for 2027/2028 are open. Cohort-based and blended learning open on January 15, 2027 as Cohort-3. Self-paced learning is open now. Every student submits a training plan for administrative approval and is enrolled only after approval. Strictly Online Cohort-Based: 2 hours per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat; Morning, Afternoon or Evening WAT). Blended Online/On-Site: one online day (Mon–Thu) plus compulsory Friday 2:00–4:00 PM on-site. Strictly On-Site Cohort-Based: every Saturday, 10:00 AM – 4:00 PM. Self-Paced Learning: any 2 days (Mon–Sat), 2 hours daily. Finish within the course duration to receive your certificate. Apply online in minutes from the Admissions page.",
   },
   {
     q: "Who is AFRICA OF HOPE for, and what does it not do?",

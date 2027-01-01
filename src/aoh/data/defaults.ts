@@ -35,13 +35,13 @@ export const defaultSettings: SystemSettings = {
   accreditationNo: "NBTE/ACC/2024/0491",
   currency: "$",
   academicYear: "2027/2028",
-  semester: "First Semester",
+  semester: "Cohort-3 opens January 15, 2027",
   selfRegistrationOpen: true,
   studentIdPrefix: "AOH-STU",
   passMark: 60,
   minAttendance: 75,
   sitePublished: true,
-  marketingBanner: "Admissions for the 2027/2028 intake are now open. Apply online in minutes.",
+  marketingBanner: "Admissions for the 2027/2028 intake are open. Cohort-3 opens January 15, 2027. Apply online in minutes.",
   intakeStatus: "Open",
   featuredProgramIds: [],
   assistantEnabled: true,
@@ -92,7 +92,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
   academyName: "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES",
   tagline: "",
   announcementText:
-    "Admissions for the 2027/2028 intake are now open. Apply online in minutes.",
+    "Admissions for the 2027/2028 intake are open. Cohort-3 opens January 15, 2027. Apply online in minutes.",
   announcementEnabled: true,
   heroSlides: [
     {
@@ -156,7 +156,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
       id: "faq-1",
       question: "When does the next intake begin?",
       answer:
-        "Classes begin at the start of each semester. Check the admissions banner for the current intake status.",
+        "Cohort-based and blended learning open on January 15, 2027 as Cohort-3. Self-paced learning is open now and starts immediately.",
     },
     {
       id: "faq-2",

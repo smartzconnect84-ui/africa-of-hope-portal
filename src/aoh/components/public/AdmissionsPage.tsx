@@ -66,8 +66,8 @@ export default function AdmissionsPage({ onApply }: { onApply: () => void; onLog
       <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-3">
           <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-900/10">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><MonitorSmartphone className="h-4 w-4" /> Enrol anytime</p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Strictly online and self-paced plans can start once your training plan is approved. Blended and on-site cohorts follow site availability.</p>
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><MonitorSmartphone className="h-4 w-4" /> Cohort-3 opens January 15, 2027</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Self-paced learning is open now and can start once your training plan is approved. Strictly online, blended and on-site cohorts open on January 15, 2027 as Cohort-3.</p>
           </div>
           <div className="rounded-xl bg-white p-4 ring-1 ring-emerald-900/10">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700"><CalendarCheck2 className="h-4 w-4" /> Plan your training week</p>

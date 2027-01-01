@@ -200,7 +200,7 @@ export const DEFAULT_BROCHURE: BrochureContent = {
         {
           id: "b-intake",
           type: "text",
-          text: "**Intake:** Admissions for 2027/2028 are open. Classes begin in the first week of January. Every student starts after their training plan is approved.",
+          text: "**Intake:** Admissions for 2027/2028 are open. Cohort-based and blended learning open on January 15, 2027 as Cohort-3. Self-paced learning is open now. Every student starts after their training plan is approved.",
         },
         {
           id: "b-plan-approval",
@@ -287,8 +287,9 @@ export const DEFAULT_BROCHURE: BrochureContent = {
           head: ["Item", "Detail"],
           rows: [
             ["Academic year", "2027/2028"],
-            ["Intake status", "Open — closing soon"],
-            ["Classes begin", "First week of January"],
+            ["Intake status", "Open"],
+            ["Classes begin", "January 15, 2027 (Cohort-3)"],
+            ["Self-paced learning", "Open now — starts immediately"],
             ["Training plan enrolment", "After administrative approval (all arrangements)"],
             ["Online cohort days", "2 days a week: Mon & Wed, Tue & Thu, or Fri & Sat (2 hours per session)"],
             ["Blended physical day", "Every Friday, 2:00 PM – 4:00 PM on-site (compulsory)"],
