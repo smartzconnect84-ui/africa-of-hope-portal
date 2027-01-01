@@ -32,10 +32,10 @@ import AboutPage from "./public/AboutPage";
 import TeamPage, { TeamProfiles } from "./public/TeamPage";
 import CookieConsent from "./public/CookieConsent";
 import BlogListPage from "./public/BlogListPage";
+import InstitutionalProfilePage from "./public/InstitutionalProfilePage";
 const BlogPostPage = lazy(() => import("./public/BlogPostPage"));
 const VerifyPage = lazy(() => import("./public/VerifyPage"));
 const TransparencyLibrary = lazy(() => import("./public/TransparencyLibrary"));
-const InstitutionalProfilePage = lazy(() => import("./public/InstitutionalProfilePage"));
 const ImpactPage = lazy(() => import("./public/ImpactPage"));
 import { ScrollReveal, StaggerGroup } from "./public/motion";
 import { buttonMotionProps, fadeUpVariants } from "./public/motionConstants";
@@ -780,11 +780,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
               <TransparencyLibrary />
             </Suspense>
           )}
-          {view.type === "institutional-profile" && (
-            <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading the institutional profile…</section>}>
-              <InstitutionalProfilePage />
-            </Suspense>
-          )}
+          {view.type === "institutional-profile" && <InstitutionalProfilePage />}
           {view.type === "impact" && (
             <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading impact stories…</section>}>
               <ImpactPage onApply={openApply} />
