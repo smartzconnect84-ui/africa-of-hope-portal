@@ -76,6 +76,19 @@ interface ConflictRow {
   time: string;
 }
 
+type ModeStudentListRow = {
+  key: string;
+  studentId: string;
+  name: string;
+  email: string;
+  code: string;
+  courses: string[];
+  date: string;
+  sources: string[];
+};
+
+type ModeListAccumulator = ModeStudentListRow & { dateMs: number };
+
 function scanApproved(plans: TrainingPlan[], nameOf: (id: string) => string, titleOf: (id: string) => string): ConflictRow[] {
   const rows: ConflictRow[] = [];
   const approved = plans.filter((p) => p.status === "approved");
@@ -238,36 +251,75 @@ export default function TrainingPlanAdmin({
   const filteredPlans = plans.filter((p) => statusFilter === "all" || p.status === statusFilter);
 
   /* ------------------------- mode student lists ------------------------- */
-  const listRows = useMemo(() => {
-    if (listMode === "self_paced") {
-      return selfPaced
-        .filter((r) => r.status === "active")
-        .map((r) => ({
-          key: r.id,
-          studentId: r.user_id,
-          name: nameOf(r.user_id),
-          code: studentCode(r.user_id),
-          course: titleOf(r.program_id),
-          date: r.approved_at ?? r.selected_at,
-          source: "Self-Paced Student List",
+  const modeLists = useMemo<Record<LearningMode, ModeStudentListRow[]>>(() => {
+    const maps: Record<LearningMode, Map<string, ModeListAccumulator>> = {
+      online: new Map(),
+      blended: new Map(),
+      onsite: new Map(),
+      self_paced: new Map(),
+    };
+    const add = (mode: LearningMode, studentId: string, course: string, date: string | null, source: string) => {
+      const user = userOf(studentId);
+      const email = (user?.email ?? "").trim();
+      // One student = one email = one row in every mode list, even with many courses.
+      const key = email.toLowerCase() || studentId;
+      const map = maps[mode];
+      const dateMs = date ? Date.parse(date) || 0 : 0;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          key: `${mode}:${key}`,
+          studentId,
+          name: nameOf(studentId),
+          email,
+          code: studentCode(studentId),
+          courses: [course],
+          date: date ?? "",
+          dateMs,
+          sources: [source],
+        });
+        return;
+      }
+      if (!existing.courses.includes(course)) existing.courses.push(course);
+      if (!existing.sources.includes(source)) existing.sources.push(source);
+      if (dateMs > existing.dateMs) {
+        existing.dateMs = dateMs;
+        existing.date = date ?? "";
+      }
+    };
+    for (const r of roster) {
+      const cohort = modeCohorts.find((c) => c.id === r.cohort_id);
+      if (!cohort?.learning_mode) continue;
+      add(
+        cohort.learning_mode,
+        r.student_id,
+        titleOf(cohort.program_id),
+        r.enrolled_at,
+        r.enrollment_source === "training_plan" ? "Auto-enrolled on approval" : r.enrollment_source || "Enrolled",
+      );
+    }
+    for (const r of selfPaced) {
+      if (r.status !== "active") continue;
+      add("self_paced", r.user_id, titleOf(r.program_id), r.approved_at ?? r.selected_at, "Self-Paced Student List");
+    }
+    const out = {} as Record<LearningMode, ModeStudentListRow[]>;
+    for (const m of MODE_CARDS) {
+      out[m.mode] = [...maps[m.mode].values()]
+        .sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email))
+        .map((row) => ({
+          key: row.key,
+          studentId: row.studentId,
+          name: row.name,
+          email: row.email,
+          code: row.code,
+          courses: row.courses,
+          date: row.date,
+          sources: row.sources,
         }));
     }
-    const cohortIds = new Set(modeCohorts.filter((c) => c.learning_mode === listMode).map((c) => c.id));
-    return roster
-      .filter((r) => cohortIds.has(r.cohort_id))
-      .map((r) => {
-        const cohort = modeCohorts.find((c) => c.id === r.cohort_id);
-        return {
-          key: `${r.cohort_id}-${r.student_id}`,
-          studentId: r.student_id,
-          name: nameOf(r.student_id),
-          code: studentCode(r.student_id),
-          course: cohort ? titleOf(cohort.program_id) : "Course",
-          date: r.enrolled_at,
-          source: r.enrollment_source === "training_plan" ? "Auto-enrolled on approval" : r.enrollment_source || "Enrolled",
-        };
-      });
-  }, [listMode, selfPaced, modeCohorts, roster, nameOf, studentCode, titleOf]);
+    return out;
+  }, [roster, selfPaced, modeCohorts, nameOf, studentCode, titleOf, userOf]);
+  const listRows = modeLists[listMode];
 
   /* ------------------------- weekly timetable ------------------------- */
   const timetableSlots: TimetableEntry[] = useMemo(
@@ -457,9 +509,7 @@ export default function TrainingPlanAdmin({
         <div className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {MODE_CARDS.map((m) => {
-              const count = m.mode === "self_paced"
-                ? selfPaced.filter((r) => r.status === "active").length
-                : roster.filter((r) => modeCohorts.some((c) => c.id === r.cohort_id && c.learning_mode === m.mode)).length;
+              const count = modeLists[m.mode].length;
               const active = listMode === m.mode;
               return (
                 <button key={m.mode} type="button" onClick={() => setListMode(m.mode)}
@@ -475,25 +525,26 @@ export default function TrainingPlanAdmin({
           </div>
           <div className={cn(panelClass, "p-4")}>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Users className="h-4 w-4 text-emerald-700" /> {modeMeta(listMode).short} Student List <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{listRows.length}</span></h3>
-            <p className="mt-1 text-xs text-slate-500">Students are added automatically when an administrator approves their training plan. Pending, rejected and superseded plans never appear here.</p>
+            <p className="mt-1 text-xs text-slate-500">One row per student email. A student in several courses appears once, with all courses listed. Students are added automatically when an administrator approves their training plan. Pending, rejected and superseded plans never appear here.</p>
             {listRows.length === 0 ? (
               <div className="mt-4"><EmptyState icon={Users} title={`No active students in the ${modeMeta(listMode).short} Student List yet`} hint="Approved plans for this learning mode will enrol students here automatically." /></div>
             ) : (
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-xs">
+                <table className="w-full min-w-[760px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
-                      <th className="px-2 py-2">Student</th><th className="px-2 py-2">Student ID</th><th className="px-2 py-2">Course</th><th className="px-2 py-2">Enrolled</th><th className="px-2 py-2">Source</th>
+                      <th className="px-2 py-2">Student</th><th className="px-2 py-2">Email</th><th className="px-2 py-2">Student ID</th><th className="px-2 py-2">Courses</th><th className="px-2 py-2">Enrolled</th><th className="px-2 py-2">Source</th>
                     </tr>
                   </thead>
                   <tbody>
                     {listRows.map((r) => (
                       <tr key={r.key} className="border-b border-slate-100">
                         <td className="px-2 py-2 font-semibold text-slate-800">{r.name}</td>
+                        <td className="px-2 py-2 break-all text-slate-600">{r.email || "—"}</td>
                         <td className="px-2 py-2 text-slate-600">{r.code}</td>
-                        <td className="px-2 py-2 text-slate-700">{r.course}</td>
-                        <td className="px-2 py-2 text-slate-600">{prettyDateTime(r.date)}</td>
-                        <td className="px-2 py-2 text-slate-600">{r.source}</td>
+                        <td className="px-2 py-2 text-slate-700">{r.courses.join(", ")}</td>
+                        <td className="px-2 py-2 text-slate-600">{r.date ? prettyDateTime(r.date) : "—"}</td>
+                        <td className="px-2 py-2 text-slate-600">{r.sources.join(" · ")}</td>
                       </tr>
                     ))}
                   </tbody>
