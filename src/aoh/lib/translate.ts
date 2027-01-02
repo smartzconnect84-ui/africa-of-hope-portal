@@ -7,14 +7,41 @@ export const TRANSLATE_LANGUAGES: { code: string; label: string }[] = [
   { code: "pt", label: "Português" },
   { code: "ar", label: "العربية" },
   { code: "sw", label: "Kiswahili" },
-  { code: "ha", label: "Hausa" },
-  { code: "yo", label: "Yorùbá" },
-  { code: "ig", label: "Igbo" },
-  { code: "am", label: "አማርኛ" },
-  { code: "zu", label: "isiZulu" },
   { code: "de", label: "Deutsch" },
-  { code: "zh-CN", label: "中文" },
+  { code: "it", label: "Italiano" },
+  { code: "nl", label: "Nederlands" },
+  { code: "pl", label: "Polski" },
+  { code: "ru", label: "Русский" },
+  { code: "uk", label: "Українська" },
+  { code: "el", label: "Ελληνικά" },
+  { code: "tr", label: "Türkçe" },
+  { code: "fa", label: "فارسی" },
+  { code: "ur", label: "اردو" },
   { code: "hi", label: "हिन्दी" },
+  { code: "bn", label: "বাংলা" },
+  { code: "ta", label: "தமிழ்" },
+  { code: "zh-CN", label: "中文" },
+  { code: "zh-TW", label: "繁體中文" },
+  { code: "ja", label: "日本語" },
+  { code: "ko", label: "한국어" },
+  { code: "id", label: "Bahasa Indonesia" },
+  { code: "ms", label: "Bahasa Melayu" },
+  { code: "vi", label: "Tiếng Việt" },
+  { code: "fil", label: "Filipino" },
+  { code: "th", label: "ไทย" },
+  { code: "he", label: "עברית" },
+  { code: "sv", label: "Svenska" },
+  { code: "no", label: "Norsk" },
+  { code: "da", label: "Dansk" },
+  { code: "fi", label: "Suomi" },
+  { code: "cs", label: "Čeština" },
+  { code: "ro", label: "Română" },
+  { code: "hu", label: "Magyar" },
+  { code: "af", label: "Afrikaans" },
+  { code: "sr", label: "Српски" },
+  { code: "bg", label: "Български" },
+  { code: "sk", label: "Slovenčina" },
+  { code: "hr", label: "Hrvatski" },
 ];
 
 const PREF = "aoh-translate-pref";
@@ -67,9 +94,15 @@ export async function translateText(text: string, target: string): Promise<strin
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(`autodetect|${target}`)}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("Translation service is unavailable. Try again shortly.");
-  const json = (await res.json()) as { responseData?: { translatedText?: string }; responseStatus?: number };
+  const json = (await res.json()) as { responseData?: { translatedText?: string }; responseStatus?: number | string };
   const out = json.responseData?.translatedText;
-  if (!out || (json.responseStatus && json.responseStatus !== 200)) throw new Error("This message could not be translated.");
+  const status = Number(json.responseStatus ?? 200);
+  if (out && status === 403 && /two distinct languages/i.test(out)) {
+    // The source is already in the target language, so the text is unchanged.
+    cache.set(key, clean);
+    return clean;
+  }
+  if (!out || status !== 200) throw new Error("This message could not be translated.");
   cache.set(key, out);
   return out;
 }
