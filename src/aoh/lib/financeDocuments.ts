@@ -87,6 +87,11 @@ export interface StudentFinanceSummary {
   status: "NO FEES" | "UNPAID" | "PART PAYMENT" | "PAID IN FULL";
 }
 
+export interface StaffFinanceRevenueSlice {
+  name: string;
+  value: number;
+}
+
 export interface StaffFinanceSummary {
   totalCollected: number;
   totalExpected: number;
@@ -99,6 +104,7 @@ export interface StaffFinanceSummary {
   fullyPaid: number;
   partiallyPaid: number;
   unpaid: number;
+  revenueMix: StaffFinanceRevenueSlice[];
 }
 
 export interface FinanceEmailLog {
@@ -219,6 +225,9 @@ export async function getStaffFinanceSummary(): Promise<StaffFinanceSummary> {
     fullyPaid: num(raw.fullyPaid),
     partiallyPaid: num(raw.partiallyPaid),
     unpaid: num(raw.unpaid),
+    revenueMix: asArray<Record<string, unknown>>(raw.revenueMix)
+      .map((item) => ({ name: String(item.name ?? ""), value: num(item.value) }))
+      .filter((item) => item.name && item.value > 0),
   };
 }
 

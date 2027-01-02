@@ -93,12 +93,7 @@ export function AdminDashboard() {
     name: p.title.split(" ").slice(0, 2).join(" "),
     students: active.filter((u) => u.programIds.includes(p.id)).length,
   }));
-  const revData = (["Registration", "Tuition", "Exam", "Certificate"] as const)
-    .map((c) => ({
-      name: c,
-      value: state.fees.filter((f) => f.category === c).reduce((s, f) => s + f.amount, 0),
-    }))
-    .filter((d) => d.value > 0);
+  const revData = staffFinanceSummary?.revenueMix ?? [];
 
   return (
     <div className="space-y-5">
