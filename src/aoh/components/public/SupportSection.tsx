@@ -9,6 +9,7 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { submitSupportPledge, type SupportKind } from "@/aoh/lib/engagement";
+import DonationCheckout from "./DonationCheckout";
 import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import { ScrollReveal } from "./motion";
 import { PageHeroImage } from "./PageImage";
@@ -192,6 +193,8 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
                 </p>
                 <Button variant="outline" className="mt-5" onClick={() => setDone(null)}>{localOnly ? "Retry submission" : "Submit another"}</Button>
               </motion.div>
+            ) : kind === "donation" ? (
+              <DonationCheckout onClose={() => setDone("donation")} />
             ) : (
               <form onSubmit={submit} className="space-y-4">
                 <div className="flex items-center gap-2">
