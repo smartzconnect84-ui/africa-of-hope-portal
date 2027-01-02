@@ -67,6 +67,26 @@ export interface FinanceReceipt {
   emailId: string | null;
 }
 
+export interface StudentFinanceProgramme {
+  id: string;
+  title: string;
+  fee: number;
+}
+
+export interface StudentFinanceSummary {
+  studentId: string;
+  programmeCount: number;
+  programmes: StudentFinanceProgramme[];
+  totalFees: number;
+  totalPaid: number;
+  balance: number;
+  invoicesCount: number;
+  openInvoices: number;
+  receiptsCount: number;
+  transactionsCount: number;
+  status: "NO FEES" | "UNPAID" | "PART PAYMENT" | "PAID IN FULL";
+}
+
 export interface FinanceEmailLog {
   id: string;
   toEmail: string;
@@ -146,6 +166,26 @@ function asArray<T>(value: unknown): T[] {
     }
   }
   return [];
+}
+
+export async function getMyFinanceSummary(): Promise<StudentFinanceSummary> {
+  const { data, error } = await supabase.rpc("get_my_finance_summary");
+  if (error) throw new Error(explainRpcError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  return {
+    studentId: String(raw.studentId ?? ""),
+    programmeCount: num(raw.programmeCount),
+    programmes: asArray<StudentFinanceProgramme>(raw.programmes),
+    totalFees: num(raw.totalFees),
+    totalPaid: num(raw.totalPaid),
+    balance: num(raw.balance),
+    invoicesCount: num(raw.invoicesCount),
+    openInvoices: num(raw.openInvoices),
+    receiptsCount: num(raw.receiptsCount),
+    transactionsCount: num(raw.transactionsCount),
+    status: (String(raw.status ?? "NO FEES") as StudentFinanceSummary["status"]),
+  };
 }
 
 export async function listFinanceInvoices(): Promise<FinanceInvoice[]> {

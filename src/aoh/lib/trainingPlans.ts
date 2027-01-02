@@ -417,7 +417,7 @@ export const trainingPlansApi = {
       .eq("student_id", studentId)
       .order("created_at", { ascending: false });
     if (error) raise(error);
-    return (data ?? []) as TrainingPlan[];
+    return ((data ?? []) as TrainingPlan[]).filter((p) => !["cancelled", "rejected"].includes(p.status));
   },
 
   allPlans: async (): Promise<TrainingPlan[]> => {
@@ -427,7 +427,7 @@ export const trainingPlansApi = {
       .order("created_at", { ascending: false })
       .limit(5000);
     if (error) raise(error);
-    return (data ?? []) as TrainingPlan[];
+    return ((data ?? []) as TrainingPlan[]).filter((p) => !["cancelled", "rejected"].includes(p.status));
   },
 
   preview: async (draft: TrainingPlanDraft): Promise<PlanValidation> => {

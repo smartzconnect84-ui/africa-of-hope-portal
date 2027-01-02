@@ -197,7 +197,7 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
   }, [plans]);
   const pendingPrograms = useMemo(() => new Set(plans.filter((p) => p.status === "submitted").map((p) => p.program_id)), [plans]);
   const revisingApproved = draft.supersedes_plan_id ? plans.find((p) => p.id === draft.supersedes_plan_id) ?? null : null;
-  const resubmitting = !draft.supersedes_plan_id && plans.some((p) => p.program_id === draft.program_id && ["rejected", "revision_requested"].includes(p.status));
+  const resubmitting = !draft.supersedes_plan_id && plans.some((p) => p.program_id === draft.program_id && p.status === "revision_requested");
 
   const activeSites = useMemo(() => sites.filter((s) => s.active), [sites]);
   const payload = useMemo(() => toPayload(draft), [draft]);
@@ -310,8 +310,8 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
 
   const approvedPlans = plans.filter((p) => p.status === "approved");
   const pendingPlans = plans.filter((p) => p.status === "submitted");
-  const needsAttention = plans.filter((p) => ["rejected", "revision_requested"].includes(p.status));
-  const historyPlans = plans.filter((p) => ["superseded", "cancelled"].includes(p.status));
+  const needsAttention = plans.filter((p) => p.status === "revision_requested");
+  const historyPlans = plans.filter((p) => p.status === "superseded");
 
   const approvedSlots: TimetableEntry[] = approvedPlans.flatMap((p) =>
     timetableView(p).map((s) => ({ ...s, course: programTitle(p.program_id), mode: p.learning_mode })),
@@ -430,7 +430,7 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
 
       {historyPlans.length > 0 && (
         <div className={cn(panelClass, "p-4")}>
-          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-500"><History className="h-4 w-4" /> Previous schedules (preserved)</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-500"><History className="h-4 w-4" /> Previous approved schedules</h3>
           <div className="mt-3 space-y-2">
             {historyPlans.map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
@@ -460,7 +460,7 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
                 <p className="mt-0.5 text-xs">
                   {revisingApproved
                     ? "Schedule change request for your approved plan. The current schedule stays active until the revision is approved."
-                    : "Editing a plan that was rejected or returned for correction."}
+                    : "Editing a plan that was returned for correction."}
                 </p>
               </div>
             ) : (
@@ -496,9 +496,6 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
                     <span>You already have an approved plan for this course. Request a schedule change instead.</span>
                     <Button size="sm" variant="outline" onClick={() => { const p = approvedByProgram.get(draft.program_id); if (p) startRevision(p, p.id); }}>Request schedule change</Button>
                   </div>
-                )}
-                {draft.program_id && plans.some((p) => p.program_id === draft.program_id && p.status === "cancelled") && (
-                  <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">Your previous plan for this course was cancelled. You can submit a new plan for approval.</p>
                 )}
                 {hasOpenPlanForCourse && !revisingApproved && (
                   <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">A plan for this course is already awaiting approval. You can revise it after a decision.</p>

@@ -29,6 +29,7 @@ import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
 import { StudentFinanceCard } from "./finance/FinanceDocuments";
 import { registrationFeeOf } from "@/aoh/lib/programDelivery";
+import { useStudentFinanceSummary } from "@/aoh/hooks/useStudentFinanceSummary";
 
 import { CurrencyConvertButton } from './CurrencyConverter';
 
@@ -101,17 +102,15 @@ function useOpenQuizCount(): number | null {
 export function StudentPortal() {
   const { state, currentUser } = useApp();
   const openQuizCount = useOpenQuizCount();
+  const { summary } = useStudentFinanceSummary();
   if (!currentUser) return null;
 
   const cohort = state.cohorts.find((c) => c.id === currentUser.cohortIds[0]);
   const program = state.programs.find((p) => p.id === currentUser.programIds[0]);
   const att = state.attendance.filter((r) => r.studentId === currentUser.id);
   const rate = attRate(att);
-  const paid = state.fees.filter((f) => f.studentId === currentUser.id).reduce((s, f) => s + f.amount, 0);
-  const due = currentUser.programIds.reduce((t, pid) => {
-    const program = state.programs.find((p) => p.id === pid);
-    return t + (program ? registrationFeeOf(program) : 0);
-  }, 0);
+  const paid = summary?.totalPaid ?? 0;
+  const balance = summary?.balance ?? 0;
   const myAssignments = state.assignments.filter((a) => currentUser.cohortIds.includes(a.cohortId));
 
   return (
@@ -139,7 +138,7 @@ export function StudentPortal() {
       <ReminderSettings key={`reminders-${currentUser.id}`} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard icon={Percent} label="Attendance" value={`${rate}%`} hint={`${att.length} sessions recorded`} />
-        <StatCard icon={Banknote} label="Balance due" value={formatCurrency(Math.max(due - paid, 0))} tone="amber" hint={`${formatCurrency(paid)} paid`} />
+        <StatCard icon={Banknote} label="Balance due" value={formatCurrency(balance)} tone="amber" hint={`${formatCurrency(paid)} paid · ${summary?.programmeCount ?? 0} enrolled course(s)`} />
         <StatCard icon={BookOpen} label="Assignments" value={myAssignments.length} tone="slate" />
         <StatCard icon={Award} label="Certificates" value={state.certificates.filter((c) => c.studentId === currentUser.id).length} tone="emerald" />
         <StatCard icon={FileQuestion} label="Quizzes open" value={openQuizCount ?? "—"} tone="amber" hint="Available right now" />
@@ -322,6 +321,7 @@ const emptyTxn: { studentId: string; category: FeeCategory; amount: string; meth
 export function FeeRegister() {
   const { state, currentUser, addFeeTransaction, updateFeeTransaction, deleteFeeTransaction } = useApp();
   const isStaff = usePermission("fees.manage");
+  const { summary } = useStudentFinanceSummary();
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyTxn);
@@ -334,7 +334,6 @@ export function FeeRegister() {
     : state.fees.filter((f) => f.studentId === currentUser?.id);
 
   const collected = state.fees.reduce((s, f) => s + f.amount, 0);
-  const studentDue = currentUser ? currentUser.programIds.reduce((total, pid) => { const program = state.programs.find((p) => p.id === pid); return total + (program ? registrationFeeOf(program) : 0); }, 0) : 0;
   const expected = students
     .filter((u) => !isPendingApplicationStatus(u.status))
     .reduce(
@@ -460,7 +459,7 @@ export function FeeRegister() {
 
       <CurrencyConvertButton currency="USD" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={Banknote} label={isStaff ? "Total collected" : "Total paid"} value={formatCurrency(isStaff ? collected : scoped.reduce((s, f) => s + f.amount, 0))} />
+        <StatCard icon={Banknote} label={isStaff ? "Total collected" : "Total paid"} value={formatCurrency(isStaff ? collected : (summary?.totalPaid ?? 0))} hint={isStaff ? undefined : `${summary?.programmeCount ?? 0} enrolled course(s)`} />
         {isStaff ? (
           <>
             <StatCard icon={Percent} label="Outstanding" value={formatCurrency(Math.max(expected - collected, 0))} tone="amber" />
@@ -469,9 +468,9 @@ export function FeeRegister() {
           </>
         ) : (
           <>
-            <StatCard icon={Percent} label="Balance due" value={formatCurrency(Math.max(studentDue - scoped.reduce((s, f) => s + f.amount, 0), 0))} tone="amber" />
-            <StatCard icon={Receipt} label="Receipts" value={scoped.length} tone="slate" />
-            <StatCard icon={Award} label="Status" value={scoped.length > 0 ? "In good standing" : "No payments"} tone="emerald" />
+            <StatCard icon={Percent} label="Balance due" value={formatCurrency(summary?.balance ?? 0)} tone="amber" hint={formatCurrency(summary?.totalFees ?? 0) + " course fees"} />
+            <StatCard icon={Receipt} label="Receipts" value={summary?.receiptsCount ?? 0} tone="slate" hint={`${summary?.invoicesCount ?? 0} invoice(s)`} />
+            <StatCard icon={Award} label="Status" value={summary ? (summary.status === "PAID IN FULL" ? "Paid in full" : summary.status === "PART PAYMENT" ? "Part payment" : summary.status === "NO FEES" ? "No fees" : "Unpaid") : "…"} tone="emerald" />
           </>
         )}
       </div>

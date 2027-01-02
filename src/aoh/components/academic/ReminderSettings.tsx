@@ -7,7 +7,7 @@ import OneSignalPanel from "@/aoh/components/notifications/OneSignalPanel";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
-import { registrationFeeOf } from "@/aoh/lib/programDelivery";
+import { useStudentFinanceSummary } from "@/aoh/hooks/useStudentFinanceSummary";
 
 const FRESH_ANNOUNCEMENT_MS = 48 * 60 * 60 * 1000;
 
@@ -31,6 +31,7 @@ function whenLabel(iso: string): string {
  */
 export default function ReminderSettings({ showPushPanel = true }: { showPushPanel?: boolean }) {
   const { state, currentUser } = useApp();
+  const { summary } = useStudentFinanceSummary();
   const [deadlines, setDeadlines] = useState<{ id: string; title: string; due_at: string }[]>([]);
   const [loadError, setLoadError] = useState("");
 
@@ -68,12 +69,7 @@ export default function ReminderSettings({ showPushPanel = true }: { showPushPan
 
     // Fee balance: remind before the cohort start date while a balance is open.
     const cohort = state.cohorts.find((c) => c.id === currentUser.cohortIds[0]);
-    const tuition = currentUser.programIds.reduce((total, pid) => {
-      const program = state.programs.find((p) => p.id === pid);
-      return total + (program ? registrationFeeOf(program) : 0);
-    }, 0);
-    const paid = state.fees.filter((f) => f.studentId === currentUser.id).reduce((sum, f) => sum + f.amount, 0);
-    const balance = Math.max(tuition - paid, 0);
+    const balance = summary?.balance ?? 0;
     if (cohort?.startDate && balance > 0) {
       list.push({
         id: `fee-${currentUser.id}-${cohort.startDate}`,
@@ -104,7 +100,7 @@ export default function ReminderSettings({ showPushPanel = true }: { showPushPan
       });
 
     return list;
-  }, [currentUser, deadlines, state.announcements, state.cohorts, state.fees, state.programs]);
+  }, [currentUser, deadlines, summary, state.announcements, state.cohorts]);
 
   const reminders = useReminderNotifications(currentUser?.id, items);
 

@@ -14,6 +14,7 @@ import {
 } from "@/aoh/components/ui/dialog";
 import { cn } from "@/aoh/lib/utils";
 import { registrationFeeOf } from "@/aoh/lib/programDelivery";
+import { useStudentFinanceSummary } from "@/aoh/hooks/useStudentFinanceSummary";
 import {
   cancelFinanceInvoice, createFinanceInvoice, downloadFinancePdf, listFinanceEmails,
   listFinanceInvoices, listFinanceReceipts, printFinancePdf, resendFinanceDocument,
@@ -140,6 +141,7 @@ export default function FinanceDocuments() {
   const canView = usePermission("fees.view");
   const isStaff = canManage || canView;
   const isStudent = currentUser?.role === "Student";
+  const { summary, error: summaryError } = useStudentFinanceSummary();
 
   const [invoices, setInvoices] = useState<FinanceInvoice[]>([]);
   const [receipts, setReceipts] = useState<FinanceReceipt[]>([]);
@@ -193,18 +195,9 @@ export default function FinanceDocuments() {
 
   useEffect(() => { void load(); }, [load, reloadKey]);
 
-  const myFees = useMemo(
-    () => state.fees.filter((f) => f.studentId === currentUser?.id),
-    [state.fees, currentUser?.id],
-  );
-  const myTuition = useMemo(() => {
-    if (!currentUser) return 0;
-    return currentUser.programIds.reduce((total, id) => {
-      const program = state.programs.find((p) => p.id === id);
-      return total + (program ? registrationFeeOf(program) : 0);
-    }, 0);
-  }, [currentUser, state.programs]);
-  const myPaid = myFees.reduce((sum, f) => sum + f.amount, 0);
+  const myTuition = summary?.totalFees ?? 0;
+  const myPaid = summary?.totalPaid ?? 0;
+  const pageError = loadError || summaryError;
 
   const staffSummary = useMemo(() => {
     const totalFees = students.reduce((sum, st) => sum + st.programIds.reduce((t, pid) => {
@@ -374,7 +367,9 @@ export default function FinanceDocuments() {
   if (!currentUser) return null;
 
   if (isStudent) {
-    const docCount = invoices.length + receipts.length;
+    const invoiceCount = summary?.invoicesCount ?? invoices.length;
+    const receiptCount = summary?.receiptsCount ?? receipts.length;
+    const docCount = invoiceCount + receiptCount;
     return (
       <div className="min-w-0 space-y-4" id="my-invoices-receipts">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -388,15 +383,15 @@ export default function FinanceDocuments() {
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-          <SummaryCard label="Total programme fees" value={money(myTuition, "USD")} />
-          <SummaryCard label="Total payments made" value={money(myPaid, "USD")} tone="emerald" />
-          <SummaryCard label="Outstanding balance" value={money(Math.max(myTuition - myPaid, 0), "USD")} tone="amber" />
-          <SummaryCard label="Documents" value={docCount} hint={`${invoices.length} invoice(s) · ${receipts.length} receipt(s)`} />
+          <SummaryCard label="Total programme fees" value={money(myTuition, "USD")} hint={`${summary?.programmeCount ?? 0} enrolled course(s)`} />
+          <SummaryCard label="Total payments made" value={money(myPaid, "USD")} tone="emerald" hint={`${summary?.transactionsCount ?? 0} payment entry(ies)`} />
+          <SummaryCard label="Outstanding balance" value={money(summary?.balance ?? Math.max(myTuition - myPaid, 0), "USD")} tone="amber" />
+          <SummaryCard label="Documents" value={docCount} hint={`${invoiceCount} invoice(s) · ${receiptCount} receipt(s)`} />
         </div>
 
-        {loadError && (
+        {pageError && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {loadError}
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {pageError}
           </div>
         )}
 
@@ -1059,32 +1054,19 @@ function CreateInvoiceDialog({
 
 /** Compact card for the student dashboard linking to My Invoices & Receipts. */
 export function StudentFinanceCard() {
-  const { state, currentUser } = useApp();
-  const [invoices, setInvoices] = useState<FinanceInvoice[]>([]);
-  const [receipts, setReceipts] = useState<FinanceReceipt[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    if (currentUser?.role !== "Student") { setLoading(false); return; }
-    Promise.all([listFinanceInvoices(), listFinanceReceipts()])
-      .then(([inv, rec]) => { if (active) { setInvoices(inv); setReceipts(rec); } })
-      .catch(() => { /* card stays hidden if migration is not applied yet */ })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [currentUser?.id, currentUser?.role]);
+  const { currentUser } = useApp();
+  const { summary, loading } = useStudentFinanceSummary();
 
   if (!currentUser) return null;
-  const tuition = currentUser.programIds.reduce((total, id) => {
-    const program = state.programs.find((p) => p.id === id);
-    return total + (program ? registrationFeeOf(program) : 0);
-  }, 0);
-  const paid = state.fees.filter((f) => f.studentId === currentUser.id).reduce((sum, f) => sum + f.amount, 0);
-  const balance = Math.max(tuition - paid, 0);
-  const unpaidInvoices = invoices.filter((i) => !["PAID", "CANCELLED"].includes(i.status)).length;
+  const tuition = summary?.totalFees ?? 0;
+  const paid = summary?.totalPaid ?? 0;
+  const balance = summary?.balance ?? 0;
+  const unpaidInvoices = summary?.openInvoices ?? 0;
+  const invoiceCount = summary?.invoicesCount ?? 0;
+  const receiptCount = summary?.receiptsCount ?? 0;
 
   if (loading) return null;
-  if (invoices.length === 0 && receipts.length === 0 && balance <= 0) return null;
+  if (invoiceCount === 0 && receiptCount === 0 && balance <= 0 && tuition <= 0) return null;
 
   return (
     <section className="min-w-0 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm">
@@ -1095,7 +1077,7 @@ export function StudentFinanceCard() {
           </h2>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
             Outstanding balance <b className="text-slate-900">{money(balance, "USD")}</b>
-            {" · "}{unpaidInvoices} open invoice(s){" · "}{receipts.length} receipt(s)
+            {" · "}{unpaidInvoices} open invoice(s){" · "}{receiptCount} receipt(s)
           </p>
         </div>
         <Button
@@ -1108,10 +1090,10 @@ export function StudentFinanceCard() {
         </Button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Programme fees</p><p className="mt-0.5 break-words font-semibold text-slate-900">{money(tuition, "USD")}</p></div>
+        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Programme fees</p><p className="mt-0.5 break-words font-semibold text-slate-900">{money(tuition, "USD")}</p><p className="text-[10px] text-slate-500">{summary?.programmeCount ?? 0} enrolled course(s)</p></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Total paid</p><p className="mt-0.5 break-words font-semibold text-emerald-800">{money(paid, "USD")}</p></div>
-        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Invoices</p><p className="mt-0.5 font-semibold text-slate-900">{invoices.length}</p></div>
-        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Receipts</p><p className="mt-0.5 font-semibold text-slate-900">{receipts.length}</p></div>
+        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Invoices</p><p className="mt-0.5 font-semibold text-slate-900">{invoiceCount}</p></div>
+        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Receipts</p><p className="mt-0.5 font-semibold text-slate-900">{receiptCount}</p></div>
       </div>
     </section>
   );

@@ -220,7 +220,7 @@ export default function TrainingPlanAdmin({
         await load();
         return;
       }
-      const label = decision === "approved" ? (plan.supersedes_plan_id ? "Schedule change approved. Previous schedule replaced and student enrolled automatically." : "Plan approved. Student enrolled automatically in the learning-mode student list.") : decision === "rejected" ? "Plan rejected. The student has been notified." : "Correction requested. The student has been notified.";
+      const label = decision === "approved" ? (plan.supersedes_plan_id ? "Schedule change approved. Previous schedule replaced and student enrolled automatically." : "Plan approved. Student enrolled automatically in the learning-mode student list.") : decision === "rejected" ? "Plan rejected and removed from history. No history was kept." : "Correction requested. The student has been notified.";
       toast.success(label);
       setNotes((n) => { const next = { ...n }; delete next[plan.id]; return next; });
       await load();
@@ -242,7 +242,7 @@ export default function TrainingPlanAdmin({
         await load();
         return;
       }
-      toast.success("Plan cancelled. The student can now submit a new plan for this course.");
+      toast.success("Plan cancelled. Its history and notifications were removed. The student can now submit a new plan for this course.");
       setCancelFor(null);
       setCancelNote("");
       await load();
@@ -667,7 +667,7 @@ export default function TrainingPlanAdmin({
             <DialogDescription>{cancelFor ? `${nameOf(cancelFor.student_id)} — ${titleOf(cancelFor.program_id)} (${modeLabel(cancelFor.learning_mode)})` : ""}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-slate-600">This removes the student from the active student list for this course. The plan stays in history as cancelled. The student can then submit a new plan for approval.</p>
+            <p className="text-sm text-slate-600">This removes the student from the active student list for this course. The plan and all its history, notifications and fee enrolment for this course are removed permanently. The student can then submit a new plan for approval.</p>
             <div>
               <label className="block text-xs font-semibold text-slate-700">Reason for the student (optional)</label>
               <Textarea rows={3} className="mt-1" value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} placeholder="Explain why this plan is cancelled…" />
