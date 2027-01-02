@@ -3,14 +3,14 @@ import { useApp } from "@/aoh/context/AppContext";
 import { getStaffFinanceSummary, type StaffFinanceSummary } from "@/aoh/lib/financeDocuments";
 
 /** One database source for every staff Finance Ledger and Invoices & Receipts card. */
-export function useStaffFinanceSummary() {
+export function useStaffFinanceSummary(enabled = true) {
   const { currentUser, reloadKey } = useApp();
   const [summary, setSummary] = useState<StaffFinanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((value) => value + 1), []);
-  const canLoad = !!currentUser && currentUser.role !== "Student" && currentUser.status === "Active";
+  const canLoad = enabled && !!currentUser && currentUser.role !== "Student" && currentUser.status === "Active";
 
   useEffect(() => {
     let active = true;

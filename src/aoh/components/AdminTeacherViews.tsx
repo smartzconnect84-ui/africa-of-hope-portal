@@ -26,6 +26,7 @@ import {
 } from "@/aoh/components/ui/select";
 import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "./Navigation";
 import { usePermissions } from "@/aoh/hooks/usePermission";
+import { useStaffFinanceSummary } from "@/aoh/hooks/useStaffFinanceSummary";
 import { cn } from "@/aoh/lib/utils";
 import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { supabase } from "@/aoh/integrations/supabase/client";
@@ -83,20 +84,10 @@ export function AdminDashboard() {
   // the signed-in role actually holds the matching permission.
   const canSeeFinance = can("fees.view") || can("fees.manage");
   const canReviewApplicants = can("students.manage");
+  const { summary: staffFinanceSummary, error: staffFinanceError } = useStaffFinanceSummary(canSeeFinance);
   const students = state.users.filter((u) => u.role === "Student");
   const active = students.filter((u) => u.status === "Active");
   const pending = students.filter((u) => isPendingApplicationStatus(u.status));
-  const collected = state.fees.reduce((s, f) => s + f.amount, 0);
-  const expected = active.reduce(
-    (s, st) =>
-      s +
-      st.programIds.reduce(
-        (t, pid) => t + (state.programs.find((p) => p.id === pid) ? registrationFeeOf(state.programs.find((p) => p.id === pid)!) : 0),
-        0,
-      ),
-    0,
-  );
-  const outstanding = Math.max(expected - collected, 0);
 
   const enrollData = state.programs.map((p) => ({
     name: p.title.split(" ").slice(0, 2).join(" "),
@@ -116,11 +107,17 @@ export function AdminDashboard() {
         subtitle="Enrollment, finance and compliance signals across every active cohort."
       />
 
+      {canSeeFinance && staffFinanceError && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <BadgeAlert className="mt-0.5 h-4 w-4 shrink-0" /> {staffFinanceError}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Users} label="Active students" value={active.length} hint={`${students.length} total on register`} />
         <StatCard icon={Boxes} label="Active cohorts" value={state.cohorts.length} tone="slate" hint={`${state.programs.length} programs in catalogue`} />
         {canSeeFinance && (
-          <StatCard icon={Banknote} label="Fees collected" value={formatCurrency(collected)} tone="emerald" hint={`${formatCurrency(outstanding)} outstanding`} />
+          <StatCard icon={Banknote} label="Fees collected" value={formatCurrency(staffFinanceSummary?.totalCollected ?? 0)} tone="emerald" hint={`${formatCurrency(staffFinanceSummary?.totalOutstanding ?? 0)} outstanding`} />
         )}
         <StatCard icon={Award} label="Certificates issued" value={state.certificates.filter((c) => c.status === "Valid").length} tone="amber" hint={`${pending.length} applications awaiting review`} />
       </div>
