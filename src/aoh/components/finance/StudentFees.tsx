@@ -233,6 +233,27 @@ export default function StudentFeesView() {
           idempotencyKey: crypto.randomUUID(),
         });
         setResult({ kind: "online", payment });
+        // Poll provider status until the payment reaches a terminal state.
+        let attempts = 0;
+        const interval = window.setInterval(async () => {
+          attempts += 1;
+          try {
+            const updated = await paymentsApi.onlineStatus(payment.id);
+            setResult({ kind: "online", payment: updated });
+            if (updated.state !== "pending") {
+              window.clearInterval(interval);
+              if (updated.state === "successful") {
+                toast.success("Payment verified by the provider.");
+              } else {
+                toast.error(updated.message || "Payment failed. Please try again.");
+              }
+            }
+          } catch {
+            // Keep polling; a transient read failure should not stop the flow.
+          }
+          if (attempts >= 60) window.clearInterval(interval);
+        }, 2000);
+        window.setTimeout(() => window.clearInterval(interval), 120000);
       } else {
         const amount = Number(reportAmount);
         if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter the amount you paid.");
