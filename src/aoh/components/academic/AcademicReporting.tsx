@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { BarChart3, Download, FileSpreadsheet, FileText, RefreshCw } from "lucide-react";
+import { AlertTriangle, BarChart3, Download, FileSpreadsheet, FileText, RefreshCw } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
+import { useAcademicFinanceReport } from "@/aoh/hooks/useAcademicFinanceReport";
 import { isPendingApplicationStatus, workflowStatusLabel } from "@/aoh/lib/applicationStatus";
 import { awardTitle, programmeCategoryOf, registrationFeeOf } from "@/aoh/lib/programDelivery";
 import { durationLabel } from "@/aoh/lib/programDelivery";
@@ -20,6 +21,16 @@ interface ReportSection {
 
 const money = (value: number) => `US$${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const pctText = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
+
+const enrollmentStatusLabel = (status?: string | null) => {
+  switch (status) {
+    case "open": return "Open";
+    case "closed": return "Closed";
+    case "draft": return "Draft";
+    case "cancelled": return "Cancelled";
+    default: return "—";
+  }
+};
 
 const modeName = (mode?: string | null) => {
   switch (mode) {
@@ -63,6 +74,7 @@ function downloadFile(content: BlobPart, mime: string, filename: string) {
 /** Academic reporting: the single place for institutional totals, cohorts, modes, awards, finance and instructors. */
 export default function AcademicReporting() {
   const { state } = useApp();
+  const { summary: finance, error: financeError } = useAcademicFinanceReport();
   const [busy, setBusy] = useState(false);
   const generatedAt = useMemo(() => new Date().toLocaleString(), []);
 
@@ -111,7 +123,7 @@ export default function AcademicReporting() {
         end: cohort.endDate || "—",
         deadline: cohort.registrationDeadline || "—",
         enrolled,
-        status: cohort.archivedAt ? "Closed" : "Active",
+        status: enrollmentStatusLabel(cohort.enrollmentStatus),
       };
     });
 
@@ -194,28 +206,18 @@ export default function AcademicReporting() {
       };
     }).filter((row): row is NonNullable<typeof row> => row !== null);
 
-    // Registration income and outstanding balances.
-    const incomeRows = state.programs.map((program) => {
-      const enrolled = registered.filter((u) => u.programIds.includes(program.id));
-      const expected = enrolled.reduce((sum, u) => sum + registrationFeeOf(program), 0);
-      const studentIds = new Set(enrolled.map((u) => u.id));
-      const collected = state.fees
-        .filter((f) => studentIds.has(f.studentId) && String(f.category).toLowerCase() === "registration")
-        .reduce((sum, f) => sum + Number(f.amount || 0), 0);
-      const outstanding = Math.max(expected - collected, 0);
-      if (expected === 0 && collected === 0) return null;
-      return {
-        title: program.title,
-        fee: registrationFeeOf(program),
-        enrolled: enrolled.length,
-        expected,
-        collected,
-        outstanding,
-      };
-    }).filter((row): row is NonNullable<typeof row> => row !== null);
-    const expectedTotal = incomeRows.reduce((s, r) => s + r.expected, 0);
-    const collectedTotal = incomeRows.reduce((s, r) => s + r.collected, 0);
-    const outstandingTotal = incomeRows.reduce((s, r) => s + r.outstanding, 0);
+    // Fees and payments collection: live database RPC, same source as the Finance Ledger.
+    const incomeRows = (finance?.programmes ?? []).map((row) => ({
+      title: row.title,
+      fee: row.registrationFee,
+      enrolled: row.students,
+      expected: row.expected,
+      collected: row.collected,
+      outstanding: row.outstanding,
+    }));
+    const expectedTotal = finance?.totalExpected ?? 0;
+    const collectedTotal = finance?.totalCollected ?? 0;
+    const outstandingTotal = finance?.totalOutstanding ?? 0;
 
     // Instructor performance.
     const instructors = state.users.filter((u) => u.role === "Teacher-Instructor" || state.cohorts.some((c) => c.teacherId === u.id));
@@ -257,11 +259,11 @@ export default function AcademicReporting() {
           ["Graded assessment submissions", gradedTotal],
           ["Average assessment score", averageScore],
           ["Assessment pass rate", passRate],
-          ["Expected registration income", money(expectedTotal)],
-          ["Collected registration income", money(collectedTotal)],
-          ["Outstanding registration balances", money(outstandingTotal)],
+          ["Expected fees (active programmes)", finance ? money(expectedTotal) : "Loading…"],
+          ["Collected payments (Finance Ledger)", finance ? money(collectedTotal) : "Loading…"],
+          ["Outstanding balances", finance ? money(outstandingTotal) : "Loading…"],
         ],
-        note: `Generated ${generatedAt}. Tuition is sponsored separately from registration packages.`,
+        note: `Generated ${generatedAt}. Finance figures are read live from the database: expected fees use each student's active programmes and collected payments use the same fee_transactions rows as the Finance Ledger. Tuition is sponsored separately from registration packages.`,
       },
       {
         title: "Programme catalogue",
@@ -307,13 +309,13 @@ export default function AcademicReporting() {
         rows: certificateRows.map((r) => [r.title, r.award, r.valid, r.pending, r.revoked, r.total]),
       },
       {
-        title: "Registration income",
-        columns: ["Programme", "Registration fee", "Registered students", "Expected", "Collected (Registration)", "Outstanding"],
+        title: "Fees and payments collection",
+        columns: ["Programme", "Registration fee", "Active students", "Expected fees", "Collected payments", "Outstanding balance"],
         rows: [
           ...incomeRows.map((r) => [r.title, money(r.fee), r.enrolled, money(r.expected), money(r.collected), money(r.outstanding)]),
-          ["TOTAL", "", registered.reduce((s, u) => s + u.programIds.length, 0), money(expectedTotal), money(collectedTotal), money(outstandingTotal)],
+          ["TOTAL", "", incomeRows.reduce((s, r) => s + r.enrolled, 0), money(expectedTotal), money(collectedTotal), money(outstandingTotal)],
         ],
-        note: "Collected amounts include only payments logged in the Registration category for currently registered students.",
+        note: "Live from the database. Expected fees come from each student's active programmes. Collected payments are the same fee_transactions rows as the Finance Ledger, split across a student's active programmes by programme fee.",
       },
       {
         title: "Instructor performance",
@@ -328,7 +330,7 @@ export default function AcademicReporting() {
     ];
 
     return { sections, registered: registered.length, pending: pending.length, active: active.length, validCerts: validCerts.length };
-  }, [state, generatedAt]);
+  }, [state, finance, generatedAt]);
 
   const exportExcel = () => {
     setBusy(true);
@@ -416,7 +418,7 @@ export default function AcademicReporting() {
     <div className="space-y-5">
       <SectionHeader
         title="Academic Reporting"
-        subtitle="Totals, applicants, cohorts, learning modes, completion, assessments, awards, registration income and instructor performance"
+        subtitle="Live totals, applicants, cohorts, learning modes, completion, assessments, awards, fees and payments collection and instructor performance"
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={busy} onClick={exportPdf}>
@@ -428,6 +430,12 @@ export default function AcademicReporting() {
           </div>
         }
       />
+
+      {financeError && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {financeError}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={BarChart3} label="Registered students" value={report.registered} />
@@ -447,7 +455,7 @@ export default function AcademicReporting() {
           {table("Programme completion rates")}
           {table("Assessment results")}
           {table("Certificate issuance")}
-          {table("Registration income")}
+          {table("Fees and payments collection")}
           {table("Instructor performance")}
           {table("Enrollment by cohort")}
         </div>

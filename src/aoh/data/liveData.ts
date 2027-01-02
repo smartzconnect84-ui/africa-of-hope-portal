@@ -455,7 +455,9 @@ export async function fetchState(
     publicOnly ? skip() : supabase.from("profiles").select("*").limit(2000),
     supabase.from("programs").select("*").order("created_at", { ascending: true }),
     supabase.from("program_modules").select("*"),
-    publicOnly ? skip() : supabase.from("cohorts").select("*").order("created_at", { ascending: true }),
+    publicOnly
+      ? supabase.rpc("get_public_intakes")
+      : supabase.from("cohorts").select("*").order("created_at", { ascending: true }),
     publicOnly ? skip() : supabase.from("cohort_students").select("*").limit(5000),
     publicOnly ? skip() : supabase.from("attendance").select("*").order("attendance_date", { ascending: false }).limit(1000),
     publicOnly ? skip() : supabase.from("assignments").select("*").limit(1000),
@@ -572,6 +574,7 @@ export async function fetchState(
     intakeNumber: txt(c.intake_number) || undefined,
     sessionSchedule: (txt(c.session_schedule) || null) as Cohort["sessionSchedule"],
     registrationDeadline: c.registration_deadline ? txt(c.registration_deadline).slice(0, 10) : null,
+    enrollmentStatus: (txt(c.enrollment_status) || undefined) as Cohort["enrollmentStatus"],
   }));
 
   const settingsPair = mapSettings(
@@ -752,7 +755,7 @@ export async function fetchState(
   // A public-only read never touches the private slices, so keep them as they are.
   if (publicOnly) {
     state.users = previous.users;
-    state.cohorts = previous.cohorts;
+    // state.cohorts stays: signed-out visitors read public open intakes only.
     state.attendance = previous.attendance;
     state.assignments = previous.assignments;
     state.submissions = previous.submissions;

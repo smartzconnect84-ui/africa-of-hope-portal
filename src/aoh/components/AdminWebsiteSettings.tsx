@@ -831,9 +831,10 @@ export default function AdminWebsiteSettings() {
             <Toggle label="Publish team profiles" hint="Hiding profiles affects both the Team page and homepage. The page link remains available." checked={draft.team.enabled} onChange={(enabled) => patch({ teamRevision: 1, team: { ...draft.team, enabled } })} />
             <Field label="Team page title" value={draft.team.title} onChange={(title) => patch({ team: { ...draft.team, title } })} />
             <Area label="Team introduction" value={draft.team.description} onChange={(description) => patch({ team: { ...draft.team, description } })} />
-            <ListEditor title="Public staff profile" items={draft.team.members} onChange={(members) => patch({ team: { ...draft.team, members } })} addLabel="Add public staff profile" newItem={() => ({ id: genId("team"), name: "", role: "", bio: "", image: "" })} renderItem={(member: WebsiteSettings["team"]["members"][number], update) => <>
+            <ListEditor title="Public staff profile" items={draft.team.members} onChange={(members) => patch({ team: { ...draft.team, members } })} addLabel="Add public staff profile" newItem={() => ({ id: genId("team"), name: "", role: "", bio: "", image: "", department: "" })} renderItem={(member: WebsiteSettings["team"]["members"][number], update) => <>
               <Field label="Name" value={member.name} onChange={(name) => update({ name })} />
               <Field label="Role" value={member.role} onChange={(role) => update({ role })} />
+              <Field label="Department (Team page group)" value={member.department ?? ""} onChange={(department) => update({ department })} placeholder="e.g. Faculty & Instructors" />
               <Area label="Bio" value={member.bio} onChange={(bio) => update({ bio })} />
               <ImageBox label="Photo" folder="team" value={member.image} onChange={(image) => update({ image })} />
             </>} />

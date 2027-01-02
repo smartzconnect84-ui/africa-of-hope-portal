@@ -107,6 +107,25 @@ export interface StaffFinanceSummary {
   revenueMix: StaffFinanceRevenueSlice[];
 }
 
+export interface AcademicFinanceProgrammeRow {
+  programId: string;
+  title: string;
+  registrationFee: number;
+  students: number;
+  expected: number;
+  collected: number;
+  outstanding: number;
+}
+
+export interface AcademicFinanceReport {
+  totalExpected: number;
+  totalCollected: number;
+  totalOutstanding: number;
+  transactionsCount: number;
+  thisCycle: number;
+  programmes: AcademicFinanceProgrammeRow[];
+}
+
 export interface FinanceEmailLog {
   id: string;
   toEmail: string;
@@ -228,6 +247,29 @@ export async function getStaffFinanceSummary(): Promise<StaffFinanceSummary> {
     revenueMix: asArray<Record<string, unknown>>(raw.revenueMix)
       .map((item) => ({ name: String(item.name ?? ""), value: num(item.value) }))
       .filter((item) => item.name && item.value > 0),
+  };
+}
+
+export async function getAcademicFinanceReport(): Promise<AcademicFinanceReport> {
+  const { data, error } = await supabase.rpc("get_academic_report_finance");
+  if (error) throw new Error(explainRpcError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  return {
+    totalExpected: num(raw.totalExpected),
+    totalCollected: num(raw.totalCollected),
+    totalOutstanding: num(raw.totalOutstanding),
+    transactionsCount: num(raw.transactionsCount),
+    thisCycle: num(raw.thisCycle),
+    programmes: asArray<Record<string, unknown>>(raw.programmes).map((row) => ({
+      programId: String(row.programId ?? ""),
+      title: String(row.title ?? ""),
+      registrationFee: num(row.registrationFee),
+      students: num(row.students),
+      expected: num(row.expected),
+      collected: num(row.collected),
+      outstanding: num(row.outstanding),
+    })),
   };
 }
 

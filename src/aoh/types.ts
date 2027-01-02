@@ -150,6 +150,7 @@ export interface Cohort {
   intakeNumber?: string;
   sessionSchedule?: "morning" | "afternoon" | "evening" | "full_day" | "flexible" | "" | null;
   registrationDeadline?: string | null;
+  enrollmentStatus?: "draft" | "open" | "closed" | "cancelled";
 }
 
 export interface AcademicCalendarEvent {
@@ -547,7 +548,7 @@ export interface WebsiteSettings {
     enabled: boolean;
     title: string;
     description: string;
-    members: { id: string; name: string; role: string; bio: string; image: string }[];
+    members: { id: string; name: string; role: string; bio: string; image: string; department?: string }[];
   };
   newsletter: { enabled: boolean; title: string; description: string; consent: string; button: string };
   /** CMS-managed header/banner image per public page; blank means no banner. */

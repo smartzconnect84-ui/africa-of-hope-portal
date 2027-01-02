@@ -5,6 +5,7 @@ export const FOUNDER_PROFILE: WebsiteSettings["team"]["members"][number] = {
   id: "founder-shedrick-nungehn",
   name: "Amb. Shedrick K. Nungehn",
   role: "Founder/CEO",
+  department: "Executive Leadership",
   bio: "Educator, Advocate and Multimedia Journalist from Liberia.",
   image: "https://files.monstarx.app/54c3deukza/public/uploads/chat/1owwaae5m6/WhatsApp_Image_2026-04-04_at_1.19.06_AM.jpeg",
 };
