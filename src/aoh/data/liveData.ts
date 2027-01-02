@@ -492,7 +492,10 @@ export async function fetchState(
   }
   const bad = (...tables: (keyof typeof results)[]) => tables.some((t) => results[t].error);
 
-  const linkRows = (links.data ?? []) as Row[];
+  // Only active cohort links belong in current student access. Inactive links
+  // stay in the table for history but must not keep a cancelled plan on the
+  // student dashboard.
+  const linkRows = ((links.data ?? []) as Row[]).filter((l) => l.active !== false);
   const users = ((profiles.data ?? []) as Row[]).map((p) =>
     mapUser(
       p,

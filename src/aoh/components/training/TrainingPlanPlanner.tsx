@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
+import { supabase } from "@/aoh/integrations/supabase/client";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -153,6 +154,20 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
   }, [currentUser]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Refresh automatically when an administrator approves or cancels a plan.
+  useEffect(() => {
+    if (!currentUser) return;
+    const channel = supabase
+      .channel(`student-training-plans-${currentUser.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "training_plans", filter: `student_id=eq.${currentUser.id}` },
+        () => { void load(); },
+      )
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [currentUser, load]);
 
   // Prefill the residence from the saved profile address once it is known.
   useEffect(() => {
