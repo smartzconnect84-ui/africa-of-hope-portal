@@ -667,7 +667,6 @@ export default function StudentFeesView() {
                           <span className="block text-sm font-bold text-slate-900">{c.label || PAYMENT_PROVIDER_LABELS[c.provider]}</span>
                           <span className="block text-xs text-slate-700">{c.accountName} · <b>{c.accountNumber}</b></span>
                           {c.instructions && <span className="mt-0.5 block text-[11px] text-slate-500">{c.instructions}</span>}
-                          {!supported && selected.currency === "USD" && c.provider === "orange_money" && <span className="mt-1 block text-[11px] text-amber-800">Orange Money collects in LRD. Use report transfer for a USD fee.</span>}
                         </span>
                       </button>
                     );

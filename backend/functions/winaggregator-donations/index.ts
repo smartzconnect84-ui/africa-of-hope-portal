@@ -13,14 +13,15 @@
  *     campaignSlug?, purpose, amount, currency, provider, idempotencyKey }
  *   { action: "status", reference }
  *
- * Provider contract (see backend/README-winaggregator.md):
- *   MTN     POST /api/v1/collection           (company_name + secret_string)
- *   Orange  gated: needs WINAGGREGATOR_ORANGE_BASE + WINLIB_API_KEY
+ * Provider contract confirmed from https://winaggregator.com/api/v1/openapi.json
+ * and the dashboard API reference on 2027-01-02 (see backend/README-winaggregator.md):
+ *   MTN     POST /api/v1/mtn/payments     (Bearer key, Idempotency-Key, minor units)
+ *   Orange  POST /api/v1/orange/payments  (Bearer key, Idempotency-Key, minor units)
  *   Stripe  gated: needs WINAGGREGATOR_STRIPE_BASE + WINLIB_API_KEY; verified
  *           with Stripe's own GET /v1/payment_intents/{id} when
  *           STRIPE_SECRET_KEY is set
- * Neither of the two gated rails is attempted until an operator supplies a
- * provider-confirmed endpoint, so no guessed path is ever called.
+ * Mobile money status is verified with GET /api/v1/{mtn|orange}/payments/{id}.
+ * Stripe is optional and stays gated until an operator supplies its base URL.
  *
  * A donation is recorded `pending` here. It is never marked paid on an API
  * response alone, and finance confirms it through review_donation, which also
@@ -30,10 +31,7 @@
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const COMPANY = (Deno.env.get("WINAGGREGATOR_COMPANY_NAME") ?? "").trim();
-const SECRET = (Deno.env.get("WINAGGREGATOR_SECRET_STRING") ?? "").trim();
-const API_BASE = (Deno.env.get("WINAGGREGATOR_API_BASE") ?? "https://winaggregator-mtn.com").replace(/\/+$/, "");
-const ORANGE_BASE = (Deno.env.get("WINAGGREGATOR_ORANGE_BASE") ?? "").replace(/\/+$/, "");
+const API_BASE = (Deno.env.get("WINAGGREGATOR_API_BASE") ?? "https://winaggregator.com").replace(/\/+$/, "");
 const WINLIB_API_KEY = (Deno.env.get("WINLIB_API_KEY") ?? "").trim();
 const STRIPE_BASE = (Deno.env.get("WINAGGREGATOR_STRIPE_BASE") ?? "").replace(/\/+$/, "");
 const STRIPE_SECRET_KEY = (Deno.env.get("STRIPE_SECRET_KEY") ?? "").trim();
@@ -54,7 +52,7 @@ const PROVIDER_LABEL: Record<Provider, string> = {
 
 const PROVIDER_CURRENCIES: Record<Provider, ReadonlyArray<"USD" | "LRD">> = {
   mtn_momo: ["LRD", "USD"],
-  orange_money: ["LRD"],
+  orange_money: ["LRD", "USD"],
   stripe: ["USD"],
 };
 
@@ -75,10 +73,13 @@ const PURPOSES: Record<string, "donation" | "sponsorship" | "other_revenue"> = {
 
 const isMobileMoney = (p: Provider) => p === "mtn_momo" || p === "orange_money";
 
+// WINLIB accepts test keys (wk_test_...) and live keys (wk_live_...).
+const winlibKeyReady = () => /^wk_(test|live)_/.test(WINLIB_API_KEY);
+
 const providers = () => ({
-  mtn_momo: Boolean(COMPANY && SECRET),
-  orange_money: Boolean(ORANGE_BASE && WINLIB_API_KEY),
-  stripe: Boolean(STRIPE_BASE && WINLIB_API_KEY),
+  mtn_momo: winlibKeyReady(),
+  orange_money: winlibKeyReady(),
+  stripe: Boolean(STRIPE_BASE && winlibKeyReady()),
 });
 
 function corsHeaders(req: Request): Record<string, string> {
@@ -156,59 +157,62 @@ interface ProviderResult {
   checkoutUrl?: string | null;
 }
 
-async function initiateMtn(p: { amount: number; currency: string; msisdn: string; externalID: string }): Promise<ProviderResult> {
-  if (!COMPANY || !SECRET) {
-    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: "provider_not_configured", httpStatus: 503 };
-  }
-  try {
-    const res = await fetch(`${API_BASE}/api/v1/collection`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        company_name: COMPANY,
-        secret_string: SECRET,
-        amount: p.amount.toFixed(2),
-        currency: p.currency,
-        externalID: p.externalID,
-        msisdn: `231${p.msisdn}`,
-      }),
-      signal: AbortSignal.timeout(100000),
-    });
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!body) {
-      return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: `provider_unreadable_${res.status}`, httpStatus: res.status };
-    }
-    const status = String(body.transaction_status ?? "").toUpperCase() || null;
-    const referenceId = body.reference_id == null ? null : String(body.reference_id);
-    if (res.status === 202 || status === "PENDING") {
-      return { ok: true, outcome: "pending", referenceId, status: "PENDING", grossAmount: num(body.gross_amount), error: null, httpStatus: res.status };
-    }
-    if (res.ok && status === "SUCCESSFUL") {
-      return { ok: true, outcome: "successful", referenceId, status, grossAmount: num(body.gross_amount), error: null, httpStatus: res.status };
-    }
-    const detail = body.detail as Record<string, unknown> | string | undefined;
-    const message =
-      typeof detail === "string" ? detail
-        : detail && typeof detail === "object" && detail.message ? String(detail.message)
-          : `provider_${res.status}`;
-    return { ok: false, outcome: "failed", referenceId, status, grossAmount: null, error: message.slice(0, 300), httpStatus: res.status };
-  } catch (error) {
-    const name = error instanceof Error ? error.name : "error";
-    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: name === "TimeoutError" ? "provider_timeout" : `provider_unreachable:${name}`, httpStatus: 0 };
+const railFor = (provider: "mtn_momo" | "orange_money"): "mtn" | "orange" =>
+  provider === "mtn_momo" ? "mtn" : "orange";
+
+/** The WINLIB API takes integer minor units: 1000 = 10.00. */
+const toMinorUnits = (amount: number): number => Math.round(amount * 100);
+
+function normalizeWinlibStatus(value: unknown): string | null {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (!raw) return null;
+  switch (raw) {
+    case "succeeded":
+    case "successful":
+      return "SUCCEEDED";
+    case "failed":
+      return "FAILED";
+    case "canceled":
+    case "cancelled":
+      return "CANCELED";
+    case "expired":
+      return "EXPIRED";
+    case "pending":
+      return "PENDING";
+    case "queued":
+      return "QUEUED";
+    case "submitting":
+      return "SUBMITTING";
+    case "requires_action":
+      return "REQUIRES_ACTION";
+    case "unknown":
+      return "UNKNOWN";
+    default:
+      return raw.toUpperCase();
   }
 }
 
-async function initiateGated(
-  rail: "orange" | "stripe",
-  base: string,
-  p: { amount: number; currency: string; msisdn?: string; externalID: string },
+function winlibErrorText(body: Record<string, unknown> | null, status: number): string {
+  const sources = [body?.error, body?.message, body?.detail];
+  for (const source of sources) {
+    if (typeof source === "string" && source.trim()) return source.trim().slice(0, 300);
+    if (source && typeof source === "object") {
+      const message = (source as Record<string, unknown>).message;
+      if (typeof message === "string" && message.trim()) return message.trim().slice(0, 300);
+    }
+  }
+  return `provider_${status}`;
+}
+
+async function initiateMobileMoney(
+  provider: "mtn_momo" | "orange_money",
+  p: { amount: number; currency: string; msisdn: string; externalID: string },
 ): Promise<ProviderResult> {
-  if (!base || !WINLIB_API_KEY) {
-    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: `${rail}_rail_not_configured`, httpStatus: 503 };
+  if (!winlibKeyReady()) {
+    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: "provider_not_configured", httpStatus: 503 };
   }
   try {
-    const isStripe = rail === "stripe";
-    const res = await fetch(`${base}/api/v1/${rail}/payments`, {
+    const res = await fetch(`${API_BASE}/api/v1/${railFor(provider)}/payments`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${WINLIB_API_KEY}`,
@@ -216,61 +220,144 @@ async function initiateGated(
         "Content-Type": "application/json",
         accept: "application/json",
       },
-      body: JSON.stringify(
-        isStripe
-          ? { amount: Math.round(p.amount * 100), currency: p.currency, external_id: p.externalID }
-          : { amount: p.amount, currency: p.currency, phone: `231${p.msisdn ?? ""}`, external_id: p.externalID },
-      ),
+      body: JSON.stringify({
+        amount: toMinorUnits(p.amount),
+        currency: p.currency,
+        phone: `231${p.msisdn}`,
+        external_id: p.externalID,
+      }),
       signal: AbortSignal.timeout(30000),
     });
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-    const status = String(body?.status ?? body?.transaction_status ?? "").toUpperCase() || null;
-    const referenceId =
-      body?.reference_id == null && body?.payment_intent == null && body?.id == null
-        ? null
-        : String(body.reference_id ?? body.payment_intent ?? body.id);
-    if (res.ok) {
-      const succeeded = status === "SUCCEEDED" || status === "SUCCESSFUL";
+    if (!res.ok || !body) {
       return {
-        ok: true,
-        outcome: isStripe && !succeeded ? "pending" : succeeded ? "successful" : "pending",
-        referenceId,
-        status: status ?? "PENDING",
-        grossAmount: num(body?.amount) == null ? p.amount : isStripe ? (num(body?.amount) as number) / 100 : (num(body?.amount) as number),
-        error: null,
+        ok: false, outcome: "failed", referenceId: body?.id == null ? null : String(body.id),
+        status: normalizeWinlibStatus(body?.status), grossAmount: null,
+        error: res.status === 401 || res.status === 403 ? "provider_auth_failed" : winlibErrorText(body, res.status),
         httpStatus: res.status,
-        checkoutUrl: typeof body?.checkout_url === "string" ? body.checkout_url : typeof body?.url === "string" ? body.url : null,
       };
     }
+    const id = body.id == null ? "" : String(body.id).trim();
+    if (!id) {
+      return { ok: false, outcome: "failed", referenceId: null, status: normalizeWinlibStatus(body.status), grossAmount: null, error: "provider_missing_payment_id", httpStatus: 0 };
+    }
+    const status = normalizeWinlibStatus(body.status) ?? (res.status === 202 ? "QUEUED" : "PENDING");
+    const amountMinor = num(body.amount);
+    const succeeded = status === "SUCCEEDED" || status === "SUCCESSFUL";
+    const failed = ["FAILED", "EXPIRED", "CANCELED", "CANCELLED"].includes(status);
     return {
-      ok: false, outcome: "failed", referenceId, status, grossAmount: null,
-      error: `${rail}_${res.status}${body?.message ? `: ${String(body.message).slice(0, 120)}` : ""}`,
+      ok: true,
+      outcome: succeeded ? "successful" : failed ? "failed" : "pending",
+      referenceId: id,
+      status,
+      grossAmount: amountMinor == null ? p.amount : amountMinor / 100,
+      error: null,
       httpStatus: res.status,
     };
   } catch (error) {
     const name = error instanceof Error ? error.name : "error";
-    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: `${rail}_unreachable:${name}`, httpStatus: 0 };
+    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: name === "TimeoutError" ? "provider_timeout" : `provider_unreachable:${name}`, httpStatus: 0 };
   }
 }
 
-async function mtnStatus(referenceId: string): Promise<{ ok: boolean; status: string | null; grossAmount: number | null; error: string | null }> {
-  if (!COMPANY || !SECRET) return { ok: false, status: null, grossAmount: null, error: "provider_not_configured" };
+async function initiateStripeGated(p: { amount: number; currency: string; externalID: string }): Promise<ProviderResult> {
+  if (!STRIPE_BASE || !winlibKeyReady()) {
+    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: "stripe_rail_not_configured", httpStatus: 503 };
+  }
   try {
-    const url = new URL(`${API_BASE}/api/v1/collection/status/${encodeURIComponent(referenceId)}`);
-    url.searchParams.set("company_name", COMPANY);
-    url.searchParams.set("secret_string", SECRET);
-    const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(`${STRIPE_BASE}/api/v1/stripe/payments`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${WINLIB_API_KEY}`,
+        "Idempotency-Key": p.externalID,
+        "Content-Type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({ amount: toMinorUnits(p.amount), currency: p.currency, external_id: p.externalID }),
+      signal: AbortSignal.timeout(30000),
+    });
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!res.ok || !body) return { ok: false, status: null, grossAmount: null, error: `status_api_${res.status}` };
+    const status = normalizeWinlibStatus(body?.status ?? body?.transaction_status);
+    const referenceId =
+      body?.reference_id == null && body?.payment_intent == null && body?.id == null
+        ? null
+        : String(body.reference_id ?? body.payment_intent ?? body.id);
+    if (res.ok && body) {
+      const succeeded = status === "SUCCEEDED" || status === "SUCCESSFUL";
+      const amountMinor = num(body.amount);
+      return {
+        ok: true,
+        outcome: succeeded ? "successful" : "pending",
+        referenceId,
+        status: status ?? "PENDING",
+        grossAmount: amountMinor == null ? p.amount : amountMinor / 100,
+        error: null,
+        httpStatus: res.status,
+        checkoutUrl: typeof body.checkout_url === "string" ? body.checkout_url : typeof body.url === "string" ? body.url : null,
+      };
+    }
+    return {
+      ok: false, outcome: "failed", referenceId, status, grossAmount: null,
+      error: res.status === 401 || res.status === 403 ? "provider_auth_failed" : `stripe_${res.status}: ${winlibErrorText(body, res.status)}`,
+      httpStatus: res.status,
+    };
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "error";
+    return { ok: false, outcome: "failed", referenceId: null, status: null, grossAmount: null, error: `stripe_unreachable:${name}`, httpStatus: 0 };
+  }
+}
+
+interface WinlibStatusResult {
+  ok: boolean;
+  status: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+  externalId: string | null;
+  failureCode: string | null;
+  error: string | null;
+}
+
+async function winlibStatus(provider: "mtn_momo" | "orange_money", referenceId: string): Promise<WinlibStatusResult> {
+  if (!winlibKeyReady()) {
+    return { ok: false, status: null, amountMinor: null, currency: null, externalId: null, failureCode: null, error: "provider_not_configured" };
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/${railFor(provider)}/payments/${encodeURIComponent(referenceId)}`, {
+      headers: { Authorization: `Bearer ${WINLIB_API_KEY}`, accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok || !body) {
+      return { ok: false, status: null, amountMinor: null, currency: null, externalId: null, failureCode: null, error: `status_api_${res.status}` };
+    }
     return {
       ok: true,
-      status: String(body.transaction_status ?? "").toUpperCase() || null,
-      grossAmount: num(body.gross_amount),
+      status: normalizeWinlibStatus(body.status ?? body.transaction_status),
+      amountMinor: num(body.amount),
+      currency: body.currency == null ? null : String(body.currency).toUpperCase(),
+      externalId: body.external_id == null ? null : String(body.external_id),
+      failureCode: body.failure_code == null ? null : String(body.failure_code),
       error: null,
     };
   } catch (error) {
-    return { ok: false, status: null, grossAmount: null, error: `status_unreachable:${error instanceof Error ? error.name : "error"}` };
+    return { ok: false, status: null, amountMinor: null, currency: null, externalId: null, failureCode: null, error: `status_unreachable:${error instanceof Error ? error.name : "error"}` };
   }
+}
+
+function mobileMoneyVerificationError(
+  verdict: WinlibStatusResult,
+  expected: { amount: number; currency: string; externalId: string | null },
+): string | null {
+  if (verdict.amountMinor != null && Math.abs(verdict.amountMinor - toMinorUnits(expected.amount)) > 0.5) {
+    return `amount_mismatch_${expected.amount}_${verdict.amountMinor / 100}`;
+  }
+  if (verdict.currency && verdict.currency !== expected.currency.toUpperCase()) {
+    return `currency_mismatch_${expected.currency}_${verdict.currency}`;
+  }
+  if (verdict.externalId && expected.externalId && verdict.externalId.toUpperCase() !== expected.externalId.toUpperCase()) {
+    return "external_id_mismatch";
+  }
+  return null;
 }
 
 async function stripeVerify(paymentIntentId: string, expectedMinor: number) {
@@ -420,19 +507,29 @@ Deno.serve(async (req) => {
 
     let next = row;
     const reference_id = row.provider_reference_id;
-    if (reference_id && row.provider === "mtn_momo") {
-      const verdict = await mtnStatus(reference_id);
+    if (reference_id && (row.provider === "mtn_momo" || row.provider === "orange_money")) {
+      const verdict = await winlibStatus(row.provider, reference_id);
       if (verdict.ok && verdict.status) {
         const patch: Record<string, unknown> = {
           provider_status: verdict.status,
           provider_status_checked_at: new Date().toISOString(),
         };
-        if (verdict.status === "SUCCESSFUL") {
-          patch.provider_verified = true;
-          patch.provider_verified_at = new Date().toISOString();
-          patch.provider_error = null;
-        } else if (["FAILED", "EXPIRED"].includes(verdict.status)) {
-          patch.provider_error = `provider_reports_${verdict.status.toLowerCase()}`;
+        if (verdict.status === "SUCCEEDED") {
+          const mismatch = mobileMoneyVerificationError(verdict, {
+            amount: row.amount,
+            currency: row.currency,
+            externalId: row.external_reference,
+          });
+          if (mismatch) {
+            patch.provider_verified = false;
+            patch.provider_error = mismatch;
+          } else {
+            patch.provider_verified = true;
+            patch.provider_verified_at = new Date().toISOString();
+            patch.provider_error = null;
+          }
+        } else if (["FAILED", "EXPIRED", "CANCELED", "CANCELLED"].includes(verdict.status)) {
+          patch.provider_error = verdict.failureCode ?? `provider_reports_${verdict.status.toLowerCase()}`;
         }
         await patchDonation(row.id, patch);
         next = { ...row, ...(patch as Partial<DonationRow>) };
@@ -547,16 +644,17 @@ Deno.serve(async (req) => {
   if (!row) return json(req, { error: "donation_not_recorded" }, 500);
 
   const result =
-    provider === "mtn_momo"
-      ? await initiateMtn({ amount, currency, msisdn: nsn as string, externalID: externalReference })
-      : await initiateGated(
-        provider === "orange_money" ? "orange" : "stripe",
-        provider === "orange_money" ? ORANGE_BASE : STRIPE_BASE,
-        { amount, currency, msisdn: nsn ?? undefined, externalID: externalReference },
-      );
+    provider === "mtn_momo" || provider === "orange_money"
+      ? await initiateMobileMoney(provider, {
+        amount,
+        currency: currency as "USD" | "LRD",
+        msisdn: nsn as string,
+        externalID: externalReference,
+      })
+      : await initiateStripeGated({ amount, currency, externalID: externalReference });
 
   if (!result.ok) {
-    const unknown = result.httpStatus === 0;
+    const unknown = result.httpStatus === 0 || result.httpStatus >= 500;
     await patchDonation(row.id, {
       provider_status: unknown ? "PENDING" : "FAILED",
       provider_status_checked_at: new Date().toISOString(),
@@ -578,7 +676,7 @@ Deno.serve(async (req) => {
   }
 
   const patch: Record<string, unknown> = {
-    provider_status: result.status ?? (result.outcome === "pending" ? "PENDING" : "SUCCESSFUL"),
+    provider_status: result.status ?? (result.outcome === "pending" ? "PENDING" : "SUCCEEDED"),
     provider_status_checked_at: new Date().toISOString(),
     provider_reference_id: result.referenceId,
     provider_error: null,
@@ -586,18 +684,29 @@ Deno.serve(async (req) => {
   if (provider === "stripe" && result.checkoutUrl) patch.checkout_url = result.checkoutUrl;
 
   // Never trust the creation response alone.
-  if (result.outcome === "successful" && result.referenceId && provider === "mtn_momo") {
-    const verdict = await mtnStatus(result.referenceId);
-    if (verdict.ok && verdict.status === "SUCCESSFUL") {
-      if (result.grossAmount != null && verdict.grossAmount != null && Math.abs(result.grossAmount - verdict.grossAmount) > 0.01) {
-        patch.provider_error = `amount_mismatch_${result.grossAmount}_${verdict.grossAmount}`;
+  if (
+    result.referenceId &&
+    (provider === "mtn_momo" || provider === "orange_money") &&
+    result.status === "SUCCEEDED"
+  ) {
+    const verdict = await winlibStatus(provider, result.referenceId);
+    if (verdict.ok && verdict.status === "SUCCEEDED") {
+      const mismatch = mobileMoneyVerificationError(verdict, {
+        amount,
+        currency,
+        externalId: externalReference,
+      });
+      if (mismatch) {
+        patch.provider_error = mismatch;
+        patch.provider_verified = false;
       } else {
         patch.provider_verified = true;
         patch.provider_verified_at = new Date().toISOString();
+        patch.provider_error = null;
       }
-    } else if (verdict.ok && verdict.status && verdict.status !== "SUCCESSFUL") {
+    } else if (verdict.ok && verdict.status) {
       patch.provider_status = verdict.status;
-      patch.provider_error = `provider_reports_${verdict.status.toLowerCase()}`;
+      patch.provider_error = verdict.failureCode ?? `provider_reports_${verdict.status.toLowerCase()}`;
     } else {
       patch.provider_error = verdict.error ?? "status_check_failed";
     }

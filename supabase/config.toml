@@ -1,8 +1,8 @@
 project_id = "gatnzfjpuokopqyksqoy"
 
-# WinAggregator signs each callback with HMAC-SHA256 (X-Winlib-Signature) and
-# cannot send a Supabase JWT, so the platform's JWT gate must be off. The
-# function verifies the signature itself before touching any data.
+# WINLIB signs each callback with HMAC-SHA256 (X-Winlib-Signature, keyed with
+# WINLIB_WEBHOOK_SECRET) and cannot send a Supabase JWT, so the platform's JWT
+# gate must be off. The function verifies the signature before touching data.
 [functions.winaggregator-webhook]
 verify_jwt = false
 

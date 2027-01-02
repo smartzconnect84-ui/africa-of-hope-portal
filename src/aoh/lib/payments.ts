@@ -14,10 +14,10 @@ export const MOBILE_MONEY_PROVIDERS: ReadonlyArray<PaymentProvider> = ["mtn_momo
 export const isMobileMoneyProvider = (provider: PaymentProvider): boolean =>
   MOBILE_MONEY_PROVIDERS.includes(provider);
 
-/** Currencies each rail collects in: mobile money in LRD, Stripe cards in USD. */
+/** Currencies each rail collects in: mobile money in LRD or USD, Stripe cards in USD. */
 export const PROVIDER_CURRENCIES: Record<PaymentProvider, ReadonlyArray<PaymentCurrency>> = {
   mtn_momo: ["LRD", "USD"],
-  orange_money: ["LRD"],
+  orange_money: ["LRD", "USD"],
   stripe: ["USD"],
 };
 
@@ -83,7 +83,7 @@ export interface PaymentSubmission {
   ledgerAmountUsd: number | null;
   /** Merchant reference sent to the mobile money provider for an online collection; also its idempotency key. */
   externalReference: string | null;
-  /** Latest provider-reported state: PENDING, SUCCESSFUL, FAILED or EXPIRED. */
+  /** Latest provider-reported state: PENDING, QUEUED, SUCCEEDED, FAILED, etc. */
   providerStatus: string | null;
   providerError: string;
   /** True when a provider status check or signed callback confirmed the money. Finance still confirms the submission. */
@@ -297,7 +297,7 @@ export function explainPaymentError(error: { message: string; code?: string } | 
     return "Card payments are not enabled yet. Pay with MTN or Orange Money instead.";
   }
   if (error.message === "currency_not_supported_by_provider") {
-    return "That currency is not available for the payment method you chose. Mobile money is charged in LRD and cards in USD.";
+    return "That currency is not available for the payment method you chose. Mobile money collects LRD or USD; cards collect USD.";
   }
   if (error.message === "provider_not_configured") {
     return "Online mobile money payments are not switched on yet. Report the payment below instead.";
@@ -539,7 +539,7 @@ export function createPaymentsApi(client: PaymentsApiClient) {
     }): Promise<OnlinePayment> {
       if (!(input.amount > 0)) throw new Error("Enter the amount you want to pay.");
       if (!PROVIDER_CURRENCIES[input.provider].includes(input.currency)) {
-        throw new Error("That currency is not available for the payment method you chose. Mobile money is charged in LRD and cards in USD.");
+        throw new Error("That currency is not available for the payment method you chose. Mobile money collects LRD or USD; cards collect USD.");
       }
 
       let phone: string | null = null;
