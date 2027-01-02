@@ -7,7 +7,7 @@ import { useLocale } from "@/aoh/lib/locale";
 import { useApp } from "@/aoh/context/AppContext";
 import { DEFAULT_PROGRAM_POPUP } from "@/aoh/data/publicPresentation";
 import { buildTermDates } from "@/aoh/lib/termDates";
-import { formatCalendarDate } from "@/aoh/lib/academicCalendar";
+import { applyCalendarCopyDeep, calendarCopy, formatCalendarDate } from "@/aoh/lib/academicCalendar";
 
 /**
  * Session keys for the editable programme announcement popup.
@@ -65,7 +65,7 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
   const returnFocusRef = useRef<Element | null>(null);
   const timerRef = useRef<number | null>(null);
 
-  const saved = { ...DEFAULT_PROGRAM_POPUP, ...(state.websiteSettings.programPopup || {}) };
+  const saved = applyCalendarCopyDeep({ ...DEFAULT_PROGRAM_POPUP, ...(state.websiteSettings.programPopup || {}) }, calendarCopy(state.academicCalendar));
   const enabled = saved.enabled !== false;
   const pickedKey = (saved.programIds || []).join(",");
   const list = useMemo(() => {

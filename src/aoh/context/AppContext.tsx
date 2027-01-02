@@ -41,6 +41,7 @@ import { academicApi } from "../lib/academics";
 import { applyCachedPublicContent, buildPublicSiteSnapshot, savePublicContent } from "../lib/publicContentCache";
 import { PENDING_APPLICATION_STATUSES } from "../lib/applicationStatus";
 import { programmeCategoryOf } from "../lib/programDelivery";
+import { applyCalendarCopyDeep, calendarCopy } from "../lib/academicCalendar";
 
 // v5: the roles & permissions migration tightens RLS considerably, so a
 // previous admin's cached profiles/fees/role grants must never leak into
@@ -215,12 +216,19 @@ function withoutNewProgramColumns<T extends Record<string, unknown>>(row: T): Re
 const AppContext = createContext<AppContextValue | null>(null);
 
 function normalize(raw: Partial<AppState> | null): AppState {
-  return {
+  const merged: AppState = {
     ...initialState,
     ...(raw ?? {}),
     settings: { ...defaultSettings, ...(raw?.settings ?? {}) },
     websiteSettings: mergeWebsiteSettings(defaultWebsiteSettings, raw?.websiteSettings),
     themeSettings: mergeThemeSettings(defaultThemeSettings, raw?.themeSettings),
+  };
+  const liveCopy = calendarCopy(merged.academicCalendar);
+  return {
+    ...merged,
+    settings: applyCalendarCopyDeep(merged.settings, liveCopy),
+    websiteSettings: applyCalendarCopyDeep(merged.websiteSettings, liveCopy),
+    announcements: applyCalendarCopyDeep(merged.announcements, liveCopy),
   };
 }
 
@@ -232,7 +240,7 @@ function loadCache(): AppState {
   // The published public site (copy, programmes, announcements) is safe to keep
   // on the device. Start from the last live copy so the public pages show what
   // the school published even before the live read returns, or if it fails.
-  return applyCachedPublicContent(initialState);
+  return normalize(applyCachedPublicContent(initialState));
 }
 
 export const formatCurrency = (amount: number, currency = "$") =>

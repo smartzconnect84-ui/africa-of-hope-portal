@@ -488,8 +488,8 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
 
   // Keep titles, descriptions, social cards, canonical URLs and page schema in sync with the public view.
   useEffect(() => {
-    applyPublicSeo({ view, displayName, programs: publicPrograms });
-  }, [view, displayName, publicPrograms]);
+    applyPublicSeo({ view, displayName, programs: publicPrograms, academicCalendar: state.academicCalendar });
+  }, [view, displayName, publicPrograms, state.academicCalendar]);
 
   // Animated header shadow once the page scrolls past the hero area.
   useEffect(() => {

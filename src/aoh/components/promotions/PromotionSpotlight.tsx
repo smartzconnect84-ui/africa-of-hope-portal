@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useApp } from "@/aoh/context/AppContext";
+import { applyCalendarCopyDeep, calendarCopy } from "@/aoh/lib/academicCalendar";
 import PromotionCreative from "./PromotionCreative";
 import {
   listPublicPromotions,
@@ -30,6 +32,8 @@ export default function PromotionSpotlight({ paused = false, ...ctx }: Props) {
   const handledRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<number | null>(null);
   const { surface, role, path, pageKey, view } = ctx;
+  const { state } = useApp();
+  const liveCalendarCopy = useMemo(() => calendarCopy(state.academicCalendar), [state.academicCalendar]);
 
   const load = useCallback(async () => {
     try {
@@ -139,6 +143,7 @@ export default function PromotionSpotlight({ paused = false, ...ctx }: Props) {
       };
 
   if (!current) return null;
+  const promo = applyCalendarCopyDeep(current, liveCalendarCopy);
   const style = current.displayStyle;
 
   return (
@@ -161,7 +166,7 @@ export default function PromotionSpotlight({ paused = false, ...ctx }: Props) {
           onClick={style === "modal" || style === "greeting_card" ? (e) => { if (e.target === e.currentTarget) dismiss(current); } : undefined}
         >
           <div className={style === "bottom_notification" ? "pointer-events-auto" : undefined}>
-            <PromotionCreative promotion={current} onDismiss={() => dismiss(current)} onCtaClick={onCtaClick} />
+            <PromotionCreative promotion={promo} onDismiss={() => dismiss(current)} onCtaClick={onCtaClick} />
           </div>
         </motion.div>
       ) : null}

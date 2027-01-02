@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
+import { applyCalendarCopy, applyCalendarCopyDeep, calendarCopy } from "@/aoh/lib/academicCalendar";
 import { usePermission } from "@/aoh/hooks/usePermission";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
@@ -108,7 +109,8 @@ function ImageField({ label, value, onChange, onError, folder }: { label: string
 }
 
 export default function PromotionManager() {
-  const { currentUser } = useApp();
+  const { currentUser, state } = useApp();
+  const liveCalendarCopy = useMemo(() => calendarCopy(state.academicCalendar), [state.academicCalendar]);
   const canManageCms = usePermission("cms.manage");
   const canManageAnnouncements = usePermission("announcements.manage");
   const canManage = canManageCms || canManageAnnouncements;
@@ -147,7 +149,7 @@ export default function PromotionManager() {
     setError("");
     try {
       const [list, cats] = await Promise.all([listAllPromotions(), listPromotionCategories()]);
-      setPromotions(list);
+      setPromotions(applyCalendarCopyDeep(list, liveCalendarCopy));
       setCategories(cats);
       return true;
     } catch (err) {
@@ -156,7 +158,7 @@ export default function PromotionManager() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [liveCalendarCopy]);
 
   const loadStats = useCallback(async (from: string, to: string, notify = false): Promise<boolean> => {
     setStatsLoading(true);
@@ -253,7 +255,7 @@ export default function PromotionManager() {
   }
 
   const openCreate = () => { setEditing(null); setForm({ ...emptyInput, locations: ["public_home"], selectedPages: [] }); setEditorOpen(true); };
-  const openEdit = (p: Promotion) => { setEditing(p); setForm(promotionToInput(p)); setEditorOpen(true); };
+  const openEdit = (p: Promotion) => { const current = applyCalendarCopyDeep(p, liveCalendarCopy); setEditing(current); setForm(promotionToInput(current)); setEditorOpen(true); };
 
   const applyTemplate = (templateId: string) => {
     const t = PROMOTION_TEMPLATES.find((x) => x.id === templateId);
@@ -261,8 +263,8 @@ export default function PromotionManager() {
     setForm((f) => ({
       ...f, template: t.id, category: categoryNames.includes(t.category) ? t.category : f.category,
       displayStyle: t.displayStyle, backgroundColor: t.backgroundColor, textColor: t.textColor,
-      accentColor: t.accentColor, fontFamily: t.fontFamily, title: f.title || t.title, subtitle: f.subtitle || t.subtitle,
-      description: f.description || t.description, ctaText: t.ctaText, ctaUrl: t.ctaUrl, countdownEnabled: t.countdownEnabled,
+      accentColor: t.accentColor, fontFamily: t.fontFamily, title: f.title || applyCalendarCopy(t.title, liveCalendarCopy), subtitle: f.subtitle || applyCalendarCopy(t.subtitle, liveCalendarCopy),
+      description: f.description || applyCalendarCopy(t.description, liveCalendarCopy), ctaText: t.ctaText, ctaUrl: t.ctaUrl, countdownEnabled: t.countdownEnabled,
     }));
   };
 

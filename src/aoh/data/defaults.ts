@@ -7,6 +7,7 @@ import { DEFAULT_TEAM } from "./teamContent";
 import { DEFAULT_ABOUT, DEFAULT_PROGRAM_POPUP, DEFAULT_PRESENTATION, DEFAULT_PWA, DEFAULT_LAYOUT, DEFAULT_CAMPUS_LIFE } from './publicPresentation';
 import { DEFAULT_PUBLIC_PAGES } from '../lib/publicPages';
 import { DEFAULT_BROCHURE } from './brochureContent';
+import { DEFAULT_CALENDAR_COPY } from '../lib/academicCalendar';
 
 // Reused by the homepage CTA band so the defaults look like today's live site
 // until an admin uploads replacements.
@@ -35,13 +36,13 @@ export const defaultSettings: SystemSettings = {
   accreditationNo: "NBTE/ACC/2024/0491",
   currency: "$",
   academicYear: "2027/2028",
-  semester: "Cohort-3 opens January 15, 2027",
+  semester: DEFAULT_CALENDAR_COPY.openingBadge,
   selfRegistrationOpen: true,
   studentIdPrefix: "AOH-STU",
   passMark: 60,
   minAttendance: 75,
   sitePublished: true,
-  marketingBanner: "Admissions for the 2027/2028 intake are open. Cohort-3 opens January 15, 2027. Apply online in minutes.",
+  marketingBanner: `Admissions for the 2027/2028 intake are open. ${DEFAULT_CALENDAR_COPY.openingBadge}. Apply online in minutes.`,
   intakeStatus: "Open",
   featuredProgramIds: [],
   assistantEnabled: true,
@@ -92,7 +93,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
   academyName: "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES",
   tagline: "",
   announcementText:
-    "Admissions for the 2027/2028 intake are open. Cohort-3 opens January 15, 2027. Apply online in minutes.",
+    `Admissions for the 2027/2028 intake are open. ${DEFAULT_CALENDAR_COPY.openingBadge}. Apply online in minutes.`,
   announcementEnabled: true,
   heroSlides: [
     {
@@ -156,7 +157,7 @@ export const defaultWebsiteSettings: WebsiteSettings = {
       id: "faq-1",
       question: "When does the next intake begin?",
       answer:
-        "Cohort-based and blended learning open on January 15, 2027 as Cohort-3. Self-paced learning is open now and starts immediately.",
+        `${DEFAULT_CALENDAR_COPY.openingSentence} Self-paced learning is open now and starts immediately.`,
     },
     {
       id: "faq-2",

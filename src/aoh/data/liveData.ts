@@ -24,7 +24,7 @@ import { resolveCertificateBranding } from "../lib/certificateBrand";
 import { mapCertificateRow } from "../lib/certificates";
 import { normalizePublicPages } from "../lib/publicPages";
 import { DEFAULT_CAMPUS_LIFE } from "./publicPresentation";
-import { DEFAULT_ACADEMIC_CALENDAR } from "../lib/academicCalendar";
+import { DEFAULT_ACADEMIC_CALENDAR, applyCalendarCopyDeep, calendarCopy } from "../lib/academicCalendar";
 
 export type Row = Record<string, unknown>;
 
@@ -762,6 +762,13 @@ export async function fetchState(
     state.rolePermissions = previous.rolePermissions;
     state.roles = previous.roles;
   }
+
+  // Public copy, page templates and announcement text follow the central
+  // academic calendar, including copy saved before an admin changed a date.
+  const liveCalendarCopy = calendarCopy(state.academicCalendar);
+  state.settings = applyCalendarCopyDeep(state.settings, liveCalendarCopy);
+  state.websiteSettings = applyCalendarCopyDeep(state.websiteSettings, liveCalendarCopy);
+  state.announcements = applyCalendarCopyDeep(state.announcements, liveCalendarCopy);
 
   return { state, failed, settingsStatus };
 }

@@ -1,5 +1,5 @@
 import type { AppState } from "@/aoh/types";
-import { DEFAULT_ACADEMIC_CALENDAR, publicCalendar } from "./academicCalendar";
+import { DEFAULT_ACADEMIC_CALENDAR, DEFAULT_CALENDAR_COPY, publicCalendar } from "./academicCalendar";
 
 export interface TermEntry {
   id: string;
@@ -10,8 +10,8 @@ export interface TermEntry {
   kind: "opening" | "intake" | "term" | "cohort" | "deadline" | "exam" | "holiday" | "event";
 }
 
-/** Official school opening for all cohort-based and blended physical learning. */
-export const COHORT_3_OPENING_DATE = "2027-01-15";
+/** Official school opening for all cohort-based and blended physical learning (from the central calendar). */
+export const COHORT_3_OPENING_DATE = DEFAULT_CALENDAR_COPY.openingStart;
 
 /**
  * Public term calendar read from the central academic calendar.

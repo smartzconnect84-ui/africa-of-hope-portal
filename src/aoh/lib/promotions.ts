@@ -1,5 +1,6 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { deleteRowById } from "@/aoh/lib/deleteRow";
+import { DEFAULT_CALENDAR_COPY } from "@/aoh/lib/academicCalendar";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, uploadSiteAsset, validateFile } from "@/aoh/lib/storage";
 
 export type PromotionDisplayStyle =
@@ -232,7 +233,7 @@ export const PROMOTION_TEMPLATES: PromotionTemplate[] = [
     textColor: "#FFFFFF",
     accentColor: "#D4AF37",
     fontFamily: "Inter, sans-serif",
-    title: "Cohort-3 opens January 15, 2027",
+    title: DEFAULT_CALENDAR_COPY.openingBadge,
     subtitle: "Apply online · Self-paced learning starts now",
     description: "Join a practical certificate programme at Africa of Hope School of Professional Studies. Apply online in a few minutes.",
     ctaText: "Apply Now",

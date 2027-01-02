@@ -1,4 +1,5 @@
 import type { WebsiteSettings } from "@/aoh/types";
+import { DEFAULT_CALENDAR_COPY } from "@/aoh/lib/academicCalendar";
 
 export interface PublicPageSetting {
   enabled: boolean;
@@ -62,7 +63,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "Choose your course, duration and how you study.",
-      eyebrow: "Cohort-3 opens January 15, 2027",
+      eyebrow: DEFAULT_CALENDAR_COPY.openingBadge,
       subtitle: "Two-week, one-month, three-month and six-month tracks.",
       body: "Strictly online cohorts meet 2 hours a session, 2 days a week; blended cohorts add compulsory Friday 2:00–4:00 PM on-site training; on-site cohorts meet every Saturday, 10:00 AM – 4:00 PM; self-paced students choose any 2 days (Mon–Sat), 2 hours daily. Tuition-free: you only pay the registration package. Every student submits a training plan for administrative approval before enrolment.",
       image: "",
@@ -78,7 +79,7 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     defaults: {
       enabled: true,
       title: "Admissions: start with your training plan.",
-      eyebrow: "Admissions open · Cohort-3 opens January 15, 2027",
+      eyebrow: `Admissions open · ${DEFAULT_CALENDAR_COPY.openingBadge}`,
       subtitle: "Apply online, submit your training plan and start after approval.",
       body: "Every student submits a training plan for administrative approval. Four learning arrangements: Strictly Online Cohort-Based (2 hours per session, 2 days a week: Mon & Wed, Tue & Thu, or Fri & Sat), Blended Online/On-Site (one online day Mon–Thu plus compulsory Friday 2:00–4:00 PM on-site), Strictly On-Site Cohort-Based (every Saturday, 10:00 AM – 4:00 PM), and Self-Paced Learning (any 2 days Mon–Sat, 2 hours daily). Complete within the course duration and receive your certificate.",
       image: "",
@@ -109,10 +110,10 @@ export const PUBLIC_PAGE_DEFS: PublicPageDef[] = [
     canDisable: true,
     defaults: {
       enabled: true,
-      title: "Term dates & Cohort-3 opening.",
+      title: `Term dates & ${DEFAULT_CALENDAR_COPY.openingName} opening.`,
       eyebrow: "Academic calendar",
-      subtitle: "Cohort-3 opening and self-paced learning.",
-      body: "The school officially opens on January 15, 2027 for all cohort-based learning and blended physical learning. This opening is Cohort-3 for all courses. Self-paced learning is open to apply and start immediately — choose any 2 days from Monday to Saturday and study 2 hours daily.",
+      subtitle: `${DEFAULT_CALENDAR_COPY.openingName} opening and self-paced learning.`,
+      body: `The school officially opens on ${DEFAULT_CALENDAR_COPY.openingDate} for all cohort-based learning and blended physical learning. This opening is ${DEFAULT_CALENDAR_COPY.openingName} for all courses. Self-paced learning is open to apply and start immediately — choose any 2 days from Monday to Saturday and study 2 hours daily.`,
       image: "",
     },
   },

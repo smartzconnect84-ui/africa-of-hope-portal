@@ -1,4 +1,5 @@
 import * as approved from './aboutContent';
+import { DEFAULT_CALENDAR_COPY } from '../lib/academicCalendar';
 import type { LucideIcon } from 'lucide-react';
 import { resolveIcon } from '@/aoh/components/home/icons';
 
@@ -172,7 +173,7 @@ export interface ProgramPopupSettings {
 }
 export const DEFAULT_PROGRAM_POPUP: ProgramPopupSettings = {
   enabled: true,
-  badge: 'Cohort-3 opens Jan 15, 2027',
+  badge: DEFAULT_CALENDAR_COPY.openingBadge,
   categoryFallback: 'Certificate programme',
   descriptionFallback: 'Practical, mentor-supported training with a verifiable certificate.',
   title: '',
