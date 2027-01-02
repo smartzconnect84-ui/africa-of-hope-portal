@@ -14,7 +14,9 @@ import NewsletterManager from "./NewsletterManager";
 const STATUS_TONE: Record<EmailOutboxStatus, string> = {
   queued: "bg-slate-100 text-slate-700",
   sending: "bg-sky-100 text-sky-800",
+  retrying: "bg-amber-100 text-amber-800",
   sent: "bg-emerald-100 text-emerald-800",
+  delivered: "bg-emerald-100 text-emerald-800",
   failed: "bg-rose-100 text-rose-700",
   skipped: "bg-amber-100 text-amber-800",
 };

@@ -121,7 +121,7 @@ const PORTAL_VIEWS = new Set([
   "dashboard", "course-player", "discussions", "study-calendar", "study-plan",
   "quizzes", "assignments", "certificates", "verification", "announcements",
   "fees", "helpdesk", "grade-appeals", "profile", "academic-planning",
-  "notifications",
+  "notifications", "finance-documents",
 ]);
 
 export type PushDestination = { site: "portal"; view: string } | { site: "public"; anchor: string } | null;

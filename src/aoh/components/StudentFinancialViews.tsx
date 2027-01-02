@@ -27,6 +27,7 @@ import ReminderSettings from "./academic/ReminderSettings";
 import { cn } from "@/aoh/lib/utils";
 import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
+import { StudentFinanceCard } from "./finance/FinanceDocuments";
 import { registrationFeeOf } from "@/aoh/lib/programDelivery";
 
 import { CurrencyConvertButton } from './CurrencyConverter';
@@ -121,6 +122,7 @@ export function StudentPortal() {
       />
 
       <ContinueLearning key={currentUser.id} />
+      <StudentFinanceCard />
       <ClassroomDashboardCard mode="student" />
       <div className={cn(panelClass, "flex flex-wrap items-center justify-between gap-4 p-5")}>
         <div>

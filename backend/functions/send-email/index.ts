@@ -3,6 +3,11 @@
 // retries, and reports queue status. Called by a cron job with a secret header
 // or by a staff user with `settings.manage`.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  financePdfFilename,
+  renderFinancePdf,
+  type FinanceDocumentData,
+} from "../_shared/financePdf.ts";
 
 // Inlined from ../_shared/newsletter.ts (only the three helpers this worker uses).
 async function sha256(value) {
@@ -53,7 +58,7 @@ const json = (body, status = 200) =>
 
 const BATCH_SIZE = 20;
 const MAX_ATTEMPTS = 5;
-const OUTBOX_STATUSES = ["queued", "sending", "sent", "failed", "skipped"];
+const OUTBOX_STATUSES = ["queued", "sending", "retrying", "sent", "delivered", "failed", "skipped"];
 const BRAND_NAME = "AFRICA OF HOPE, INC";
 const BRAND_COLOR = "#0f5132";
 const BRAND_LOGO_URL =
@@ -137,8 +142,106 @@ function detailRow(label, value) {
   </tr>`;
 }
 
-/** Renders one of the three known templates. Falls back to the generic "notification" layout for anything else. */
-function renderTemplate(template, subject, payload) {
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function financeMoney(value: unknown, currency: string): string {
+  const amount = Number(value);
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return `${String(currency || "USD").toUpperCase()} ${safe.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function financeDate(value: unknown): string {
+  if (!value) return "-";
+  const raw = String(value);
+  const date = /^\d{4}-\d{2}-\d{2}/.test(raw) ? new Date(`${raw.slice(0, 10)}T00:00:00Z`) : new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getUTCMonth()];
+  return `${day} ${month} ${date.getUTCFullYear()}`;
+}
+
+function financeDashboardUrl(): string {
+  const raw = Deno.env.get("PUBLIC_SITE_URL") || Deno.env.get("APP_URL") || "https://www.africaofhopelr.org";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid");
+    url.hash = "";
+    url.search = "?push_view=finance-documents";
+    return url.toString();
+  } catch {
+    return "https://www.africaofhopelr.org/?push_view=finance-documents";
+  }
+}
+
+function renderFinanceTemplate(template, subject, doc: FinanceDocumentData): string {
+  const name = doc.studentName || "Student";
+  const institution = doc.school?.institutionName || "AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES";
+  const dashboard = financeDashboardUrl();
+  const button = `<p style="margin:22px 0 8px"><a href="${escapeHtml(dashboard)}" style="display:inline-block;background:${BRAND_COLOR};color:#ffffff;padding:11px 18px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">Open my financial dashboard</a></p>`;
+  const attachmentNote = `<p style="margin:14px 0 0;font-size:13px;color:#6b7280">Your official ${template === "finance_invoice" ? "invoice" : "payment receipt"} PDF is attached to this email.</p>`;
+
+  if (template === "finance_invoice") {
+    const rows = [
+      detailRow("Student name", name),
+      detailRow("Student ID", doc.studentNumber || "-"),
+      detailRow("Programme / course", doc.programmeNames || "-"),
+      detailRow("Invoice number", doc.number),
+      detailRow("Total programme fees", financeMoney(doc.total, doc.currency)),
+      detailRow("Amount already paid", financeMoney(doc.paid, doc.currency)),
+      detailRow("Outstanding balance", financeMoney(doc.balance, doc.currency)),
+      detailRow("Payment due date", financeDate(doc.dueDate)),
+    ].join("");
+    return wrapBrand(
+      subject,
+      `
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#374151;">Dear ${escapeHtml(name)},</p>
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#374151;">An official invoice has been issued for your programme at ${escapeHtml(institution)}. Please review the details below.</p>
+      <table role="presentation" width="100%" style="border-top:1px solid #e5e7eb;">${rows}</table>
+      <h2 style="margin:20px 0 8px;font-size:15px;color:#111827;">How to pay</h2>
+      <p style="margin:0;font-size:14px;line-height:1.7;color:#374151;">Please use the school's approved payment channels and quote invoice number <strong>${escapeHtml(doc.number)}</strong> on every payment. You can view payment instructions and track your balance in your student dashboard.</p>
+      ${button}
+      ${attachmentNote}
+      <p style="margin:16px 0 0;font-size:13px;color:#6b7280;">For questions about this invoice, contact the finance office at ${escapeHtml(doc.school?.email || "info@africaofhopelr.org")}.</p>
+    `,
+    );
+  }
+
+  const rows = [
+    detailRow("Student name", name),
+    detailRow("Student ID", doc.studentNumber || "-"),
+    detailRow("Programme / course", doc.programmeNames || "-"),
+    detailRow("Receipt number", doc.number),
+    detailRow("Amount received", financeMoney(doc.amount, doc.currency)),
+    detailRow("Payment method", doc.method || "-"),
+    detailRow("Transaction reference", doc.reference || "-"),
+    detailRow("Total amount paid to date", financeMoney(doc.paidToDate, doc.currency)),
+    detailRow("Remaining balance", financeMoney(doc.balance, doc.currency)),
+  ].join("");
+  return wrapBrand(
+    subject,
+    `
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#374151;">Dear ${escapeHtml(name)},</p>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#374151;">Thank you for your payment. We confirm that your payment has been verified and recorded. Your official payment receipt is below.</p>
+    <table role="presentation" width="100%" style="border-top:1px solid #e5e7eb;">${rows}</table>
+    ${button}
+    ${attachmentNote}
+    <p style="margin:16px 0 0;font-size:14px;line-height:1.7;color:#374151;">Thank you for supporting your education with ${escapeHtml(institution)}.</p>
+  `,
+  );
+}
+
+/** Renders one of the known templates. Falls back to the generic "notification" layout for anything else. */
+function renderTemplate(template, subject, payload, financeDoc: FinanceDocumentData | null = null) {
+  if ((template === "finance_invoice" || template === "finance_receipt") && financeDoc) {
+    return renderFinanceTemplate(template, subject, financeDoc);
+  }
   if (template === "account_registration" || template === "account_approved") {
     let portalLink = "";
     try {
@@ -239,8 +342,13 @@ Deno.serve(async (req) => {
         });
         const { data: authData } = await caller.auth.getUser();
         if (authData?.user) {
-          const { data: canManage, error } = await caller.rpc("has_permission", { perm: "settings.manage" });
-          authorized = !error && canManage === true;
+          for (const perm of ["settings.manage", "email.manage", "fees.manage"]) {
+            const { data: canManage, error } = await caller.rpc("has_permission", { perm });
+            if (!error && canManage === true) {
+              authorized = true;
+              break;
+            }
+          }
         }
       }
     }
@@ -270,7 +378,7 @@ Deno.serve(async (req) => {
     await admin
       .from("email_outbox")
       .update({
-        status: "queued",
+        status: "retrying",
         last_error: "reclaimed after being stuck in sending",
         send_after: new Date().toISOString(),
       })
@@ -304,7 +412,7 @@ Deno.serve(async (req) => {
       const { count: queuedCount } = await admin
         .from("email_outbox")
         .select("id", { count: "exact", head: true })
-        .eq("status", "queued");
+        .in("status", ["queued", "retrying"]);
       return json({ configured: false, queued: queuedCount ?? 0 });
     }
 
@@ -312,7 +420,7 @@ Deno.serve(async (req) => {
     const { data: due, error: dueError } = await admin
       .from("email_outbox")
       .select("*")
-      .eq("status", "queued")
+      .in("status", ["queued", "retrying"])
       .lte("send_after", nowIso)
       .order("send_after", { ascending: true })
       .limit(BATCH_SIZE);
@@ -329,7 +437,7 @@ Deno.serve(async (req) => {
         .from("email_outbox")
         .update({ status: "sending" })
         .eq("id", row.id)
-        .eq("status", "queued")
+        .in("status", ["queued", "retrying"])
         .select()
         .maybeSingle();
       if (!claimed) continue;
@@ -404,7 +512,32 @@ Deno.serve(async (req) => {
           }
         }
 
-        const html = renderTemplate(claimed.template, claimed.subject, payload);
+        // Finance documents: load the trusted server-side record and build the PDF.
+        let financeDoc: FinanceDocumentData | null = null;
+        const attachments: Array<{ filename: string; content: string }> = [];
+        if (claimed.template === "finance_invoice" || claimed.template === "finance_receipt") {
+          const isInvoice = claimed.template === "finance_invoice";
+          const docId = String(payload[isInvoice ? "invoice_id" : "receipt_id"] ?? "");
+          if (!docId) throw new Error("Missing finance document reference");
+          const { data: context, error: contextError } = await admin.rpc("_finance_document_context", {
+            p_type: isInvoice ? "invoice" : "receipt",
+            p_id: docId,
+          });
+          if (contextError) throw contextError;
+          if (!context || typeof context !== "object") throw new Error("Finance document not found");
+          financeDoc = context as FinanceDocumentData;
+          const pdfBytes = await renderFinancePdf(financeDoc, { format: "a4" });
+          attachments.push({ filename: financePdfFilename(financeDoc), content: bytesToBase64(pdfBytes) });
+          try {
+            const path = `finance/${isInvoice ? "invoice" : "receipt"}/${docId}-a4.pdf`;
+            await admin.storage.from("documents").upload(path, pdfBytes, { contentType: "application/pdf", upsert: true });
+            await admin.from(isInvoice ? "finance_invoices" : "finance_receipts").update({ pdf_path: path }).eq("id", docId);
+          } catch (storageError) {
+            console.error("finance pdf storage failed", storageError instanceof Error ? storageError.name : "error");
+          }
+        }
+
+        const html = renderTemplate(claimed.template, claimed.subject, payload, financeDoc);
         const resendResp = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {
@@ -418,6 +551,7 @@ Deno.serve(async (req) => {
             to: [safeToName ? `${safeToName} <${claimed.to_email}>` : claimed.to_email],
             subject: claimed.subject,
             html,
+            ...(attachments.length ? { attachments } : {}),
             ...(unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` } } : {}),
           }),
         });
@@ -458,9 +592,10 @@ Deno.serve(async (req) => {
           await admin
             .from("email_outbox")
             .update({
-              status: "queued",
+              status: "retrying",
               attempts,
               last_error: message,
+              retry_count: attempts,
               send_after: new Date(Date.now() + backoffMinutes * 60_000).toISOString(),
             })
             .eq("id", claimed.id);

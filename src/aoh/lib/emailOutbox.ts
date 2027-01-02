@@ -1,6 +1,6 @@
 import { supabase } from "../integrations/supabase/client.ts";
 
-export type EmailOutboxStatus = "queued" | "sending" | "sent" | "failed" | "skipped";
+export type EmailOutboxStatus = "queued" | "sending" | "retrying" | "sent" | "delivered" | "failed" | "skipped";
 
 export interface EmailOutboxRow {
   id: string;

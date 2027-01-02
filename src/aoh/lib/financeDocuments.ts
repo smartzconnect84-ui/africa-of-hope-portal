@@ -1,0 +1,337 @@
+import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from "../integrations/supabase/client";
+
+export type FinanceDocumentType = "invoice" | "receipt";
+export type FinanceInvoiceStatus = "UNPAID" | "PARTIALLY PAID" | "PAID" | "OVERDUE" | "CANCELLED";
+export type FinanceReceiptStatus = "PAYMENT RECEIVED" | "PARTIAL PAYMENT RECEIVED" | "FULL PAYMENT COMPLETED";
+export type FinancePdfFormat = "a4" | "a5" | "thermal";
+
+export interface FinanceInvoiceLine {
+  description: string;
+  quantity: number;
+  unit_amount: number;
+  amount: number;
+}
+
+export interface FinanceInvoice {
+  id: string;
+  invoiceNumber: string;
+  studentId: string;
+  currency: "USD" | "LRD";
+  issueDate: string;
+  dueDate: string;
+  sessionLabel: string;
+  studentName: string;
+  studentNumber: string;
+  studentEmail: string;
+  programmeNames: string;
+  items: FinanceInvoiceLine[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  paid: number;
+  balance: number;
+  status: FinanceInvoiceStatus;
+  notes: string;
+  cancelledAt: string | null;
+  cancelReason: string;
+  createdAt: string;
+  emailStatus: string | null;
+  emailError: string | null;
+  emailId: string | null;
+}
+
+export interface FinanceReceipt {
+  id: string;
+  receiptNumber: string;
+  studentId: string;
+  currency: "USD" | "LRD";
+  paidOn: string;
+  issueDate: string;
+  category: string;
+  method: string;
+  reference: string;
+  amount: number;
+  amountUsd: number;
+  studentName: string;
+  studentNumber: string;
+  studentEmail: string;
+  programmeNames: string;
+  totalFees: number;
+  previousPayments: number;
+  paidToDate: number;
+  balanceAfter: number;
+  paymentStatus: FinanceReceiptStatus;
+  createdAt: string;
+  emailStatus: string | null;
+  emailError: string | null;
+  emailId: string | null;
+}
+
+export interface FinanceEmailLog {
+  id: string;
+  toEmail: string;
+  toName: string;
+  template: string;
+  subject: string;
+  status: string;
+  attempts: number;
+  lastError: string | null;
+  providerMessageId: string | null;
+  documentType: string | null;
+  documentId: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  retryCount: number;
+}
+
+export interface CreateInvoiceInput {
+  studentId: string;
+  dueDate: string;
+  currency: "USD" | "LRD";
+  sessionLabel?: string;
+  discount?: number;
+  notes?: string;
+  exchangeRate?: number;
+  extraItems?: Array<{ description: string; quantity: number; unit_amount: number }>;
+}
+
+export interface CreateInvoiceResult {
+  id: string;
+  invoice_number: string;
+  total: number;
+  currency: string;
+  email_queued: boolean;
+}
+
+export interface ResendResult {
+  queued: boolean;
+  email_id?: string;
+  error?: string;
+}
+
+export interface SendEmailRunResult {
+  configured?: boolean;
+  sent?: number;
+  failed?: number;
+  queued?: number;
+  requeued?: number;
+}
+
+function explainRpcError(error: { message?: string } | null): string {
+  const message = error?.message ?? "";
+  if (/does not exist|schema cache|could not find/i.test(message)) {
+    return "The finance document system is not set up yet. Apply the latest database migration and refresh this page.";
+  }
+  if (/student_not_found/.test(message)) return "Choose a registered student for this invoice.";
+  if (/invoice_has_no_items/.test(message)) return "Add at least one programme or extra charge to the invoice.";
+  if (/invoice_has_payments/.test(message)) return "This invoice cannot be cancelled because verified payments are already recorded for the student.";
+  if (/invoice_not_found|document_not_found/.test(message)) return "This financial document could not be found.";
+  if (/missing_student_email/.test(message)) return "This student has no registered email address. Update the verified account email first.";
+  if (/not_authenticated/.test(message)) return "Sign in again to continue.";
+  if (/forbidden|row-level security|permission denied/i.test(message)) return "You do not have permission to do that.";
+  if (/invalid_currency/.test(message)) return "Choose USD or LRD.";
+  if (/exchange_rate_required/.test(message)) return "Enter the LRD rate per 1 USD to convert programme fees.";
+  if (/email_not_found/.test(message)) return "That email delivery record could not be found.";
+  return message || "The request could not be completed.";
+}
+
+function asArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export async function listFinanceInvoices(): Promise<FinanceInvoice[]> {
+  const { data, error } = await supabase.rpc("list_finance_invoices");
+  if (error) throw new Error(explainRpcError(error));
+  return asArray<FinanceInvoice>(data);
+}
+
+export async function listFinanceReceipts(): Promise<FinanceReceipt[]> {
+  const { data, error } = await supabase.rpc("list_finance_receipts");
+  if (error) throw new Error(explainRpcError(error));
+  return asArray<FinanceReceipt>(data);
+}
+
+export async function createFinanceInvoice(input: CreateInvoiceInput): Promise<CreateInvoiceResult> {
+  const { data, error } = await supabase.rpc("create_finance_invoice", {
+    p_student_id: input.studentId,
+    p_due_date: input.dueDate,
+    p_currency: input.currency,
+    p_extra_items: input.extraItems ?? [],
+    p_discount: input.discount ?? 0,
+    p_session_label: input.sessionLabel ?? "",
+    p_notes: input.notes ?? "",
+    p_exchange_rate: input.exchangeRate ?? null,
+  });
+  if (error) throw new Error(explainRpcError(error));
+  return data as CreateInvoiceResult;
+}
+
+export async function cancelFinanceInvoice(invoiceId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc("cancel_finance_invoice", {
+    p_invoice_id: invoiceId,
+    p_reason: reason,
+  });
+  if (error) throw new Error(explainRpcError(error));
+}
+
+export async function resendFinanceDocument(
+  type: FinanceDocumentType,
+  documentId: string,
+): Promise<ResendResult> {
+  const { data, error } = await supabase.rpc("resend_finance_document", {
+    p_document_type: type,
+    p_document_id: documentId,
+  });
+  if (error) throw new Error(explainRpcError(error));
+  return data as ResendResult;
+}
+
+export async function retryFinanceEmail(emailId: string): Promise<ResendResult> {
+  const { data, error } = await supabase.rpc("retry_finance_email", { p_email_id: emailId });
+  if (error) throw new Error(explainRpcError(error));
+  return data as ResendResult;
+}
+
+/** Calls the existing send-email worker now. Queued mail stays safe if delivery is unavailable. */
+export async function sendFinanceEmailsNow(): Promise<SendEmailRunResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke("send-email", { body: { action: "send" } });
+    if (error) return {};
+    return (data ?? {}) as SendEmailRunResult;
+  } catch {
+    return {};
+  }
+}
+
+export async function listFinanceEmails(limit = 200): Promise<FinanceEmailLog[]> {
+  const { data, error } = await supabase
+    .from("email_outbox")
+    .select("id,to_email,to_name,template,subject,status,attempts,last_error,provider_message_id,document_type,document_id,created_at,sent_at,retry_count")
+    .in("template", ["finance_invoice", "finance_receipt"])
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(explainRpcError(error));
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id ?? ""),
+    toEmail: String(row.to_email ?? ""),
+    toName: String(row.to_name ?? ""),
+    template: String(row.template ?? ""),
+    subject: String(row.subject ?? ""),
+    status: String(row.status ?? "queued"),
+    attempts: Number(row.attempts ?? 0),
+    lastError: row.last_error ? String(row.last_error) : null,
+    providerMessageId: row.provider_message_id ? String(row.provider_message_id) : null,
+    documentType: row.document_type ? String(row.document_type) : null,
+    documentId: row.document_id ? String(row.document_id) : null,
+    createdAt: String(row.created_at ?? ""),
+    sentAt: row.sent_at ? String(row.sent_at) : null,
+    retryCount: Number(row.retry_count ?? 0),
+  }));
+}
+
+interface PdfResult {
+  blob: Blob;
+  filename: string;
+}
+
+async function fetchFinancePdf(
+  type: FinanceDocumentType,
+  id: string,
+  format: FinancePdfFormat,
+  download: boolean,
+): Promise<PdfResult> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) throw new Error("Sign in again to open this document.");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/finance-documents`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ action: "pdf", type, id, format, download }),
+  });
+  if (!res.ok) {
+    let message = "The PDF could not be generated. Try again shortly.";
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data?.error === "forbidden") message = "You do not have permission to open this document.";
+      else if (data?.error === "document_not_found") message = "This financial document could not be found.";
+      else if (data?.error === "not_authenticated") message = "Sign in again to open this document.";
+    } catch {
+      /* keep the friendly default */
+    }
+    throw new Error(message);
+  }
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return {
+    blob: await res.blob(),
+    filename: match?.[1] || `${type === "invoice" ? "invoice" : "receipt"}-${id.slice(0, 8)}.pdf`,
+  };
+}
+
+/** Opens the PDF in a new browser tab (inline). */
+export async function viewFinancePdf(type: FinanceDocumentType, id: string, format: FinancePdfFormat = "a4") {
+  const { blob } = await fetchFinancePdf(type, id, format, false);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Downloads the PDF file to the device. */
+export async function downloadFinancePdf(type: FinanceDocumentType, id: string, format: FinancePdfFormat = "a4") {
+  const { blob, filename } = await fetchFinancePdf(type, id, format, true);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+/** Opens the PDF and asks the browser to print it. */
+export async function printFinancePdf(type: FinanceDocumentType, id: string, format: FinancePdfFormat = "a4") {
+  const { blob } = await fetchFinancePdf(type, id, format, false);
+  const url = URL.createObjectURL(blob);
+  const frame = document.createElement("iframe");
+  frame.style.position = "fixed";
+  frame.style.width = "1px";
+  frame.style.height = "1px";
+  frame.style.opacity = "0";
+  frame.style.pointerEvents = "none";
+  frame.src = url;
+  frame.onload = () => {
+    window.setTimeout(() => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      } catch {
+        window.open(url, "_blank", "noopener");
+      }
+    }, 350);
+  };
+  document.body.appendChild(frame);
+  window.setTimeout(() => {
+    frame.remove();
+    URL.revokeObjectURL(url);
+  }, 90_000);
+}
