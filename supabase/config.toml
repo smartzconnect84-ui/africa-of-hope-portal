@@ -17,3 +17,9 @@ verify_jwt = true
 # off. The function compares the token itself before it sends anything.
 [functions.push-send]
 verify_jwt = false
+
+# Resend signs each delivery callback with Svix headers instead of a Supabase
+# JWT, so the platform gate is off. The function verifies RESEND_WEBHOOK_SECRET
+# against the raw body before it changes any email_outbox row.
+[functions.resend-webhook]
+verify_jwt = false
