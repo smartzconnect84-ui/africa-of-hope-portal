@@ -142,29 +142,37 @@ export default function EmailOutboxPanel() {
       ) : (
         <Reveal className={cn(panelClass, "overflow-hidden")}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px]">
+            <table className="w-full min-w-[960px] table-fixed">
+              <colgroup>
+                <col className="w-[22%]" />
+                <col className="w-[12%]" />
+                <col className="w-[28%]" />
+                <col className="w-[12%]" />
+                <col className="w-[10%]" />
+                <col className="w-[16%]" />
+              </colgroup>
               <thead className="border-b border-slate-100 bg-slate-50/70">
                 <tr>
-                  <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">To</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Template</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subject</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Attempts</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Created</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">To</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Template</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subject</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Attempts</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Created</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="border-b border-slate-50 last:border-0">
-                    <td className="px-3 py-2 text-sm text-slate-700">{r.toName ? `${r.toName} <${r.toEmail}>` : r.toEmail}</td>
-                    <td className="px-3 py-2 text-xs text-slate-500">{r.template}</td>
-                    <td className="max-w-xs truncate px-3 py-2 text-sm text-slate-700">{r.subject}</td>
+                    <td className="break-all px-3 py-2 text-sm text-slate-700">{r.toName ? `${r.toName} <${r.toEmail}>` : r.toEmail}</td>
+                    <td className="truncate px-3 py-2 text-xs text-slate-500" title={r.template}>{r.template}</td>
+                    <td className="truncate px-3 py-2 text-sm text-slate-700" title={r.subject}>{r.subject}</td>
                     <td className="px-3 py-2">
                       <Badge className={cn("capitalize", STATUS_TONE[r.status])}>{r.status}</Badge>
-                      {r.status === "failed" && r.lastError && <p className="mt-1 max-w-xs truncate text-[11px] text-rose-600">{r.lastError}</p>}
+                      {r.status === "failed" && r.lastError && <p className="mt-1 truncate text-[11px] text-rose-600" title={r.lastError}>{r.lastError}</p>}
                     </td>
-                    <td className="px-3 py-2 text-sm text-slate-700">{r.attempts}</td>
-                    <td className="px-3 py-2 text-xs text-slate-500">{new Date(r.createdAt).toLocaleString()}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-sm text-slate-700">{r.attempts}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">{new Date(r.createdAt).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
