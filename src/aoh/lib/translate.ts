@@ -44,6 +44,12 @@ export const TRANSLATE_LANGUAGES: { code: string; label: string }[] = [
   { code: "hr", label: "Hrvatski" },
 ];
 
+export const SITE_LANGUAGE_CODES = ['en', 'sw', 'fr'] as const;
+
+export function isSiteLanguage(code: string): code is (typeof SITE_LANGUAGE_CODES)[number] {
+  return (SITE_LANGUAGE_CODES as readonly string[]).includes(code);
+}
+
 const PREF = "aoh-translate-pref";
 const CHANGE = "aoh:translate-pref";
 const cache = new Map<string, string>();

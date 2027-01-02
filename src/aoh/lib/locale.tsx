@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { cn } from "@/aoh/lib/utils";
-import { TRANSLATE_LANGUAGES, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
+import { TRANSLATE_LANGUAGES, isSiteLanguage, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
 
 export type SiteLang = "en" | "sw" | "fr";
 
@@ -139,7 +139,7 @@ export function LanguageSwitcher({ tone = "light", className }: { tone?: "light"
 
   const choose = (id: string) => {
     setTranslatePref({ target: id });
-    setLang(id === "sw" ? "sw" : id === "fr" ? "fr" : "en");
+    if (isSiteLanguage(id)) setLang(id);
     setOpen(false);
   };
 
@@ -185,31 +185,41 @@ export function LanguageSwitcher({ tone = "light", className }: { tone?: "light"
           aria-label="Choose language"
           className="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,22rem)] w-52 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-2xl"
         >
-          {OPTIONS.map((o) => {
-            const active = o.id === pref.target;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                onClick={() => choose(o.id)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-slate-50",
-                  active && "bg-slate-900/[0.05] font-semibold",
-                )}
-              >
-                <span className={cn(
-                  "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[10px] font-bold",
-                  active ? "bg-black text-white" : "bg-slate-100 text-slate-500",
-                )}>
-                  {o.short}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden />}
-              </button>
-            );
-          })}
+          {([
+            { heading: "Website and messages", items: OPTIONS.filter((o) => isSiteLanguage(o.id)) },
+            { heading: "Messages only", items: OPTIONS.filter((o) => !isSiteLanguage(o.id)) },
+          ] as const).map((group) => (
+            <div key={group.heading}>
+              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                {group.heading}
+              </p>
+              {group.items.map((o) => {
+                const active = o.id === pref.target;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => choose(o.id)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-slate-50",
+                      active && "bg-slate-900/[0.05] font-semibold",
+                    )}
+                  >
+                    <span className={cn(
+                      "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[10px] font-bold",
+                      active ? "bg-black text-white" : "bg-slate-100 text-slate-500",
+                    )}>
+                      {o.short}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
     </div>
