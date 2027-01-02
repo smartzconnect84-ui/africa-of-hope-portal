@@ -121,7 +121,7 @@ export default function EmailOutboxPanel() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-1 gap-3 min-[370px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
         <StatCard icon={Clock} label="Queued" value={counts.queued ?? 0} tone="slate" />
         <StatCard icon={Mail} label="Sending" value={counts.sending ?? 0} />
         <StatCard icon={RefreshCw} label="Retrying" value={counts.retrying ?? 0} tone="amber" />
