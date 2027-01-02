@@ -214,13 +214,16 @@ export default function AdmissionsPage({ onApply }: { onApply: (programId?: stri
                       {cohorts.slice(0, 4).map((c) => (
                         <li key={c.id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
                           <p className="font-semibold text-slate-800">{c.name}</p>
-                          <p className="mt-0.5 text-slate-500">{cohortArrangementLabel(c.learningMode)} · {formatCalendarDate(c.startDate)} – {formatCalendarDate(c.endDate)}</p>
+                          <p className="mt-0.5 text-slate-500">{cohortArrangementLabel(c.learningMode)}</p>
                           {c.registrationDeadline && <p className="mt-0.5 text-amber-700">Registration deadline: {formatCalendarDate(c.registrationDeadline)}</p>}
                         </li>
                       ))}
                     </ul>
                   ) : (
                     <p className="mt-2 text-xs leading-5 text-slate-500">No open cohort is published for this programme yet. Cohort-based applicants can still submit an application; admissions will confirm the next intake. Self-paced applicants do not need a cohort.</p>
+                  )}
+                  {cohorts.length > 0 && (
+                    <p className="mt-2 text-[11px] leading-5 text-slate-500">Opening, semester and intake dates follow the published academic calendar. Your exact cohort schedule is confirmed in your portal after enrolment.</p>
                   )}
                 </div>
               </div>
