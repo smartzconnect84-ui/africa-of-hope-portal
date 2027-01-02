@@ -1,4 +1,7 @@
 import { Cookie, ShieldCheck, Settings2 } from "lucide-react";
+import { useApp } from "@/aoh/context/AppContext";
+import { publicPageImage } from "@/aoh/lib/publicPages";
+import { PageHeroImage } from "./PageImage";
 import { ScrollReveal } from "./motion";
 
 const SECTIONS = [
@@ -29,7 +32,10 @@ const SECTIONS = [
 ];
 
 export default function CookiesPage() {
+  const { state } = useApp();
   return (
+    <>
+    <PageHeroImage src={publicPageImage(state.websiteSettings, "cookies")} alt="Cookies policy" />
     <section className="bg-[#f6f8f7] py-8 sm:py-10">
       <div className="mx-auto max-w-4xl px-4">
         <ScrollReveal>
@@ -66,5 +72,6 @@ export default function CookiesPage() {
         </div>
       </div>
     </section>
+    </>
   );
 }

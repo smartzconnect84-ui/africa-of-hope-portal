@@ -4,6 +4,7 @@ import { listPolicies, type SchoolPolicy } from "@/aoh/lib/schoolPolicies";
 import { ScrollReveal } from "./motion";
 import { useApp } from "@/aoh/context/AppContext";
 import { PageHeroImage } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 
 export default function PoliciesPage() {
   const { state } = useApp();
@@ -27,7 +28,7 @@ export default function PoliciesPage() {
 
   return (
     <>
-    <PageHeroImage src={state.websiteSettings.pageImages?.policies} alt="School policies" />
+    <PageHeroImage src={publicPageImage(state.websiteSettings, "policies")} alt="School policies" />
     <section className="bg-[#f6f8f7] py-8 sm:py-10">
       <div className="mx-auto max-w-6xl px-4">
         <ScrollReveal>

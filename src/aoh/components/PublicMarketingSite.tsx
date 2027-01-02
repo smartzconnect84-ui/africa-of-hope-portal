@@ -567,7 +567,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
   const visibleSections = useMemo(
     () => w.home.order.filter((key) => {
       if (w.home.hidden.includes(key) || !HOME_SECTION_REGISTRY[key]) return false;
-      if (key === "verify" && !verifyRevealed) return false;
+      if (key === "verify" && (!verifyRevealed || !isPublicPageEnabled(w, "verify"))) return false;
       return true;
     }),
     [w.home.order, w.home.hidden, verifyRevealed],
@@ -927,16 +927,16 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
         <div id="footer-contact" className="scroll-mt-24 border-b border-slate-200">
           <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 text-slate-900 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
             <p className="flex items-start gap-2.5 text-sm text-slate-900">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><MapPin className="h-4 w-4 text-amber-700" /></span><span>{w.address || settings.address}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><MapPin className="h-4 w-4 text-amber-700" /></span><span>{settings.address}</span>
             </p>
-            {(w.contactPhone || settings.contactPhone) && (
-              <a href={`tel:${(w.contactPhone || settings.contactPhone).replace(/[^+\d]/g, "")}`} className="flex items-center gap-2.5 text-sm text-slate-900 transition hover:underline">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><Phone className="h-4 w-4 text-amber-700" /></span><span>{w.contactPhone || settings.contactPhone}</span>
+            {settings.contactPhone && (
+              <a href={`tel:${settings.contactPhone.replace(/[^+\d]/g, "")}`} className="flex items-center gap-2.5 text-sm text-slate-900 transition hover:underline">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><Phone className="h-4 w-4 text-amber-700" /></span><span>{settings.contactPhone}</span>
               </a>
             )}
-            {(w.contactEmail || settings.contactEmail) && (
-              <a href={`mailto:${w.contactEmail || settings.contactEmail}`} className="flex items-center gap-2.5 text-sm text-slate-900 transition hover:underline">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><Mail className="h-4 w-4 text-amber-700" /></span><span className="break-all">{w.contactEmail || settings.contactEmail}</span>
+            {settings.contactEmail && (
+              <a href={`mailto:${settings.contactEmail}`} className="flex items-center gap-2.5 text-sm text-slate-900 transition hover:underline">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400/20"><Mail className="h-4 w-4 text-amber-700" /></span><span className="break-all">{settings.contactEmail}</span>
               </a>
             )}
             {w.officeHours && (
@@ -1019,7 +1019,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
         </div>
       </footer>
 
-      <WhatsAppEnquiry programs={publicPrograms} contactPhone={w.contactPhone || settings.contactPhone} />
+      <WhatsAppEnquiry programs={publicPrograms} contactPhone={settings.contactPhone} />
       <ProgramAnnouncementPopup
         programs={publicPrograms}
         paused={menu}

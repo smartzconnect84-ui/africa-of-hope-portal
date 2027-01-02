@@ -1,4 +1,5 @@
 import { supabase } from "../integrations/supabase/client.ts";
+import { newUuid } from "./ids";
 
 export type EmailOutboxStatus = "queued" | "sending" | "retrying" | "sent" | "delivered" | "failed" | "skipped";
 
@@ -19,6 +20,15 @@ export interface EmailOutboxRow {
 }
 
 export type EmailOutboxCounts = Partial<Record<EmailOutboxStatus, number>>;
+
+export interface EmailRecipient {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+export type EmailAudience = "all" | "staff" | "students";
 
 interface DbRow {
   id: string;
@@ -120,6 +130,42 @@ export function createEmailOutboxApi(client: EmailOutboxApiClient) {
       const message = explainEmailOutboxError(error);
       if (message) throw new Error(message);
       return (data ?? 0) as number;
+    },
+
+    /** Active staff and student directory for the composer (requires email.manage or settings.manage). */
+    async listRecipients(audience: EmailAudience = "all"): Promise<EmailRecipient[]> {
+      const { data, error } = await client.rpc("list_email_recipients", { p_audience: audience });
+      const message = explainEmailOutboxError(error);
+      if (message) throw new Error(message);
+      return ((data ?? []) as EmailRecipient[]).map(row => ({ ...row, email: row.email.toLowerCase() }));
+    },
+
+    /** Queues one email from AFRICA OF HOPE, INC. Returns false when the same message was already queued. */
+    async queueDirect(input: { email: string; name: string; subject: string; body: string; campaignId?: string }): Promise<boolean> {
+      const { data, error } = await client.rpc("queue_direct_email", {
+        p_email: input.email,
+        p_name: input.name,
+        p_subject: input.subject,
+        p_body: input.body,
+        p_campaign_id: input.campaignId ?? newUuid(),
+        p_related_user_id: null,
+      });
+      const message = explainEmailOutboxError(error);
+      if (message) throw new Error(message);
+      return !!data;
+    },
+
+    /** Queues one email for every active staff member or student. Returns the number newly queued. */
+    async queueBulk(input: { audience: "staff" | "students"; subject: string; body: string; campaignId?: string }): Promise<number> {
+      const { data, error } = await client.rpc("queue_bulk_email", {
+        p_audience: input.audience,
+        p_subject: input.subject,
+        p_body: input.body,
+        p_campaign_id: input.campaignId ?? newUuid(),
+      });
+      const message = explainEmailOutboxError(error);
+      if (message) throw new Error(message);
+      return Number(data ?? 0);
     },
   };
 }

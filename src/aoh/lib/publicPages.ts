@@ -281,6 +281,12 @@ export function getPublicPage(settings: Pick<WebsiteSettings, "pages" | "pageIma
   };
 }
 
+/** One validated banner image for a public page. `pages[key].image` is the single source; legacy pageImages is only a fallback. */
+export function publicPageImage(settings: Pick<WebsiteSettings, "pages" | "pageImages">, key: string): string {
+  const value = (getPublicPage(settings, key).image || "").trim();
+  return /^(https:\/\/[^\s]+|\/(?!\/)[^\s]*)$/.test(value) ? value : "";
+}
+
 /** A page with no CMS record (or enabled !== false) is visible. Home cannot be disabled. */
 export function isPublicPageEnabled(settings: Pick<WebsiteSettings, "pages">, key: string): boolean {
   if (key === "home") return true;

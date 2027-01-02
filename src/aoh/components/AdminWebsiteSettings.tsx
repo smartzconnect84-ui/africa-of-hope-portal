@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import PublicContentEditor, { DevelopmentAreasEditor } from './PublicContentEditor';
+import PublicContentEditor, { PageHeaderImagesEditor } from './PublicContentEditor';
 import PwaSettingsEditor from './PwaSettingsEditor';
-import { resolvedPwa, validatePublicSettings, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
-import { DEFAULT_LAYOUT, DEFAULT_PROGRAM_POPUP, DEFAULT_PWA } from '@/aoh/data/publicPresentation';
+import { validatePublicSettings, type PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
+import { DEFAULT_LAYOUT, DEFAULT_PRESENTATION, DEFAULT_PROGRAM_POPUP } from '@/aoh/data/publicPresentation';
 import { toast } from "sonner";
 import {
   Globe, LayoutTemplate, Star, Quote, HelpCircle, Link2, Building2, Award, FileText,
@@ -24,15 +24,14 @@ import SiteModulesManager from './SiteModulesManager';
 import { FOUNDER_PROFILE } from "../data/teamContent";
 
 const TABS: { key: string; label: string; icon: typeof Globe; hint: string }[] = [
-  { key: "modules", label: "Modules & downloads", icon: Globe, hint: "Edit, hide/delete and download every public feature" },
+  { key: "modules", label: "Site tools & page copy", icon: Globe, hint: "Export/import, page visibility and copy, downloads" },
   { key: "brochure", label: "Prospectus / brochure", icon: FileText, hint: "Edit the brochure and publish its PDF" },
-  { key: "branding", label: "Branding & header", icon: Building2, hint: "Logo, favicon, announcement bar" },
-  { key: "presentation", label: "Public design & About page", icon: Globe, hint: "Fonts, icons, complete section order and About content" },
+  { key: "branding", label: "Branding, design & page headers", icon: Building2, hint: "Logo, design, page header images, announcement bar" },
   { key: "popup", label: "Program popup", icon: Megaphone, hint: "Popup text, image, buttons, timing and promoted programmes" },
   { key: "pwa", label: "PWA & favicon", icon: Globe, hint: "Install icons, app name, launch screen and favicon" },
   { key: "hero", label: "Hero slides", icon: LayoutTemplate, hint: "Rotating hero banner" },
   { key: "sections", label: "Homepage sections", icon: Globe, hint: "Order and visibility" },
-  { key: "about", label: "About", icon: Star, hint: "Seven Development Areas and homepage pillars" },
+  { key: "about", label: "About page", icon: Star, hint: "About content, Seven Development Areas and homepage pillars" },
   { key: "features", label: "Why choose us", icon: Star, hint: "Highlight grid" },
   { key: "impact", label: "Impact", icon: Quote, hint: "Stats, testimonials, partners" },
   { key: "admissions", label: "Admissions", icon: HelpCircle, hint: "Steps and requirements" },
@@ -43,7 +42,7 @@ const TABS: { key: string; label: string; icon: typeof Globe; hint: string }[] =
   { key: "campus", label: "Campus Life", icon: Building2, hint: "Hero copy, gallery photos and tab visibility" },
   { key: "editorial", label: "Public copy & newsletter", icon: Globe, hint: "Editorial labels and subscription section" },
   { key: "certificates", label: "Certificates", icon: Award, hint: "Certificate wording, signatories and verified contact details" },
-  { key: "footer", label: "Contact & footer", icon: Link2, hint: "Address, phone, socials, links" },
+  { key: "footer", label: "Contact & footer", icon: Link2, hint: "Office hours, copyright, socials and links" },
   { key: "auth", label: "Login & register", icon: LogInIcon, hint: "Showcase, form text" },
 ];
 
@@ -169,13 +168,13 @@ export default function AdminWebsiteSettings() {
       const tabByError: Record<string, string> = {
         pwa: 'pwa',
         faviconUrl: 'pwa',
-        presentation: 'presentation',
-        publicLayout: 'presentation',
+        publicLayout: 'sections',
         campusLife: 'campus',
-        aboutPage: 'presentation',
+        aboutPage: 'about',
+        pages: 'modules',
         programPopup: 'popup',
       };
-      const target = tabByError[prefix] ?? tabByError[first] ?? 'presentation';
+      const target = tabByError[prefix] ?? tabByError[first] ?? 'modules';
       setTab(target);
       const firstMessage = Object.values(nextErrors)[0];
       if (firstMessage) toast.error(firstMessage);
@@ -305,7 +304,6 @@ export default function AdminWebsiteSettings() {
       {tab === "modules" && <SiteModulesManager draft={draft} patch={patch} />}
       {tab === "brochure" && <BrochureEditor draft={draft} patch={patch} />}
       {tab === "campus" && <CampusLifeEditor draft={draft} patch={patch} />}
-      {tab === 'presentation' && <PublicContentEditor draft={draft} patch={patch} errors={errors} />}
       {tab === "popup" && (
         <div className={`${panelClass} space-y-5 p-5`}>
           <div>
@@ -393,7 +391,7 @@ export default function AdminWebsiteSettings() {
         <div className={`${panelClass} grid gap-5 p-5`}>
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
             <p className="text-sm font-semibold text-emerald-950">Owner-supplied logo & founder portrait</p>
-            <p className="mt-2 text-sm text-slate-600">Copy the official November 2026 mark into the default, header, footer, portal, sign-in, certificate and favicon folders, plus the founder photo into Team storage. Retired pre-rebrand files are trashed from storage on copy so the old mark cannot resurface. Review the draft before publishing. Install icons are set under PWA &amp; favicon. The launch screen image below uses the same value as that tab.</p>
+            <p className="mt-2 text-sm text-slate-600">Copy the official November 2026 mark into the default, header, footer, portal, sign-in, certificate and favicon folders, plus the founder photo into Team storage. Retired pre-rebrand files are trashed from storage on copy so the old mark cannot resurface. Review the draft before publishing. Install icons, the favicon and the launch screen are set only under PWA &amp; favicon.</p>
             <button type="button" disabled={copyingBrand || saving} onClick={() => void copyBrand()} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50">{copyingBrand ? "Copying assets…" : "Copy supplied assets to Supabase"}</button>
             <button type="button" disabled={copyingBrand || saving} onClick={useBuiltInBrand} className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-emerald-800/30 bg-white px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50">Use built-in site images (works offline)</button>
           </div>
@@ -403,16 +401,18 @@ export default function AdminWebsiteSettings() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <ImageBox label="Default logo (fallback)" folder="logo" value={draft.logoUrl} onChange={(v) => patch({ logoUrl: v })} />
-            <ImageBox label="Favicon" folder="favicon" round value={draft.faviconUrl} onChange={(v) => patch({ faviconUrl: v })} />
           </div>
+          <div className="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-slate-700">Public font<select className="mt-2 block min-h-11 w-full rounded-lg border bg-white px-3" value={(draft.presentation || DEFAULT_PRESENTATION).font} onChange={e => patch({ presentation: { ...(draft.presentation || DEFAULT_PRESENTATION), font: e.target.value } })}>{[['manrope', 'Manrope'], ['sans', 'DM Sans'], ['serif', 'Georgia'], ['system', 'Device system font']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="text-sm font-semibold text-slate-700">Icon stroke<select className="mt-2 block min-h-11 w-full rounded-lg border bg-white px-3" value={(draft.presentation || DEFAULT_PRESENTATION).iconWeight} onChange={e => patch({ presentation: { ...(draft.presentation || DEFAULT_PRESENTATION), iconWeight: e.target.value } })}>{['light', 'normal', 'bold'].map(value => <option key={value}>{value}</option>)}</select></label>
+          </div>
+          <PageHeaderImagesEditor draft={draft} patch={patch} />
           <div className="border-t border-slate-100 pt-5">
             <h2 className="text-base font-semibold text-slate-900">Logos by placement</h2>
             <p className="mt-1 text-sm text-slate-500">Upload a different transparent logo for each location. Empty locations use the default logo. PNG keeps its transparent background — no white plate is added. Removing an override clears it from the site and trashes the retired upload so it cannot be reused.</p>
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {([['header', 'Public header & mobile menu'], ['footer', 'Public footer'], ['portal', 'Portal header & mobile menu'], ['auth', 'Sign in & registration'], ['certificate', 'Completion certificates'], ['splash', 'Launch / splash screen']] as const).map(([key, label]) => (
-                key === 'splash'
-                  ? <ImageBox key={key} label={label} folder="pwa/splash" value={resolvedPwa(draft).splashImage} onChange={(value) => patch({ pwa: { ...(draft.pwa || DEFAULT_PWA), splashImage: value } })} />
-                  : <ImageBox key={key} label={label} folder={`logo/${key}`} value={draft.logos?.[key] || ''} onChange={(value) => patch({ logos: { ...draft.logos, [key]: value } })} />
+              {([['header', 'Public header & mobile menu'], ['footer', 'Public footer'], ['portal', 'Portal header & mobile menu'], ['auth', 'Sign in & registration'], ['certificate', 'Completion certificates']] as const).map(([key, label]) => (
+                <ImageBox key={key} label={label} folder={`logo/${key}`} value={draft.logos?.[key] || ''} onChange={(value) => patch({ logos: { ...draft.logos, [key]: value } })} />
               ))}
             </div>
           </div>
@@ -422,12 +422,6 @@ export default function AdminWebsiteSettings() {
             hint="Displays the top strip on the public site."
             checked={draft.announcementEnabled}
             onChange={(v) => patch({ announcementEnabled: v })}
-          />
-          <Toggle
-            label="Show certificate verification"
-            hint="Also controls the Verify homepage section."
-            checked={draft.verifyEnabled}
-            onChange={(v) => patch({ verifyEnabled: v })}
           />
           <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
             <Field label="Header login button text" value={draft.header.loginText} onChange={(v) => patchHeader({ loginText: v })} />
@@ -564,7 +558,7 @@ export default function AdminWebsiteSettings() {
         <div className={`${panelClass} grid gap-5 p-5`}>
           <p className="text-sm text-slate-500">
             Use Up and Down to reorder these homepage sections, or hide them. Hero slides always stay first.
-            Arrange all sections, including programmes, team and blog, in Public design & About page.
+            Arrange all sections here. This is the single place for homepage order, visibility and section copy.
           </p>
           <div className="grid gap-2">
             {[...new Set([...(draft.publicLayout || DEFAULT_LAYOUT).filter(key => draft.home.order.includes(key as HomeSectionKey)), ...draft.home.order])].map((rawKey, i, rawArr) => {
@@ -616,7 +610,7 @@ export default function AdminWebsiteSettings() {
           <div className="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
             {(Object.keys(SECTION_LABELS) as HomeSectionKey[]).map((key) => {
               const copy = draft.home.sections[key];
-              if (key === "summary") return <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-sm font-semibold text-slate-700">Who we are</p><p className="mt-2 text-xs leading-5 text-slate-500">The homepage shares the approved Who we are profile from the About page. Edit the shared profile in Public design &amp; About page to keep both pages consistent. Programme totals follow published records, and location follows Contact &amp; footer.</p></div>;
+              if (key === "summary") return <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-sm font-semibold text-slate-700">Who we are</p><p className="mt-2 text-xs leading-5 text-slate-500">The homepage shares the approved Who we are profile from the About page. Edit the shared profile in the About page tab to keep both pages consistent. Programme totals follow published records, and location follows System Settings.</p></div>;
               return (
                 <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4">
                   <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{SECTION_LABELS[key]}</p>
@@ -641,7 +635,7 @@ export default function AdminWebsiteSettings() {
 
       {tab === "about" && (
         <div className="space-y-5">
-          <DevelopmentAreasEditor draft={draft} patch={patch} errors={errors} />
+          <PublicContentEditor draft={draft} patch={patch} errors={errors} />
           <div className={`${panelClass} p-5`}>
             <p className="mb-3 text-sm font-semibold text-slate-700">Homepage mission pillars</p>
             <ListEditor
@@ -860,12 +854,10 @@ export default function AdminWebsiteSettings() {
       {tab === "footer" && (
         <div className="space-y-6">
           <div className={`${panelClass} grid gap-4 p-5 sm:grid-cols-2`}>
-            <Field label="Phone / WhatsApp" value={draft.contactPhone} onChange={(v) => patch({ contactPhone: v })} />
-            <Field label="Email" value={draft.contactEmail} onChange={(v) => patch({ contactEmail: v })} />
-            <Field label="Address" value={draft.address} onChange={(v) => patch({ address: v })} />
+            <p className="sm:col-span-2 rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">Phone, email and campus address now come from one place: System Settings → Branding. Edit them there and both the public footer and the portal update together.</p>
             <Field label="Office hours" value={draft.officeHours} onChange={(v) => patch({ officeHours: v })} />
-            <Area label="Footer about blurb" value={draft.footerAbout} onChange={(v) => patch({ footerAbout: v })} rows={2} />
             <Field label="Copyright line" value={draft.footerCopyright} onChange={(v) => patch({ footerCopyright: v })} />
+            <div className="sm:col-span-2"><Area label="Footer about blurb" value={draft.footerAbout} onChange={(v) => patch({ footerAbout: v })} rows={2} /></div>
           </div>
           <div className={`${panelClass} p-5`}>
             <p className="mb-3 text-sm font-semibold text-slate-700">Navigation links</p>

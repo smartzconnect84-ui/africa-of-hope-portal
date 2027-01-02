@@ -4,14 +4,13 @@ import {
   DEFAULT_ABOUT,
   DEFAULT_ABOUT_LABELS,
   DEFAULT_HERO_CTAS,
-  DEFAULT_LAYOUT,
   DEFAULT_PARTNERSHIP_CTA,
-  DEFAULT_PRESENTATION,
 } from '@/aoh/data/publicPresentation';
 import { ABOUT_PROFILE } from '@/aoh/data/aboutContent';
 import type { PublicSettingsErrors } from '@/aoh/lib/publicSettingsValidation';
 import { Area, Field, ImageBox, ListEditor, genId } from './CmsPrimitives';
 import { PUBLIC_PAGE_IMAGE_PAGES } from './public/PageImage';
+import { getPublicPage } from '@/aoh/lib/publicPages';
 import { ICON_NAMES } from './home/icons';
 
 function IconPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -33,6 +32,24 @@ const SECTION_HINTS: Record<string, string> = {
   partnerships: 'Subtitle is the section introduction. Each card is one partner type. The dark side panel text and button are under "Partnership side panel" above.',
   'be-part-of-the-change': 'The final buttons use the About button list above. Section image is the background photo. Image description is optional alt text.',
 };
+
+/** Single editor for every public page header image. Saves `pages[key].image` (the canonical source) and mirrors the legacy pageImages map. */
+export function PageHeaderImagesEditor({ draft, patch }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => void }) {
+  const setImage = (key: string, value: string) => patch(current => {
+    const latest = getPublicPage(current, key);
+    return {
+      pages: { ...(current.pages ?? {}), [key]: { ...latest, image: value } },
+      pageImages: { ...(current.pageImages ?? {}), [key]: value },
+    };
+  });
+  return <div className="space-y-4 rounded-2xl border bg-white p-5">
+    <div>
+      <h2 className="font-semibold">Public page header images</h2>
+      <p className="mt-1 text-sm text-slate-500">Upload one banner image for each public page. These images render at the top of the matching page. The About image is the About page hero background. Leave a page empty to show no banner. Click Publish changes to make uploads live.</p>
+    </div>
+    <div className="grid gap-5 sm:grid-cols-2">{PUBLIC_PAGE_IMAGE_PAGES.map(page => <ImageBox key={page.key} label={page.label} folder={`pages/${page.key}`} value={getPublicPage(draft, page.key).image} onChange={value => setImage(page.key, value)} />)}</div>
+  </div>;
+}
 
 /**
  * Dedicated About page editor for the "Our Seven Development Areas" section.
@@ -104,7 +121,7 @@ export function DevelopmentAreasEditor({ draft, patch, errors = {} }: { draft: W
 
 export default function PublicContentEditor({ draft, patch, errors = {} }: { draft: WebsiteSettings; patch: (value: Partial<WebsiteSettings> | ((current: WebsiteSettings) => Partial<WebsiteSettings>)) => void; errors?: PublicSettingsErrors }) {
   const about = draft.aboutPage || DEFAULT_ABOUT;
-  const presentation = draft.presentation || DEFAULT_PRESENTATION;
+  const editableSections = about.sections.filter(section => section.id !== 'development-areas');
   const update = (value: Partial<typeof about>) => patch(current => {
     const latest = current.aboutPage || DEFAULT_ABOUT;
     return { aboutPage: { ...latest, ...value } };
@@ -119,21 +136,7 @@ export default function PublicContentEditor({ draft, patch, errors = {} }: { dra
   const partnershipCta = about.partnershipCta || DEFAULT_PARTNERSHIP_CTA;
   const updatePartnershipCta = (value: Partial<typeof partnershipCta>) => update({ partnershipCta: { ...partnershipCta, ...value } });
   const updatePartnershipButton = (value: Partial<typeof partnershipCta.button>) => updatePartnershipCta({ button: { ...partnershipCta.button, ...value } });
-  const order = [...new Set([...(draft.publicLayout || DEFAULT_LAYOUT), ...DEFAULT_LAYOUT])].filter(id => DEFAULT_LAYOUT.includes(id));
-  const move = (index: number, delta: number) => { const next = [...order]; [next[index], next[index + delta]] = [next[index + delta], next[index]]; patch({ publicLayout: next }); };
   return <div className="space-y-6">
-    <div className="grid gap-4 rounded-2xl border bg-white p-5 sm:grid-cols-2">
-      <label className="text-sm font-semibold text-slate-700">Public font<select className="mt-2 block min-h-11 w-full rounded-lg border bg-white px-3" value={presentation.font} onChange={e => patch({ presentation: { ...presentation, font: e.target.value } })}>{[['manrope', 'Manrope'], ['sans', 'DM Sans'], ['serif', 'Georgia'], ['system', 'Device system font']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label className="text-sm font-semibold text-slate-700">Icon stroke<select className="mt-2 block min-h-11 w-full rounded-lg border bg-white px-3" value={presentation.iconWeight} onChange={e => patch({ presentation: { ...presentation, iconWeight: e.target.value } })}>{['light', 'normal', 'bold'].map(value => <option key={value}>{value}</option>)}</select></label>
-    </div>
-    <details className="rounded-2xl border bg-white p-5" open><summary className="cursor-pointer font-semibold">Complete homepage section order</summary><p className="my-3 text-sm text-slate-500">Hero stays first. Arrange the remaining sections here. Control section visibility in Homepage sections.</p>
-      <ol className="space-y-2">{order.map((id, index) => <li key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"><span className="text-sm font-semibold capitalize">{index + 1}. {id}</span><span className="flex gap-2"><button type="button" disabled={index === 0} aria-label={`Move ${id} up`} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-40" onClick={() => move(index, -1)}>Move up</button><button type="button" disabled={index === order.length - 1} aria-label={`Move ${id} down`} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-40" onClick={() => move(index, 1)}>Move down</button></span></li>)}</ol>
-      <button type="button" className="mt-3 min-h-11 rounded-lg border px-4 text-sm" onClick={() => patch({ publicLayout: [...DEFAULT_LAYOUT] })}>Use recommended homepage order</button>
-    </details>
-    <div className="space-y-4 rounded-2xl border bg-white p-5"><h2 className="font-semibold">Page header images</h2><p className="text-sm text-slate-500">Upload one banner photo per public page. Empty pages simply show no banner. Click Publish changes to make uploads live; every image opens click-to-view on the site.</p>
-      <div className="grid gap-5 sm:grid-cols-2">{PUBLIC_PAGE_IMAGE_PAGES.map(page => <ImageBox key={page.key} label={page.label} folder={`pages/${page.key}`} value={draft.pageImages?.[page.key] || ''} onChange={value => patch((current) => ({ pageImages: { ...(current.pageImages || {}), [page.key]: value } }))} />)}</div>
-    </div>
-
     <div className="space-y-5 rounded-2xl border bg-white p-5">
       <div>
         <h2 className="font-semibold">About page — hero, identity and facts</h2>
@@ -176,8 +179,8 @@ export default function PublicContentEditor({ draft, patch, errors = {} }: { dra
 
     <div className="space-y-4 rounded-2xl border bg-white p-5">
       <h2 className="font-semibold">About page — sections and cards</h2>
-      <p className="text-sm text-slate-500">Every About section is listed here. Edit section text, images, background photos, buttons and cards. Separate paragraphs with a blank line. Add, remove or reorder items with their controls.</p>
-      <ListEditor title="About section" items={about.sections} onChange={sections => update({ sections })} addLabel="Add section" newItem={() => ({ id: genId('about'), eyebrow: '', title: 'New section', subtitle: '', body: '', icon: 'Sparkles', image: '', cards: [] })} renderItem={(section, change) => { const index = about.sections.findIndex(item => item.id === section.id); const hint = SECTION_HINTS[section.id]; return <>
+      <p className="text-sm text-slate-500">Every About section is listed here except Seven Development Areas, which has its own editor below with the same photos and cards. Edit section text, images, background photos, buttons and cards. Separate paragraphs with a blank line. Add, remove or reorder items with their controls.</p>
+      <ListEditor title="About section" items={editableSections} onChange={sections => update({ sections: [...sections, ...about.sections.filter(section => section.id === 'development-areas')] }) } addLabel="Add section" newItem={() => ({ id: genId('about'), eyebrow: '', title: 'New section', subtitle: '', body: '', icon: 'Sparkles', image: '', cards: [] })} renderItem={(section, change) => { const index = about.sections.findIndex(item => item.id === section.id); const hint = SECTION_HINTS[section.id]; return <>
         {hint && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-900">{hint}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Eyebrow / jump label" value={section.eyebrow} onChange={eyebrow => change({ eyebrow })} />
@@ -208,5 +211,6 @@ export default function PublicContentEditor({ draft, patch, errors = {} }: { dra
         }} />
       </>; }} />
     </div>
+    <DevelopmentAreasEditor draft={draft} patch={patch} errors={errors} />
   </div>;
 }

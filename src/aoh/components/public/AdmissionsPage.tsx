@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApp } from "@/aoh/context/AppContext";
 import { brochureLinks } from "@/aoh/data/brochureContent";
 import { StaticPageHero } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 import LearningArrangementCards from "./LearningArrangementCards";
 import {
   DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, isProgramClosed, programModes,
@@ -49,7 +50,7 @@ export default function AdmissionsPage({ onApply }: { onApply: (programId?: stri
   return (
     <div className="min-h-[70dvh] bg-[#f6f8f7]">
       <StaticPageHero
-        image={state.websiteSettings.pageImages?.["admissions"]}
+        image={publicPageImage(state.websiteSettings, "admissions")}
         alt="Admissions"
         eyebrow={opening ? `Admissions open · ${opening.label}: ${formatCalendarDate(opening.start)}` : "Admissions open"}
         title="Admissions"

@@ -14,6 +14,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import { cn } from "@/aoh/lib/utils";
 import { CurrencyConvertButton } from "../CurrencyConverter";
 import { PageHeroImage } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 import LearningArrangementCards from "./LearningArrangementCards";
 import ProgramCard from "./ProgramCard";
 import { normalizeCurrencyCode } from "@/aoh/lib/currency";
@@ -118,7 +119,7 @@ export default function ProgrammesPage({
         </div>
       </section>
 
-      <PageHeroImage src={state.websiteSettings.pageImages?.programmes} alt="Programmes" />
+      <PageHeroImage src={publicPageImage(state.websiteSettings, "programmes")} alt="Programmes" />
 
       <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -43,18 +43,18 @@ export default function NewsletterManager() {
     finally { setBusy(false); }
   };
   const queue = async () => {
-    if (!saved || !window.confirm(`Queue this newsletter for ${data?.counts.active ?? 0} confirmed subscribers? This records a campaign; delivery is handled by the Resend worker.`)) return;
+    if (!saved || !window.confirm(`Queue this newsletter or promotional campaign for ${data?.counts.active ?? 0} confirmed subscribers? The scheduled email worker delivers it automatically.`)) return;
     setBusy(true); setError('');
     try {
       const count = await queueNewsletter(saved, campaignId);
-      setReceipt(`Campaign recorded for ${count} confirmed subscriber(s). Queued is not delivered. Review Email delivery below for provider results.`);
+      setReceipt(`Campaign queued for ${count} confirmed subscriber(s). Emails send automatically at the next 10-minute run, or press Send queued now above. Review Email delivery below for provider results.`);
       // Keep the same id after success, too: repeated clicks are harmless until a new campaign is explicitly started.
       await load();
     } catch (err) { setError(err instanceof Error ? err.message : 'Queue failed. Retrying this campaign is safe.'); }
     finally { setBusy(false); }
   };
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold text-slate-900">Email templates & newsletter</h2><p className="text-sm text-slate-500">Only email-confirmed, consenting subscribers receive campaigns. Messages are plain text in the academy email layout.</p></div><Button variant="outline" onClick={() => void load(true)} disabled={busy || loading}>{loading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}Refresh</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold text-slate-900">Newsletter & promotional campaigns</h2><p className="text-sm text-slate-500">Only email-confirmed, consenting subscribers receive campaigns. Each email is branded as AFRICA OF HOPE, INC. and includes a secure unsubscribe link.</p></div><Button variant="outline" onClick={() => void load(true)} disabled={busy || loading}>{loading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}Refresh</Button></div>
     {error && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
     {loading && <p role="status" className="text-sm text-slate-500">Loading newsletter…</p>}
     {data && <>
@@ -65,7 +65,7 @@ export default function NewsletterManager() {
           <Field label="Template name (max 120 characters)" value={form.name} onChange={value => change('name', value.slice(0, 120))} />
           <Field label="Email subject (max 200 characters)" value={form.subject} onChange={value => change('subject', value.slice(0, 200))} />
           <Area label="Message — use {{name}} for the recipient's name" value={form.body} onChange={value => change('body', value.slice(0, 20000))} rows={9} />
-          <div className="flex flex-wrap gap-2"><Button onClick={() => void save()} disabled={busy}>Save template</Button><Button variant="outline" onClick={() => void queue()} disabled={busy || !saved || !data.counts.active}>Queue newsletter</Button><Button variant="outline" disabled={busy} onClick={() => { setCampaignId(newId()); setReceipt('Ready to queue a new campaign.'); }}>Start new campaign</Button></div>
+          <div className="flex flex-wrap gap-2"><Button onClick={() => void save()} disabled={busy}>Save template</Button><Button variant="outline" onClick={() => void queue()} disabled={busy || !saved || !data.counts.active}>Queue campaign</Button><Button variant="outline" disabled={busy} onClick={() => { setCampaignId(newId()); setReceipt('Ready to queue a new campaign.'); }}>Start new campaign</Button></div>
           <p className="text-xs text-slate-500">Save edits before queueing. Repeated queue attempts use the same campaign ID to avoid duplicates. Start a new campaign only to intentionally send again.</p>
           {receipt && <p role="status" className="text-sm text-emerald-800">{receipt}</p>}
         </div>

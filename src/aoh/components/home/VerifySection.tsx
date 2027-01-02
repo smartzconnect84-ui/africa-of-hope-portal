@@ -7,6 +7,7 @@ import type { WebsiteSettings, SectionCopy, SystemSettings } from "@/aoh/types";
 import { Reveal } from "../Navigation";
 import { formatCertificateDate } from "@/aoh/lib/certificateBrand";
 import { lookupCertificate, type VerifiedCertificate } from "@/aoh/lib/verifyCertificate";
+import { isPublicPageEnabled } from "@/aoh/lib/publicPages";
 
 /**
  * Homepage verification panel. The serial is checked against the live register
@@ -48,7 +49,7 @@ export default function VerifySection({
     }
   };
 
-  if (!w.verifyEnabled) return null;
+  if (!w.verifyEnabled || !isPublicPageEnabled(w, "verify")) return null;
 
   const found = result && result !== "none" ? result : null;
 

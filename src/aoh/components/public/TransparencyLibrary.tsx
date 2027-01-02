@@ -9,6 +9,7 @@ import { Label } from '@/aoh/components/ui/label';
 import { Textarea } from '@/aoh/components/ui/textarea';
 import { REPORT_CATEGORIES, listReports, createReport, updateReport, downloadReport, type TransparencyReport, type ReportInput } from '@/aoh/lib/transparency';
 import { PageHeroImage } from './PageImage';
+import { publicPageImage } from '@/aoh/lib/publicPages';
 
 const empty = (): ReportInput => ({ title: '', category: 'Annual reports', reporting_year: new Date().getFullYear(), summary: '' });
 const selectClass = 'h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900';
@@ -75,7 +76,7 @@ export default function TransparencyLibrary({ management = false }: { management
   const visible = reports.filter(r => (category === 'all' || r.category === category) && (year === 'all' || String(r.reporting_year) === year) && `${r.title} ${r.summary}`.toLowerCase().includes(search.toLowerCase()));
   if (management && !canManage) return <p role="alert">You do not have permission to manage reports.</p>;
   return <>
-    {!management && <PageHeroImage src={state.websiteSettings.pageImages?.transparency} alt="Transparency reports" />}
+    {!management && <PageHeroImage src={publicPageImage(state.websiteSettings, 'transparency')} alt="Transparency reports" />}
     <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:py-6">
     <div className="mb-8 max-w-3xl">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-700"><ShieldCheck className="h-4 w-4" /> Accountability & trust</p>

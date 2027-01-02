@@ -14,6 +14,8 @@ export const PUBLIC_PAGE_IMAGE_PAGES = [
   { key: "admissions", label: "Admissions section header" },
   { key: "support", label: "Support section header" },
   { key: "contact", label: "Contact section header" },
+  { key: "impact", label: "Impact page header" },
+  { key: "cookies", label: "Cookies page header" },
 ] as const;
 
 export type PublicPageImageKey = (typeof PUBLIC_PAGE_IMAGE_PAGES)[number]["key"];

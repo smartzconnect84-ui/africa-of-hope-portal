@@ -10,6 +10,7 @@ import { EmptyState, Reveal, SectionHeader, StatCard, panelClass } from "../Navi
 import { cn } from "@/aoh/lib/utils";
 import { useApp } from "@/aoh/context/AppContext";
 import NewsletterManager from "./NewsletterManager";
+import EmailComposer from "./EmailComposer";
 
 const STATUS_TONE: Record<EmailOutboxStatus, string> = {
   queued: "bg-slate-100 text-slate-700",
@@ -87,10 +88,11 @@ export default function EmailOutboxPanel() {
 
   return (
     <div className="space-y-5">
+      <EmailComposer onQueued={load} />
       <NewsletterManager />
       <SectionHeader
         title="Email delivery"
-        subtitle="Outbound notification, receipt and rejection emails."
+        subtitle="Messages, newsletter campaigns, receipts and account notifications from AFRICA OF HOPE, INC."
         action={
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button variant="outline" className="flex-1 sm:flex-none" disabled={retrying} onClick={() => void retryFailed()}>

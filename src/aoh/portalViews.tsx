@@ -919,7 +919,7 @@ export const PORTAL_VIEWS: PortalView[] = [
   },
   {
     key: "email-outbox",
-    label: "Email delivery",
+    label: "Email & campaigns",
     icon: Mail,
     visible: (ctx) => ctx.canAny("settings.manage", "email.manage"),
     render: () => <EmailOutboxPanel />,

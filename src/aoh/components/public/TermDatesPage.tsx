@@ -6,6 +6,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import { buildTermDates, downloadIcs, googleCalendarUrl } from "@/aoh/lib/termDates";
 import { calendarKindLabel, formatCalendarDate } from "@/aoh/lib/academicCalendar";
 import { PageHeroImage } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 
 function useCountdown(target: string): { days: number; hours: number; mins: number; secs: number } {
   const [now, setNow] = useState(() => Date.now());
@@ -97,7 +98,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
           </motion.div>
         </div>
       </section>
-      <PageHeroImage src={state.websiteSettings.pageImages?.["term-dates"]} alt="Term dates" />
+      <PageHeroImage src={publicPageImage(state.websiteSettings, "term-dates")} alt="Term dates" />
 
       <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="mb-6 grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-2">

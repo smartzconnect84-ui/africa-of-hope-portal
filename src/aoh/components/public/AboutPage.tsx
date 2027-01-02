@@ -10,6 +10,7 @@ import {
 import { useApp } from "@/aoh/context/AppContext";
 import { DEFAULT_ABOUT, resolveAboutProfile, type AboutContent, type ResolvedAboutProfile } from "@/aoh/data/publicPresentation";
 import { publicImage } from "@/aoh/lib/publicSettingsValidation";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 import { ScrollReveal } from "./motion";
 
 const BRAND = {
@@ -82,7 +83,7 @@ export default function AboutPage() {
   const reduce = useReducedMotion();
   const content = state.websiteSettings.aboutPage || DEFAULT_ABOUT;
   const profile = resolveAboutProfile(content);
-  const heroImage = publicImage(state.websiteSettings.pageImages?.about, "/about/hero-community.webp");
+  const heroImage = publicImage(publicPageImage(state.websiteSettings, "about"), "/about/hero-community.webp");
   const logo = publicImage(profile.logo, "/logo/aoh-logo.png");
   const photo = (sectionId: string, cardId?: string) => aboutPhoto(content, sectionId, cardId);
   const whoPhoto = photo("who-we-are");

@@ -5,6 +5,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import type { WebsiteSettings } from "@/aoh/types";
 import { ScrollReveal } from "./motion";
 import ExpandableImage, { PageHeroImage } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 
 type Member = WebsiteSettings["team"]["members"][number];
 
@@ -70,7 +71,7 @@ export default function TeamPage() {
         {team.description && <p className="mt-5 max-w-2xl whitespace-pre-line text-base leading-8 text-emerald-100">{team.description}</p>}
       </ScrollReveal>
     </section>
-    <PageHeroImage src={state.websiteSettings.pageImages?.team} alt="Our team" />
+    <PageHeroImage src={publicPageImage(state.websiteSettings, "team")} alt="Our team" />
     <section aria-label="Public team profiles" className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:pb-8 sm:pt-3">
       {team.enabled ? <TeamProfiles team={team} /> : <p className="mt-8 rounded-2xl bg-white p-8 text-center text-slate-600">Team profiles are not currently published.</p>}
       <a href="/about" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900">About AFRICA OF HOPE <ArrowRight className="h-4 w-4" aria-hidden="true" /></a>

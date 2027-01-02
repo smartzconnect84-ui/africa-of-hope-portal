@@ -12,6 +12,7 @@ import { submitSupportPledge, type SupportKind } from "@/aoh/lib/engagement";
 import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import { ScrollReveal } from "./motion";
 import { PageHeroImage } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 import { buttonMotionProps } from "./motionConstants";
 import { cn } from "@/aoh/lib/utils";
 
@@ -128,7 +129,7 @@ export default function SupportSection({ onApply }: { onApply: () => void }) {
 
   return (
     <section id="support" className="scroll-mt-24 bg-[#f6f8f7] py-10 sm:py-12">
-      <PageHeroImage src={state.websiteSettings.pageImages?.support} alt="Get involved" />
+      <PageHeroImage src={publicPageImage(state.websiteSettings, "support")} alt="Get involved" />
       <div className="mx-auto max-w-6xl px-4">
         <ScrollReveal className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">{copy.eyebrow}</p>

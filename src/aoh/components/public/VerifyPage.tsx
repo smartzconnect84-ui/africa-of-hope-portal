@@ -2,6 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import { VerificationPortal } from "@/aoh/components/CertificateVerification";
 import { useApp } from "@/aoh/context/AppContext";
 import { StaticPageHero } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 
 /**
  * Public certificate verification page. A printed QR code or shared link opens
@@ -13,7 +14,7 @@ export default function VerifyPage({ serial }: { serial: string | null }) {
   const { state } = useApp();
   return (
     <StaticPageHero
-      image={state.websiteSettings.pageImages?.verify}
+      image={publicPageImage(state.websiteSettings, "verify")}
       alt="Verify a certificate"
       eyebrow="Verification"
       title="Verify a certificate"

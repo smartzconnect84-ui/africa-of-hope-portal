@@ -9,6 +9,7 @@ import { durationLabel, isIntensiveShortCourse, isProgramClosed } from "@/aoh/li
 import { useApp } from "@/aoh/context/AppContext";
 import { MotionCard, ScrollReveal, StaggerGroup } from "./motion";
 import { PageHeroImage } from "./PageImage";
+import { publicPageImage } from "@/aoh/lib/publicPages";
 import { motion } from "framer-motion";
 
 function formatDate(iso: string | null): string {
@@ -106,7 +107,7 @@ export default function BlogListPage({ onApply }: { onApply?: (programId?: strin
         </div>
       </section>
 
-      <PageHeroImage src={state.websiteSettings.pageImages?.blog} alt="Blog" />
+      <PageHeroImage src={publicPageImage(state.websiteSettings, "blog")} alt="Blog" />
 
       <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         {categories.length > 2 && (
