@@ -225,7 +225,7 @@ export function useLearningMemory(userId?: string) {
     const row: LearningMemory = {
       user_id: userId, unit_id: unit.id, program_id: unit.program_id, lesson_title: unit.title,
       bookmarked: false, last_opened_at: null, resource_id: null, position_seconds: 0, scroll_top: 0, viewer_state: {},
-      ...old, ...patch, updated_at: new Date().toISOString(), dirty: true,
+      ...old, ...patch, lesson_title: unit.title, updated_at: new Date().toISOString(), dirty: true,
       base_snapshot: baseSnapshot, base_updated_at: baseSnapshot?.updated_at,
     };
     try { store(userId, [...local.filter((r) => r.unit_id !== unit.id), row]); }

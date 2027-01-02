@@ -397,6 +397,15 @@ export default function CoursePlayer() {
     if (stale.length) void memory.forget(stale);
   }, [loading, error, memory.ready, memory.rows, memory.forget, units]);
 
+  // Keep saved lesson titles in step when an administrator renames a lesson.
+  useEffect(() => {
+    if (loading || !memory.ready) return;
+    for (const row of memory.rows) {
+      const unit = units.find((u) => u.id === row.unit_id);
+      if (unit && row.lesson_title !== unit.title) memory.save(unit, {});
+    }
+  }, [loading, memory.ready, memory.rows, memory.save, units]);
+
   const activeMaterials = useMemo(() => materials.filter((m) => active && m.learning_unit_id === active.id), [materials, active]);
   const activeMaterialKey = activeMaterials.map((m) => m.id).join("|");
 

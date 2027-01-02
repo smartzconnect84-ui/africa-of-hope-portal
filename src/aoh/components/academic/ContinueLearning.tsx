@@ -29,6 +29,7 @@ export default function ContinueLearning() {
   const { currentUser } = useApp();
   const memory = useLearningMemory(currentUser?.id);
   const [unitIds, setUnitIds] = useState<Set<string> | null>(null);
+  const [unitTitles, setUnitTitles] = useState<Map<string, string> | null>(null);
   const [checked, setChecked] = useState(false);
   const [liveTick, setLiveTick] = useState(0);
 
@@ -52,9 +53,9 @@ export default function ContinueLearning() {
       .then(([list, plans]) => {
         if (!active) return;
         const approved = staff ? null : new Set(plans.filter((plan) => plan.status === "approved").map((plan) => plan.program_id));
-        setUnitIds(new Set(list
-          .filter((u) => u.status === "approved" && !u.archived_at && (!approved || approved.has(u.program_id)))
-          .map((u) => u.id)));
+        const visibleUnits = list.filter((u) => u.status === "approved" && !u.archived_at && (!approved || approved.has(u.program_id)));
+        setUnitIds(new Set(visibleUnits.map((u) => u.id)));
+        setUnitTitles(new Map(visibleUnits.map((u) => [u.id, u.title])));
         setChecked(true);
       })
       .catch(() => {
@@ -72,6 +73,17 @@ export default function ContinueLearning() {
     const stale = memory.rows.filter((r) => !unitIds.has(r.unit_id)).map((r) => r.unit_id);
     if (stale.length) void memory.forget(stale);
   }, [memory.ready, memory.rows, memory.forget, unitIds]);
+
+  // Keep saved lesson titles in step when an administrator renames a lesson.
+  useEffect(() => {
+    if (!memory.ready || !unitTitles) return;
+    for (const row of memory.rows) {
+      const title = unitTitles.get(row.unit_id);
+      if (title && row.lesson_title !== title) {
+        memory.save({ id: row.unit_id, program_id: row.program_id, title }, {});
+      }
+    }
+  }, [memory.ready, memory.rows, memory.save, unitTitles]);
 
   const visibleRows = useMemo(
     () => (unitIds ? memory.rows.filter((r) => unitIds.has(r.unit_id)) : checked ? memory.rows : []),
