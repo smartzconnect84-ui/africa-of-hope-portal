@@ -124,7 +124,7 @@ function explainRpcError(error: { message?: string } | null): string {
   }
   if (/student_not_found/.test(message)) return "Choose a registered student for this invoice.";
   if (/invoice_has_no_items/.test(message)) return "Add at least one programme or extra charge to the invoice.";
-  if (/invoice_has_payments/.test(message)) return "This invoice cannot be cancelled because verified payments are already recorded for the student.";
+  if (/invoice_has_payments/.test(message)) return "This invoice cannot be cancelled because verified payments are applied to it.";
   if (/invoice_not_found|document_not_found/.test(message)) return "This financial document could not be found.";
   if (/missing_student_email/.test(message)) return "This student has no registered email address. Update the verified account email first.";
   if (/not_authenticated/.test(message)) return "Sign in again to continue.";
