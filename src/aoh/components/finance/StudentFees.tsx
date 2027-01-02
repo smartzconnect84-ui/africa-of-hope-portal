@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Banknote, CalendarDays, CheckCircle2, ChevronRight,
@@ -117,6 +117,14 @@ export default function StudentFeesView() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [result, setResult] = useState<{ kind: "online"; payment: OnlinePayment } | { kind: "report"; submissionId: string } | null>(null);
+  const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearPollingInterval = useCallback(() => {
+    if (pollingIntervalRef.current !== null) {
+      window.clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -134,6 +142,13 @@ export default function StudentFeesView() {
 
   useEffect(() => { void load(); }, [load, reloadKey]);
 
+  // Clean up any active polling interval when the component unmounts.
+  useEffect(() => {
+    return () => {
+      clearPollingInterval();
+    };
+  }, [clearPollingInterval]);
+
   const obligations = useMemo(() => profile?.obligations ?? [], [profile]);
   const payable = useMemo(() => obligations.filter((o) => o.balance > 0.005), [obligations]);
   const selected = obligations.find((o) => o.id === obligationId) ?? null;
@@ -150,6 +165,7 @@ export default function StudentFeesView() {
   const reportSameCurrency = selected ? reportCurrency === selected.currency : true;
 
   const resetFlow = () => {
+    clearPollingInterval();
     setStep(1);
     setObligationId("");
     setStageChoice("first");
@@ -233,15 +249,17 @@ export default function StudentFeesView() {
           idempotencyKey: crypto.randomUUID(),
         });
         setResult({ kind: "online", payment });
+        // Clear any existing polling interval before starting a new one.
+        clearPollingInterval();
         // Poll provider status until the payment reaches a terminal state.
         let attempts = 0;
-        const interval = window.setInterval(async () => {
+        pollingIntervalRef.current = window.setInterval(async () => {
           attempts += 1;
           try {
             const updated = await paymentsApi.onlineStatus(payment.id);
             setResult({ kind: "online", payment: updated });
             if (updated.state !== "pending") {
-              window.clearInterval(interval);
+              clearPollingInterval();
               if (updated.state === "successful") {
                 toast.success("Payment verified by the provider.");
               } else {
@@ -251,9 +269,9 @@ export default function StudentFeesView() {
           } catch {
             // Keep polling; a transient read failure should not stop the flow.
           }
-          if (attempts >= 60) window.clearInterval(interval);
+          if (attempts >= 60) clearPollingInterval();
         }, 2000);
-        window.setTimeout(() => window.clearInterval(interval), 120000);
+        window.setTimeout(() => clearPollingInterval(), 120000);
       } else {
         const amount = Number(reportAmount);
         if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter the amount you paid.");
@@ -575,7 +593,7 @@ export default function StudentFeesView() {
         </section>
       </div>
 
-      <Dialog open={open} onOpenChange={(next) => { if (!submitting) { setOpen(next); if (!next) resetFlow(); } }}>
+      <Dialog open={open} onOpenChange={(next) => { if (!submitting) { setOpen(next); if (!next) { clearPollingInterval(); resetFlow(); } } }}>
         <DialogContent className="max-h-[94dvh] w-[calc(100vw-1.25rem)] max-w-3xl overflow-y-auto p-4 sm:p-5">
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg">Pay a fee or contribution</DialogTitle>

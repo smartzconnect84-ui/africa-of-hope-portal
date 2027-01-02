@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, XCircle2, HeartHandshake, HandHeart } from "lucide-react";
 import { Input } from "@/aoh/components/ui/input";
@@ -38,6 +38,21 @@ interface DonationFormState {
 
 export default function DonationCheckout({ onClose }: { onClose: () => void }) {
   const { state } = useApp();
+  const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearPollingInterval = () => {
+    if (pollingIntervalRef.current !== null) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      clearPollingInterval();
+    };
+  }, []);
+
   const [form, setForm] = useState<DonationFormState>({
     donorName: "",
     donorEmail: "",
@@ -93,9 +108,11 @@ export default function DonationCheckout({ onClose }: { onClose: () => void }) {
       }
       const reference = data?.donation?.reference ?? data?.reference ?? payload.idempotencyKey ?? "";
       setForm((prev) => ({ ...prev, reference }));
+      // Clear any existing polling interval before starting a new one.
+      clearPollingInterval();
       // Keep polling until the payment reaches a terminal state.
       let attempts = 0;
-      const interval = setInterval(async () => {
+      pollingIntervalRef.current = setInterval(async () => {
         attempts++;
         const statusResp = await fetch(
           `${state.websiteSettings?.apiBase ?? "https://gatnzfjpuokopqyksqoy.supabase.co"}/functions/v1/winaggregator-donations`,
@@ -130,7 +147,7 @@ export default function DonationCheckout({ onClose }: { onClose: () => void }) {
           setForm((prev) => ({ ...prev, busy: true }));
           return;
         }
-        clearInterval(interval);
+        clearPollingInterval();
         if (
           stateValue === "successful" ||
           donation.confirmed === true ||
@@ -149,7 +166,7 @@ export default function DonationCheckout({ onClose }: { onClose: () => void }) {
           toast.error("Donation failed. Please try again.");
         }
       }, 2000);
-      setTimeout(() => clearInterval(interval), 120000);
+      setTimeout(() => clearPollingInterval(), 120000);
     } catch (err: any) {
       setForm((prev) => ({ ...prev, busy: false, error: err.message ?? "Network error" }));
     }
