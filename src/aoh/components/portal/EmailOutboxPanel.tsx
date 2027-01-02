@@ -117,7 +117,7 @@ export default function EmailOutboxPanel() {
           </p>
           <p className="text-xs text-slate-500">
             {configured
-              ? "Provider secrets are present, but delivery is not verified. Use Send queued now, or configure the scheduled worker. Review sent/failed results below."
+              ? "Provider secrets are present. Delivered shows provider-confirmed deliveries. Retrying shows emails the worker will try again automatically. Use Send queued now, or wait for the scheduled worker."
               : "Add RESEND_API_KEY and EMAIL_FROM to the send-email function to start delivering. Emails keep queuing safely until then."}
           </p>
         </div>
@@ -126,9 +126,9 @@ export default function EmailOutboxPanel() {
       <div className="grid grid-cols-1 gap-3 min-[370px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
         <StatCard icon={Clock} label="Queued" value={counts.queued ?? 0} tone="slate" />
         <StatCard icon={Mail} label="Sending" value={counts.sending ?? 0} />
-        <StatCard icon={RefreshCw} label="Retrying" value={counts.retrying ?? 0} tone="amber" />
+        <StatCard icon={RefreshCw} label="Retrying" value={counts.retrying ?? 0} tone="amber" hint="Worker will retry" />
         <StatCard icon={Send} label="Sent" value={counts.sent ?? 0} />
-        <StatCard icon={MailCheck} label="Delivered" value={counts.delivered ?? 0} tone="emerald" />
+        <StatCard icon={MailCheck} label="Delivered" value={counts.delivered ?? 0} tone="emerald" hint="Provider confirmed" />
         <StatCard icon={XCircle} label="Failed" value={counts.failed ?? 0} tone="rose" />
         <StatCard icon={AlertTriangle} label="Skipped" value={counts.skipped ?? 0} tone="amber" />
       </div>
