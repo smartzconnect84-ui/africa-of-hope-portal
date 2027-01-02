@@ -33,7 +33,12 @@ export type AcademicStatus =
   | "Payment Verification"
   | "Enrolled";
 export type AttendanceStatus = "Present" | "Absent" | "Late";
-export type FeeCategory = "Registration" | "Tuition" | "Exam" | "Certificate";
+export type FeeCategory =
+  | "Registration Fee"
+  | "Dinner Fee"
+  | "Graduation Fee"
+  | "Internship/Practical Fee"
+  | "Other Admin-Approved Fees";
 export type SubmissionStatus = "In Progress" | "Submitted" | "Graded" | "Missing";
 export type CertificateStatus = "Pending Approval" | "Valid" | "Revoked";
 /** The award actually being issued. Never assume every award is a diploma. */

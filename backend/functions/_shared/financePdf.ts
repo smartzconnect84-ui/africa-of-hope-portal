@@ -11,6 +11,7 @@ export type FinancePdfFormat = "a4" | "a5" | "thermal";
 interface SchoolInfo {
   institutionName?: string;
   parentName?: string;
+  motto?: string;
   address?: string;
   email?: string;
   phone?: string;
@@ -42,6 +43,9 @@ export interface FinanceDocumentData {
   cancelledAt?: string | null;
   cancelReason?: string;
   category?: string;
+  paymentStage?: string;
+  obligationNumber?: string;
+  activity?: string;
   method?: string;
   reference?: string;
   amount?: number;
@@ -270,6 +274,9 @@ export async function renderFinancePdf(
   }
   page.drawText(clean(parent), { x: nameX, y: hy, size: 7.2 * scale, font: regular, color: COLORS.muted });
   hy -= 9.5 * scale;
+  const motto = clean(school.motto || "We are here to Heal, Educate and Empower.");
+  page.drawText(motto, { x: nameX, y: hy, size: 7 * scale, font: bold, color: COLORS.goldDark });
+  hy -= 9.5 * scale;
   const contactLine = [school.address, school.phone, school.email, school.website].filter(Boolean).map(clean).join("  ·  ");
   const contactLines = wrapText(contactLine, regular, 7 * scale, Math.max(80, contentWidth - logoSize - 8)).slice(0, 2);
   for (const line of contactLines) {
@@ -333,7 +340,10 @@ export async function renderFinancePdf(
   if (data.type === "invoice") {
     if (data.sessionLabel) infoRows.push(["Academic / training session", data.sessionLabel]);
   } else {
-    infoRows.push(["Payment description", data.category || "Fee payment"]);
+    infoRows.push(["Fee / contribution", data.category || "Fee payment"]);
+    if (data.obligationNumber) infoRows.push(["Obligation number", data.obligationNumber]);
+    infoRows.push(["Payment stage", data.paymentStage || "-"]);
+    if (data.activity) infoRows.push(["Activity / purpose", data.activity]);
     infoRows.push(["Payment method", data.method || "-"]);
     infoRows.push(["Transaction reference", data.reference || "-"]);
     infoRows.push(["Date paid", dateLabel(data.paidOn)]);
@@ -409,12 +419,12 @@ export async function renderFinancePdf(
     ? [
         ["Original fee amount", money(data.subtotal ?? data.total ?? 0, data.currency)],
         ...(Number(data.discount || 0) > 0 ? [["Discount", `- ${money(data.discount, data.currency)}`] as [string, string]] : []),
-        ["Total programme fees", money(data.total ?? 0, data.currency)],
+        ["TOTAL FEES & CONTRIBUTIONS", money(data.total ?? 0, data.currency)],
         ["Amount already paid", money(data.paid ?? 0, data.currency)],
         ["OUTSTANDING BALANCE", money(data.balance ?? 0, data.currency), true],
       ]
     : [
-        ["Total programme fees", money(data.totalFees ?? 0, data.currency)],
+        ["Total fees for this obligation", money(data.totalFees ?? 0, data.currency)],
         ["Previous payments", money(data.previousPayments ?? 0, data.currency)],
         ["Amount received in this transaction", money(data.amount ?? 0, data.currency)],
         ...(data.currency === "LRD" && data.amountUsd != null
@@ -466,9 +476,9 @@ export async function renderFinancePdf(
     const full = totalFees > 0 && balance <= 0 && paidToDate >= totalFees;
     const partial = totalFees > 0 && paidToDate < totalFees && paidToDate > 0;
     const note = full
-      ? "This receipt confirms full payment of the programme fees."
+      ? "This receipt confirms full payment of this fee obligation."
       : partial
-        ? "This receipt confirms a partial payment towards the programme fees."
+        ? "This receipt confirms a partial payment towards this fee obligation."
         : "This receipt confirms payment received and recorded by the finance office.";
     for (const line of wrapText(note, regular, 7.8 * scale, contentWidth)) {
       ensure(11);
@@ -502,10 +512,12 @@ export async function renderFinancePdf(
   const footer: string[] = data.type === "receipt"
     ? [
         "Thank you for supporting your education with AFRICA OF HOPE SCHOOL OF PROFESSIONAL STUDIES.",
+        "We are here to Heal, Educate and Empower. Tuition is free; this receipt covers fees and contributions only.",
         "This is an official receipt for a verified payment. System generated; no signature required.",
       ]
     : [
         "Please pay through the school's approved payment channels and quote the invoice number on every payment.",
+        "We are here to Heal, Educate and Empower. Tuition is free; this invoice covers approved fees and contributions only.",
         "This invoice is system generated. Only pay through official school channels.",
       ];
   const paragraphs = footer.map((p) => wrapText(p, regular, 7.4 * scale, contentWidth)).flat();

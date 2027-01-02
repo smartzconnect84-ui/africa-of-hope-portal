@@ -56,7 +56,8 @@ const AttendanceSheet = lazy(() => import("./components/AdminTeacherViews").then
 const StudentPortal = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.StudentPortal })));
 const ParentDashboard = lazy(() => import("./components/parent/ParentDashboard"));
 const StudentAssignments = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.StudentAssignments })));
-const FeeRegister = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.FeeRegister })));
+const StudentFeesView = lazy(() => import("./components/finance/StudentFees"));
+const AdminFinance = lazy(() => import("./components/finance/AdminFinance"));
 const CertificateStudio = lazy(() => import("./components/CertificateVerification").then((m) => ({ default: m.CertificateStudio })));
 const VerificationPortal = lazy(() => import("./components/CertificateVerification").then((m) => ({ default: m.VerificationPortal })));
 const AdminOpportunities = lazy(() => import("./components/AdminOpportunities"));
@@ -475,21 +476,45 @@ function ClassesHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string
   );
 }
 
-/** Finance hub: fees ledger and finance documents. */
+/** Finance hub: student fees, consolidated register, payments, setup, reports, audit and documents. */
 function FinanceHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string }) {
+  const { state } = useApp();
   const isStudent = ctx.role === "Student";
+  const liveRolePermissions = ctx.role ? state.rolePermissions[ctx.role] : undefined;
+  const canConfirmPayments = ctx.role === "Super Admin" || (liveRolePermissions ?? []).includes("payments.confirm");
   const tabs: HubTabDef[] = [];
-  if (isStudent || ctx.canAny("fees.view", "fees.manage")) {
-    tabs.push({ key: "ledger", label: isStudent ? "Fees & Receipts" : "Finance Ledger" });
+  if (isStudent) {
+    tabs.push({ key: "ledger", label: "My Fees & Contributions" });
     tabs.push({ key: "documents", label: "Invoices & Receipts" });
+  } else {
+    if (ctx.canAny("fees.view", "fees.manage")) {
+      tabs.push({ key: "register", label: "Financial Register" });
+    }
+    if (canConfirmPayments) {
+      tabs.push({ key: "payments", label: "Payments Review" });
+    }
+    if (ctx.can("fees.manage")) {
+      tabs.push({ key: "setup", label: "Fee Setup" });
+    }
+    if (ctx.canAny("fees.view", "fees.manage")) {
+      tabs.push({ key: "reports", label: "Reports & Exports" });
+      tabs.push({ key: "audit", label: "Audit History" });
+      tabs.push({ key: "documents", label: "Invoices & Receipts" });
+    }
   }
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
   return (
     <div>
       <HubTabBar tabs={tabs} active={active} onChange={setTab} label="Finance sections" />
-      {active === "ledger" && <FeeRegister />}
-      {active === "documents" && <FinanceDocuments />}
+      {isStudent && active === "ledger" && <StudentFeesView />}
+      {isStudent && active === "documents" && <FinanceDocuments />}
+      {!isStudent && active === "register" && <AdminFinance section="register" />}
+      {!isStudent && active === "payments" && <AdminFinance section="payments" />}
+      {!isStudent && active === "setup" && <AdminFinance section="setup" />}
+      {!isStudent && active === "reports" && <AdminFinance section="reports" />}
+      {!isStudent && active === "audit" && <AdminFinance section="audit" />}
+      {!isStudent && active === "documents" && <FinanceDocuments />}
     </div>
   );
 }
@@ -841,7 +866,7 @@ export const PORTAL_VIEWS: PortalView[] = [
   },
   {
     key: "fees",
-    label: (ctx) => (ctx.role === "Student" ? "Fees & Receipts" : "Finance & Records"),
+    label: (ctx) => (ctx.role === "Student" ? "Fees & Contributions" : "Finance & Records"),
     icon: Banknote,
     visible: (ctx) => ctx.role === "Student" || ctx.canAny("fees.view", "fees.manage"),
     render: (ctx) => <FinanceHub ctx={ctx} />,

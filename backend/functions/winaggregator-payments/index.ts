@@ -91,20 +91,14 @@ const MOBILE_MONEY: ReadonlyArray<Provider> = ["mtn_momo", "orange_money"];
 
 const isMobileMoney = (provider: Provider) => MOBILE_MONEY.includes(provider);
 
-/** Academic charges and approved institutional revenue students may pay online. */
-const STUDENT_FEE_CATEGORIES = [
-  "Admission",
-  "Application",
-  "Registration",
-  "Tuition",
-  "Examination",
-  "Learning materials",
-  "Certificate",
-  "Graduation",
-  "Other academic charge",
+/** Approved student fee categories only. Tuition is free and not billable. */
+const ACCEPTED_CATEGORIES = [
+  "Registration Fee",
+  "Dinner Fee",
+  "Graduation Fee",
+  "Internship/Practical Fee",
+  "Other Admin-Approved Fees",
 ];
-const OTHER_REVENUE_CATEGORIES = ["Service fee", "Programme participation", "Other authorised revenue"];
-const ACCEPTED_CATEGORIES = [...STUDENT_FEE_CATEGORIES, ...OTHER_REVENUE_CATEGORIES];
 
 const stripeReady = () => Boolean(STRIPE_BASE && WINLIB_API_KEY);
 const orangeReady = () => Boolean(ORANGE_BASE && WINLIB_API_KEY);
@@ -855,11 +849,88 @@ Deno.serve(async (req) => {
     }
   }
 
-  const category = String(body.category ?? "Tuition").trim() || "Tuition";
-  if (category.length > 60) return json({ error: "category_too_long" }, 400);
+  // Every online fee payment must belong to one active student fee obligation.
+  const obligationId = String(body.obligationId ?? "").trim();
+  const paymentStage = String(body.paymentStage ?? "").trim();
+  if (!obligationId) return json({ error: "obligation_required" }, 400);
+  if (paymentStage !== "1st Payment" && paymentStage !== "2nd Payment") {
+    return json({ error: "stage_required" }, 400);
+  }
+  interface ObligationRow {
+    id: string;
+    student_id: string;
+    category_id: string;
+    category_name: string;
+    status: string;
+    currency: string;
+    programme_names: string;
+    activity: string;
+    allowed_channel_ids: string[] | null;
+    second_available_on: string;
+  }
+  const obligationRows = await rest<ObligationRow[]>(
+    `fee_obligations?select=id,student_id,category_id,category_name,status,currency,programme_names,activity,allowed_channel_ids,second_available_on&id=eq.${encodeURIComponent(obligationId)}&limit=1`,
+  );
+  const obligation = Array.isArray(obligationRows) ? obligationRows[0] : null;
+  if (!obligation || obligation.student_id !== user.id) return json({ error: "obligation_not_found" }, 404);
+  if (obligation.status !== "active") return json({ error: "obligation_not_active" }, 400);
+  const category = obligation.category_name;
   if (!ACCEPTED_CATEGORIES.includes(category)) return json({ error: "invalid_category" }, 400);
-  // Reporting bucket: academic charges versus other approved institutional revenue.
-  const revenueStream = OTHER_REVENUE_CATEGORIES.includes(category) ? "other_revenue" : "student_fee";
+  if (String(body.category ?? "").trim() && String(body.category ?? "").trim() !== category) {
+    return json({ error: "invalid_category" }, 400);
+  }
+  const obligationCurrency = String(obligation.currency || "USD").toUpperCase();
+  if (obligationCurrency === "LRD" && currency !== "LRD") return json({ error: "currency_mismatch" }, 400);
+  const revenueStream = "student_fee";
+
+  const invoiceId = String(body.invoiceId ?? "").trim() || null;
+  if (invoiceId) {
+    const invRows = await rest<Array<{ id: string; student_id: string; obligation_ids: string[]; cancelled_at: string | null }>>(
+      `finance_invoices?select=id,student_id,obligation_ids,cancelled_at&id=eq.${encodeURIComponent(invoiceId)}&limit=1`,
+    );
+    const inv = Array.isArray(invRows) ? invRows[0] : null;
+    if (!inv || inv.student_id !== user.id || inv.cancelled_at || !(inv.obligation_ids ?? []).includes(obligationId)) {
+      return json({ error: "invoice_not_found" }, 400);
+    }
+  }
+
+  interface ObligationStateRow {
+    total_expected: number;
+    first_target: number;
+    first_paid: number;
+    total_paid: number;
+    balance: number;
+  }
+  const stateRows = await rest<ObligationStateRow[]>("rpc/_fee_obligation_state", {
+    method: "POST",
+    body: JSON.stringify({ p_obligation_id: obligationId }),
+  });
+  const obligationState = Array.isArray(stateRows) ? stateRows[0] : null;
+  if (!obligationState) return json({ error: "obligation_not_found" }, 404);
+  if (Number(obligationState.balance) <= 0.005) return json({ error: "obligation_already_paid" }, 400);
+  if (paymentStage === "2nd Payment") {
+    if (Number(obligationState.first_paid) < Number(obligationState.first_target) - 0.005) {
+      return json({ error: "first_payment_required" }, 400);
+    }
+    if (new Date().toISOString().slice(0, 10) < String(obligation.second_available_on).slice(0, 10)) {
+      return json({ error: "stage_not_available" }, 400);
+    }
+  }
+  if (currency === obligationCurrency) {
+    const balance = Number(obligationState.balance);
+    if (amount > balance + 0.005) return json({ error: "amount_exceeds_balance" }, 400);
+    if (paymentStage === "1st Payment") {
+      const firstPaid = Number(obligationState.first_paid);
+      const firstTarget = Number(obligationState.first_target);
+      const totalPaid = Number(obligationState.total_paid);
+      const totalExpected = Number(obligationState.total_expected);
+      if (totalPaid > 0 && firstPaid >= firstTarget - 0.005) return json({ error: "stage_complete" }, 400);
+      if (totalPaid > 0 && amount > (firstTarget - firstPaid) + 0.005) return json({ error: "invalid_stage_amount" }, 400);
+      if (totalPaid <= 0 && amount > firstTarget + 0.005 && amount < totalExpected - 0.005) {
+        return json({ error: "invalid_stage_amount" }, 400);
+      }
+    }
+  }
 
   // Idempotency: a client-supplied key makes retries safe; otherwise mint one.
   const rawKey = String(body.idempotencyKey ?? "").trim();
@@ -879,6 +950,9 @@ Deno.serve(async (req) => {
     `payment_channels?select=id&provider=eq.${provider}&active=eq.true&order=sort.asc&limit=1`,
   );
   const channelId = Array.isArray(channelRows) ? channelRows[0]?.id ?? null : null;
+  if (!channelId) return json({ error: "channel_not_found" }, 400);
+  const allowedChannels = Array.isArray(obligation.allowed_channel_ids) ? obligation.allowed_channel_ids : [];
+  if (!allowedChannels.includes(channelId)) return json({ error: "channel_not_allowed" }, 400);
 
   const today = new Date().toISOString().slice(0, 10);
   const inserted = await rest<SubmissionRow[]>(`payment_submissions?select=${SELECT_COLUMNS}`, {
@@ -902,6 +976,12 @@ Deno.serve(async (req) => {
       status: "pending",
       provider_status: "PENDING",
       initiated_online: true,
+      obligation_id: obligationId,
+      category_id: obligation.category_id,
+      payment_stage: paymentStage,
+      invoice_id: invoiceId,
+      programme_names: obligation.programme_names ?? "",
+      activity: obligation.activity ?? "",
     }),
   });
   const row = Array.isArray(inserted) ? inserted[0] : null;

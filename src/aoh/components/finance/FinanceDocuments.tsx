@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { toast } from "sonner";
 import {
   AlertTriangle, Ban, CheckCircle2, Clock, Download, Eye, FileText, Mail,
-  Plus, Printer, ReceiptText, RefreshCw, Search, Send, Trash2, Wallet,
+  Plus, Printer, ReceiptText, RefreshCw, Search, Send, Wallet,
 } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { usePermission } from "@/aoh/hooks/usePermission";
@@ -13,7 +13,8 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/aoh/components/ui/dialog";
 import { cn } from "@/aoh/lib/utils";
-import { registrationFeeOf } from "@/aoh/lib/programDelivery";
+import { getStudentFinanceProfile, type FeeObligation } from "@/aoh/lib/studentFees";
+import { paymentsApi, type PaymentChannel } from "@/aoh/lib/payments";
 import { useStudentFinanceSummary } from "@/aoh/hooks/useStudentFinanceSummary";
 import { useStaffFinanceSummary } from "@/aoh/hooks/useStaffFinanceSummary";
 import {
@@ -361,7 +362,7 @@ export default function FinanceDocuments() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold leading-tight text-slate-900 sm:text-xl">MY INVOICES &amp; RECEIPTS</h2>
-            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">Official invoices, payment receipts and balances for your programme.</p>
+            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">Official invoices, payment receipts and balances for your fees and contributions. Tuition is FREE.</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => void refreshFinance()} disabled={loading}>
             <RefreshCw className={cn("mr-1 h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
@@ -369,8 +370,8 @@ export default function FinanceDocuments() {
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-          <SummaryCard label="Total programme fees" value={money(myTuition, "USD")} hint={`${summary?.programmeCount ?? 0} enrolled course(s)`} />
-          <SummaryCard label="Total payments made" value={money(myPaid, "USD")} tone="emerald" hint={`${summary?.transactionsCount ?? 0} payment entry(ies)`} />
+          <SummaryCard label="Total fees & contributions" value={money(myTuition, "USD")} hint={`${summary?.obligationsCount ?? 0} fee obligation(s) · 1st ${money(summary?.firstPayment ?? 0, "USD")} · 2nd ${money(summary?.secondPayment ?? 0, "USD")}`} />
+          <SummaryCard label="Total payments made" value={money(myPaid, "USD")} tone="emerald" hint={`${summary?.transactionsCount ?? 0} verified payment(s)`} />
           <SummaryCard label="Outstanding balance" value={money(summary?.balance ?? Math.max(myTuition - myPaid, 0), "USD")} tone="amber" />
           <SummaryCard label="Documents" value={docCount} hint={`${invoiceCount} invoice(s) · ${receiptCount} receipt(s)`} />
         </div>
@@ -765,6 +766,9 @@ export default function FinanceDocuments() {
                     <p className="break-words sm:col-span-2"><span className="text-slate-400">Programme:</span> {rec.programmeNames || "—"}</p>
                     <p><span className="text-slate-400">Paid on:</span> {fmtDate(rec.paidOn)}</p>
                     <p><span className="text-slate-400">Amount received:</span> <b className="text-slate-900">{money(rec.amount, rec.currency)}</b></p>
+                    <p><span className="text-slate-400">Fee / stage:</span> {rec.category || "—"} · {rec.paymentStage || "—"}</p>
+                    {rec.obligationNumber && <p><span className="text-slate-400">Obligation:</span> <span className="font-mono">{rec.obligationNumber}</span></p>}
+                    {rec.activity && <p><span className="text-slate-400">Activity:</span> {rec.activity}</p>}
                     <p><span className="text-slate-400">Method:</span> {rec.method || "—"}</p>
                     <p className="break-all"><span className="text-slate-400">Reference:</span> {rec.reference || "—"}</p>
                     <p><span className="text-slate-400">Paid to date:</span> {money(rec.paidToDate, rec.currency)}</p>
@@ -793,7 +797,6 @@ export default function FinanceDocuments() {
           open={createOpen}
           onOpenChange={(open) => { if (!creating) setCreateOpen(open); }}
           students={students}
-          programs={state.programs}
           defaultSession={`${state.settings.academicYear}${state.settings.semester ? ` · ${state.settings.semester}` : ""}`}
           creating={creating}
           onCreate={async (input) => {
@@ -825,12 +828,11 @@ export default function FinanceDocuments() {
 }
 
 function CreateInvoiceDialog({
-  open, onOpenChange, students, programs, defaultSession, creating, onCreate,
+  open, onOpenChange, students, defaultSession, creating, onCreate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   students: Array<{ id: string; name: string; accountNumber?: string; programIds: string[]; email?: string }>;
-  programs: Array<{ id: string; title: string; tuition: number; registrationFee?: number }>;
   defaultSession: string;
   creating: boolean;
   onCreate: (input: CreateInvoiceInput) => Promise<void>;
@@ -843,7 +845,11 @@ function CreateInvoiceDialog({
   const [dueDays, setDueDays] = useState(14);
   const [discount, setDiscount] = useState("0");
   const [notes, setNotes] = useState("");
-  const [extras, setExtras] = useState<Array<{ id: string; description: string; quantity: string; unit_amount: string }>>([]);
+  const [obligations, setObligations] = useState<FeeObligation[]>([]);
+  const [channels, setChannels] = useState<PaymentChannel[]>([]);
+  const [selectedObligations, setSelectedObligations] = useState<string[]>([]);
+  const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
+  const [loadingObligations, setLoadingObligations] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -855,19 +861,53 @@ function CreateInvoiceDialog({
     setSessionLabel(defaultSession);
     setDiscount("0");
     setNotes("");
-    setExtras([]);
+    setObligations([]);
+    setSelectedObligations([]);
+    paymentsApi.channels().then((list) => {
+      setChannels(list);
+      setSelectedChannels(list.map((c) => c.id));
+    }).catch(() => {
+      setChannels([]);
+      setSelectedChannels([]);
+    });
   }, [open, students, defaultSession]);
 
-  const student = students.find((s) => s.id === studentId);
-  const programmeItems = (student?.programIds ?? []).map((pid) => programs.find((p) => p.id === pid)).filter(Boolean) as Array<{ id: string; title: string; tuition: number; registrationFee?: number }>;
+  useEffect(() => {
+    if (!open || !studentId) { setObligations([]); setSelectedObligations([]); return; }
+    let active = true;
+    setLoadingObligations(true);
+    getStudentFinanceProfile(studentId)
+      .then((profile) => {
+        if (!active) return;
+        const open = profile.obligations.filter((o) => Number(o.balance) > 0.005);
+        setObligations(open);
+        setSelectedObligations(open.map((o) => o.id));
+      })
+      .catch((err) => {
+        if (!active) return;
+        setObligations([]);
+        setSelectedObligations([]);
+        toast.error(err instanceof Error ? err.message : "Fee obligations could not be loaded.");
+      })
+      .finally(() => { if (active) setLoadingObligations(false); });
+    return () => { active = false; };
+  }, [open, studentId]);
+
   const rate = Number(exchangeRate) || 0;
-  const programmeTotalUsd = programmeItems.reduce((sum, p) => sum + registrationFeeOf(p as never), 0);
-  const programmeTotal = currency === "LRD" ? (rate > 0 ? programmeTotalUsd * rate : 0) : programmeTotalUsd;
-  const extrasTotal = extras.reduce((sum, e) => sum + (Number(e.quantity) || 0) * (Number(e.unit_amount) || 0), 0);
-  const subtotal = programmeTotal + extrasTotal;
+  const lineAmount = (o: FeeObligation): number | null => {
+    if (o.currency === currency) return Number(o.totalExpected);
+    if (o.currency === "USD" && currency === "LRD") return rate > 0 ? Number(o.totalExpected) * rate : null;
+    if (o.currency === "LRD" && currency === "USD") return Number(o.totalExpected) / Number(o.exchangeRate || 1);
+    return null;
+  };
+  const selectedList = obligations.filter((o) => selectedObligations.includes(o.id));
+  const hasMissingRate = selectedList.some((o) => lineAmount(o) === null);
+  const subtotal = selectedList.reduce((sum, o) => sum + (lineAmount(o) ?? 0), 0);
   const discountValue = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
   const total = Math.max(subtotal - discountValue, 0);
 
+  const toggleObligation = (id: string) => setSelectedObligations((cur) => cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+  const toggleChannel = (id: string) => setSelectedChannels((cur) => cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
   const setDue = (days: number) => {
     setDueDays(days);
     setDueDate(inputDate(new Date(Date.now() + Math.max(days, 0) * 86400000)));
@@ -877,8 +917,8 @@ function CreateInvoiceDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto p-4 sm:p-5">
         <DialogHeader>
-          <DialogTitle className="text-base sm:text-lg">Create invoice</DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">The school generates a unique invoice number and emails the PDF automatically to the student&apos;s registered address.</DialogDescription>
+          <DialogTitle className="text-base sm:text-lg">Create invoice from fee obligations</DialogTitle>
+          <DialogDescription className="text-xs sm:text-sm">Choose the student&apos;s fee obligations and the payment channels the student may use. The school generates a unique invoice number and emails the PDF automatically to the student&apos;s registered address. Tuition is never invoiced.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -898,11 +938,11 @@ function CreateInvoiceDialog({
                 <option value="LRD">LRD</option>
               </select>
             </label>
-            {currency === "LRD" && (
+            {currency === "LRD" && selectedList.some((o) => o.currency === "USD") && (
               <label className="space-y-1">
                 <span className="text-xs font-semibold text-slate-600">LRD rate per 1 USD</span>
                 <Input className="h-9 w-full min-w-0 text-sm" type="number" min={0} step="0.01" value={exchangeRate} onChange={(e) => setExchangeRate(e.currentTarget.value)} placeholder="e.g. 185" />
-                <span className="block text-[11px] text-slate-500">Used only to convert programme fees to LRD. Extra lines and discount are entered in LRD.</span>
+                <span className="block text-[11px] text-slate-500">Used to convert USD fee obligations to LRD. The discount is entered in LRD.</span>
               </label>
             )}
             <label className="space-y-1">
@@ -922,73 +962,45 @@ function CreateInvoiceDialog({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Programme charges</p>
-            {programmeItems.length === 0 ? (
-              <p className="mt-1 text-xs text-slate-500">No programme is assigned. Add extra invoice lines below if needed.</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Fee obligations to invoice</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Only approved fees and contributions with an outstanding balance are shown. Registration Fee, Dinner Fee, Graduation Fee, Internship/Practical Fee and Other Admin-Approved Fees are the only allowed categories.</p>
+            {loadingObligations ? (
+              <p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Clock className="h-3.5 w-3.5 animate-spin" /> Loading fee obligations…</p>
+            ) : obligations.length === 0 ? (
+              <p className="mt-2 text-xs text-slate-500">No unpaid fee obligations for this student. Assign an optional fee in Fees &amp; Contributions Setup if needed.</p>
             ) : (
-              <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
-                {programmeItems.map((p) => (
-                  <li key={p.id} className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 break-words">{p.title} <span className="text-slate-400">registration package</span></span>
-                    <span className="shrink-0 font-semibold">{currency === "LRD" ? (rate > 0 ? money(registrationFeeOf(p as never) * rate, currency) : "Enter LRD rate") : money(registrationFeeOf(p as never), currency)}</span>
-                  </li>
-                ))}
+              <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
+                {obligations.map((o) => {
+                  const amount = lineAmount(o);
+                  return (
+                    <li key={o.id}>
+                      <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-2">
+                        <input type="checkbox" checked={selectedObligations.includes(o.id)} onChange={() => toggleObligation(o.id)} className="mt-0.5 h-4 w-4" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-slate-900">{o.categoryName} <span className="font-mono text-[10px] font-normal text-slate-500">{o.obligationNumber}</span></span>
+                          <span className="block text-[11px] text-slate-500">{[o.programmeNames, o.activity].filter(Boolean).join(" · ") || "All active programmes"} · Balance {money(o.balance, o.currency)}{o.invoiceNumber ? ` · Already on ${o.invoiceNumber}` : ""}</span>
+                        </span>
+                        <span className="shrink-0 font-semibold text-slate-900">{amount === null ? "Enter LRD rate" : money(amount, currency)}</span>
+                      </label>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-600">Extra invoice lines (books, exam fee, etc.)</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 px-2 text-xs"
-                onClick={() => setExtras((current) => [...current, { id: `line-${Date.now()}`, description: "", quantity: "1", unit_amount: "" }])}
-              >
-                <Plus className="mr-1 h-3.5 w-3.5" /> Add line
-              </Button>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Allowed payment channels</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Select the channels the student may use to pay this invoice. Active channels are selected by default.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {channels.map((c) => (
+                <label key={c.id} className={cn("inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs", selectedChannels.includes(c.id) ? "border-emerald-600 bg-emerald-50 text-emerald-900" : "border-slate-200 text-slate-700")}>
+                  <input type="checkbox" checked={selectedChannels.includes(c.id)} onChange={() => toggleChannel(c.id)} className="h-3.5 w-3.5" />
+                  {c.label || c.provider} · {c.accountNumber}
+                </label>
+              ))}
+              {channels.length === 0 && <span className="text-xs text-rose-700">No active payment channels. Activate MTN MoMo or Orange Money in Fees &amp; Contributions Setup first.</span>}
             </div>
-            {extras.map((line, index) => (
-              <div key={line.id} className="grid grid-cols-[1fr_52px_80px_32px] items-center gap-1.5">
-                <Input
-                  className="h-8 min-w-0 text-xs"
-                  value={line.description}
-                  placeholder={`Item ${index + 1}`}
-                  aria-label={`Extra item ${index + 1} description`}
-                  onChange={(e) => setExtras((current) => current.map((x) => x.id === line.id ? { ...x, description: e.currentTarget.value } : x))}
-                />
-                <Input
-                  className="h-8 min-w-0 px-1.5 text-xs"
-                  type="number"
-                  min={1}
-                  value={line.quantity}
-                  aria-label={`Extra item ${index + 1} quantity`}
-                  onChange={(e) => setExtras((current) => current.map((x) => x.id === line.id ? { ...x, quantity: e.currentTarget.value } : x))}
-                />
-                <Input
-                  className="h-8 min-w-0 px-1.5 text-xs"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={line.unit_amount}
-                  placeholder="Amount"
-                  aria-label={`Extra item ${index + 1} unit amount`}
-                  onChange={(e) => setExtras((current) => current.map((x) => x.id === line.id ? { ...x, unit_amount: e.currentTarget.value } : x))}
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  className="h-8 w-8"
-                  aria-label={`Remove extra item ${index + 1}`}
-                  onClick={() => setExtras((current) => current.filter((x) => x.id !== line.id))}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-                </Button>
-              </div>
-            ))}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -999,7 +1011,7 @@ function CreateInvoiceDialog({
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 text-xs">
               <div className="flex justify-between text-slate-600"><span>Subtotal</span><span>{money(subtotal, currency)}</span></div>
               {discountValue > 0 && <div className="flex justify-between text-slate-600"><span>Discount</span><span>- {money(discountValue, currency)}</span></div>}
-              <div className="mt-1 flex justify-between border-t border-emerald-200 pt-1 text-sm font-extrabold text-emerald-900"><span>Total</span><span>{money(total, currency)}</span></div>
+              <div className="mt-1 flex justify-between border-t border-emerald-200 pt-1 text-sm font-extrabold text-emerald-900"><span>Total fees &amp; contributions</span><span>{money(total, currency)}</span></div>
             </div>
           </div>
 
@@ -1012,22 +1024,17 @@ function CreateInvoiceDialog({
           <Button variant="outline" className="w-full sm:w-auto" disabled={creating} onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
             className="w-full bg-emerald-800 text-white hover:bg-emerald-900 sm:w-auto"
-            disabled={creating || !studentId || (currency === "LRD" && programmeItems.length > 0 && rate <= 0)}
+            disabled={creating || !studentId || selectedObligations.length === 0 || selectedChannels.length === 0 || hasMissingRate}
             onClick={() => void onCreate({
               studentId,
+              obligationIds: selectedObligations,
+              allowedChannelIds: selectedChannels,
               dueDate,
               currency,
               sessionLabel,
               discount: discountValue,
               notes,
               exchangeRate: currency === "LRD" ? rate : undefined,
-              extraItems: extras
-                .filter((e) => e.description.trim() && Number(e.unit_amount) > 0)
-                .map((e) => ({
-                  description: e.description.trim(),
-                  quantity: Math.max(1, Number(e.quantity) || 1),
-                  unit_amount: Math.max(0, Number(e.unit_amount) || 0),
-                })),
             })}
           >
             {creating ? "Generating…" : "Generate & email invoice"}
@@ -1038,7 +1045,7 @@ function CreateInvoiceDialog({
   );
 }
 
-/** Compact card for the student dashboard linking to My Invoices & Receipts. */
+/** Compact card for the student dashboard linking to My Fees & Contributions. */
 export function StudentFinanceCard() {
   const { currentUser } = useApp();
   const { summary, loading } = useStudentFinanceSummary();
@@ -1059,7 +1066,7 @@ export function StudentFinanceCard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base">
-            <Wallet className="h-4 w-4 text-emerald-700" /> My Invoices &amp; Receipts
+            <Wallet className="h-4 w-4 text-emerald-700" /> My Fees &amp; Contributions
           </h2>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
             Outstanding balance <b className="text-slate-900">{money(balance, "USD")}</b>
@@ -1070,13 +1077,13 @@ export function StudentFinanceCard() {
           type="button"
           size="sm"
           className="bg-emerald-800 text-white hover:bg-emerald-900"
-          onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "finance-documents" }))}
+          onClick={() => window.dispatchEvent(new CustomEvent("aoh-open-view", { detail: "fees" }))}
         >
-          View documents
+          Pay fees
         </Button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Programme fees</p><p className="mt-0.5 break-words font-semibold text-slate-900">{money(tuition, "USD")}</p><p className="text-[10px] text-slate-500">{summary?.programmeCount ?? 0} enrolled course(s)</p></div>
+        <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Fees &amp; contributions</p><p className="mt-0.5 break-words font-semibold text-slate-900">{money(tuition, "USD")}</p><p className="text-[10px] text-slate-500">{summary?.obligationsCount ?? 0} fee obligation(s)</p></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Total paid</p><p className="mt-0.5 break-words font-semibold text-emerald-800">{money(paid, "USD")}</p></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Invoices</p><p className="mt-0.5 font-semibold text-slate-900">{invoiceCount}</p></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-500">Receipts</p><p className="mt-0.5 font-semibold text-slate-900">{receiptCount}</p></div>

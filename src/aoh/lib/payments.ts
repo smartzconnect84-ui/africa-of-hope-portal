@@ -25,24 +25,13 @@ export const PROVIDER_CURRENCIES: Record<PaymentProvider, ReadonlyArray<PaymentC
 export const defaultCurrencyFor = (provider: PaymentProvider): PaymentCurrency =>
   PROVIDER_CURRENCIES[provider][0];
 
-/** Academic charges collected from students. */
+/** Approved student fees and contributions only. Tuition is free. */
 export const STUDENT_FEE_CATEGORIES = [
-  "Admission",
-  "Application",
-  "Registration",
-  "Tuition",
-  "Examination",
-  "Learning materials",
-  "Certificate",
-  "Graduation",
-  "Other academic charge",
-] as const;
-
-/** Approved institutional revenue that is not a student academic charge. */
-export const OTHER_REVENUE_CATEGORIES = [
-  "Service fee",
-  "Programme participation",
-  "Other authorised revenue",
+  "Registration Fee",
+  "Dinner Fee",
+  "Graduation Fee",
+  "Internship/Practical Fee",
+  "Other Admin-Approved Fees",
 ] as const;
 
 export type PaymentCurrency = "USD" | "LRD";
@@ -111,6 +100,8 @@ export interface OnlinePayment {
   id: string;
   provider: PaymentProvider;
   providerLabel: string;
+  obligationId?: string;
+  paymentStage?: string;
   amount: number;
   currency: PaymentCurrency;
   reference: string;
@@ -127,6 +118,9 @@ export interface OnlinePayment {
 
 export interface SubmitPaymentInput {
   channelId: string;
+  obligationId: string;
+  paymentStage: "1st Payment" | "2nd Payment";
+  invoiceId?: string | null;
   amount: number;
   currency: PaymentCurrency;
   category: string;
@@ -235,6 +229,25 @@ export function explainPaymentError(error: { message: string; code?: string } | 
   if (error.message === "payment_reference_used") {
     return "This transaction ID has already been used for a payment. Double-check the number from your mobile money message, or contact the finance office.";
   }
+  if (error.message === "obligation_required" || error.message === "stage_required") {
+    return "Choose which fee and which payment stage you are paying.";
+  }
+  if (error.message === "obligation_not_found" || error.message === "obligation_not_active") {
+    return "This fee is not available on your account. Refresh the page and try again.";
+  }
+  if (error.message === "obligation_already_paid") return "This fee is already paid in full.";
+  if (error.message === "first_payment_required") return "Pay the 1st Payment before you make the 2nd Payment.";
+  if (error.message === "stage_not_available") return "The 2nd Payment is not open yet. Check the date shown on your fee.";
+  if (error.message === "stage_complete") return "This payment stage is already complete.";
+  if (error.message === "invalid_stage_amount") return "Enter the amount for the stage you selected (50% or the full amount at once).";
+  if (error.message === "amount_exceeds_balance") return "The amount is more than the balance on this fee.";
+  if (error.message === "channel_not_allowed") return "This payment method is not allowed for this fee. Choose another method.";
+  if (error.message === "currency_mismatch") return "Pay this fee in the currency shown on the fee.";
+  if (error.message === "invoice_not_found") return "That invoice is not valid for this fee payment.";
+  if (error.message === "invalid_category") return "Choose one of the approved fee categories.";
+  if (error.message === "provider_verification_required") return "The payment provider has not verified this online payment yet. Confirm it from the provider statement first.";
+  if (error.message === "payment_not_pending") return "This payment was already reviewed.";
+  if (error.message === "refund_or_failed") return "This payment did not complete.";
   if (error.message === "rejection_note_required" || error.message === "decision_note_required") {
     return "Add a note explaining the rejection before you submit it.";
   }
@@ -471,6 +484,9 @@ export function createPaymentsApi(client: PaymentsApiClient) {
         p_transaction_reference: input.transactionReference.trim(),
         p_paid_on: input.paidOn,
         p_note: input.note ?? "",
+        p_obligation_id: input.obligationId,
+        p_payment_stage: input.paymentStage,
+        p_invoice_id: input.invoiceId ?? null,
       });
       const message = explainPaymentError(error);
       if (message) throw new Error(message);
@@ -514,6 +530,9 @@ export function createPaymentsApi(client: PaymentsApiClient) {
       amount: number;
       currency: PaymentCurrency;
       category: string;
+      obligationId: string;
+      paymentStage: "1st Payment" | "2nd Payment";
+      invoiceId?: string | null;
       /** Wallet number; ignored for the card rail. */
       phone?: string;
       idempotencyKey: string;
@@ -537,6 +556,9 @@ export function createPaymentsApi(client: PaymentsApiClient) {
           amount: input.amount,
           currency: input.currency,
           category: input.category,
+          obligationId: input.obligationId,
+          paymentStage: input.paymentStage,
+          invoiceId: input.invoiceId ?? null,
           ...(phone ? { phone } : {}),
           idempotencyKey: input.idempotencyKey,
         },

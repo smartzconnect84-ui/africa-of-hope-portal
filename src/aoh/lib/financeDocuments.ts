@@ -38,6 +38,8 @@ export interface FinanceInvoice {
   emailStatus: string | null;
   emailError: string | null;
   emailId: string | null;
+  obligationIds: string[];
+  allowedChannelIds: string[];
 }
 
 export interface FinanceReceipt {
@@ -48,6 +50,9 @@ export interface FinanceReceipt {
   paidOn: string;
   issueDate: string;
   category: string;
+  paymentStage: string;
+  obligationNumber: string;
+  activity: string;
   method: string;
   reference: string;
   amount: number;
@@ -79,7 +84,10 @@ export interface StudentFinanceSummary {
   programmes: StudentFinanceProgramme[];
   totalFees: number;
   totalPaid: number;
+  firstPayment: number;
+  secondPayment: number;
   balance: number;
+  obligationsCount: number;
   invoicesCount: number;
   openInvoices: number;
   receiptsCount: number;
@@ -145,13 +153,14 @@ export interface FinanceEmailLog {
 
 export interface CreateInvoiceInput {
   studentId: string;
+  obligationIds: string[];
+  allowedChannelIds?: string[];
   dueDate: string;
   currency: "USD" | "LRD";
   sessionLabel?: string;
   discount?: number;
   notes?: string;
   exchangeRate?: number;
-  extraItems?: Array<{ description: string; quantity: number; unit_amount: number }>;
 }
 
 export interface CreateInvoiceResult {
@@ -182,14 +191,17 @@ function explainRpcError(error: { message?: string } | null): string {
     return "The finance document system is not set up yet. Apply the latest database migration and refresh this page.";
   }
   if (/student_not_found/.test(message)) return "Choose a registered student for this invoice.";
-  if (/invoice_has_no_items/.test(message)) return "Add at least one programme or extra charge to the invoice.";
+  if (/invoice_has_no_items/.test(message)) return "Choose at least one fee obligation with a balance.";
+  if (/obligation_already_invoiced/.test(message)) return "One of these fee obligations already has an active invoice.";
+  if (/obligation_already_paid/.test(message)) return "One of these fee obligations is already paid in full.";
+  if (/obligation_not_found|obligation_not_active/.test(message)) return "Choose an active fee obligation for this student.";
   if (/invoice_has_payments/.test(message)) return "This invoice cannot be cancelled because verified payments are applied to it.";
   if (/invoice_not_found|document_not_found/.test(message)) return "This financial document could not be found.";
   if (/missing_student_email/.test(message)) return "This student has no registered email address. Update the verified account email first.";
   if (/not_authenticated/.test(message)) return "Sign in again to continue.";
   if (/forbidden|row-level security|permission denied/i.test(message)) return "You do not have permission to do that.";
   if (/invalid_currency/.test(message)) return "Choose USD or LRD.";
-  if (/exchange_rate_required/.test(message)) return "Enter the LRD rate per 1 USD to convert programme fees.";
+  if (/exchange_rate_required/.test(message)) return "Enter the LRD rate per 1 USD to convert the fees.";
   if (/email_not_found/.test(message)) return "That email delivery record could not be found.";
   return message || "The request could not be completed.";
 }
@@ -218,7 +230,10 @@ export async function getMyFinanceSummary(): Promise<StudentFinanceSummary> {
     programmes: asArray<StudentFinanceProgramme>(raw.programmes),
     totalFees: num(raw.totalFees),
     totalPaid: num(raw.totalPaid),
+    firstPayment: num(raw.firstPayment),
+    secondPayment: num(raw.secondPayment),
     balance: num(raw.balance),
+    obligationsCount: num(raw.obligationsCount),
     invoicesCount: num(raw.invoicesCount),
     openInvoices: num(raw.openInvoices),
     receiptsCount: num(raw.receiptsCount),
@@ -288,13 +303,14 @@ export async function listFinanceReceipts(): Promise<FinanceReceipt[]> {
 export async function createFinanceInvoice(input: CreateInvoiceInput): Promise<CreateInvoiceResult> {
   const { data, error } = await supabase.rpc("create_finance_invoice", {
     p_student_id: input.studentId,
+    p_obligation_ids: input.obligationIds,
     p_due_date: input.dueDate,
     p_currency: input.currency,
-    p_extra_items: input.extraItems ?? [],
     p_discount: input.discount ?? 0,
     p_session_label: input.sessionLabel ?? "",
     p_notes: input.notes ?? "",
     p_exchange_rate: input.exchangeRate ?? null,
+    p_allowed_channel_ids: input.allowedChannelIds && input.allowedChannelIds.length ? input.allowedChannelIds : null,
   });
   if (error) throw new Error(explainRpcError(error));
   return data as CreateInvoiceResult;

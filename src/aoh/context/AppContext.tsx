@@ -1266,48 +1266,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await academicApi.submitClasswork(assignmentId, response, null);
         await refresh();
       },
-      addFeeTransaction: async (payload) => {
-        const id = uid();
-        try {
-          const { error } = await supabase.from("fee_transactions").insert({
-            id,
-            student_id: payload.studentId,
-            category: payload.category,
-            amount: payload.amount,
-            transaction_date: payload.date,
-            method: payload.method,
-            reference: payload.reference,
-          });
-          if (error) return migrationHint(error.message, "Fee transactions");
-          setState((s) => ({ ...s, fees: [...s.fees, { ...payload, id }] }));
-          await refresh();
-          return null;
-        } catch (err) {
-          return err instanceof Error ? err.message : "Payment could not be recorded. Please retry.";
-        }
-      },
-      updateFeeTransaction: async (id, payload) => {
-        const row: Record<string, unknown> = {};
-        if (payload.studentId !== undefined) row.student_id = payload.studentId;
-        if (payload.category !== undefined) row.category = payload.category;
-        if (payload.amount !== undefined) row.amount = payload.amount;
-        if (payload.date !== undefined) row.transaction_date = payload.date;
-        if (payload.method !== undefined) row.method = payload.method;
-        if (payload.reference !== undefined) row.reference = payload.reference;
-        const { error } = await supabase.from("fee_transactions").update(row).eq("id", id);
-        if (error) return migrationHint(error.message, "Fee transactions");
-        setState((s) => ({ ...s, fees: s.fees.map((f) => (f.id === id ? { ...f, ...payload } : f)) }));
-        await refresh();
-        return null;
-      },
-      deleteFeeTransaction: async (id) => {
-        const { data, error } = await supabase.from("fee_transactions").delete().eq("id", id).select("id");
-        if (error) return migrationHint(error.message, "Fee transactions");
-        if (!data?.length) return "Nothing was deleted. Your account may not have permission, or the transaction is already gone.";
-        setState((s) => ({ ...s, fees: s.fees.filter((f) => f.id !== id) }));
-        await refresh();
-        return null;
-      },
+      addFeeTransaction: async () =>
+        "Record payments in Finance → Payments Review (authorized offline payment) or let the student pay through My Fees & Contributions.",
+      updateFeeTransaction: async () =>
+        "Verified payments cannot be changed. Add a fee adjustment with a reason instead.",
+      deleteFeeTransaction: async () =>
+        "Verified payments cannot be deleted. Add a fee adjustment with a reason instead.",
       issueCertificate: async (studentId, programId, honors, certificateType, completionDate, overrides) => {
         // The database assigns the serial and enforces completion/authorization, so the
         // browser never invents an identifier. A failure is surfaced, never faked locally.

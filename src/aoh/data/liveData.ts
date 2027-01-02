@@ -671,7 +671,7 @@ export async function fetchState(
     fees: ((fees.data ?? []) as Row[]).map((f) => ({
       id: txt(f.id),
       studentId: txt(f.student_id),
-      category: (txt(f.category, "Tuition") as FeeTransaction["category"]) || "Tuition",
+      category: (txt(f.category, "Other Admin-Approved Fees") as FeeTransaction["category"]) || "Other Admin-Approved Fees",
       amount: num(f, "amount"),
       date: txt(f.transaction_date).slice(0, 10),
       method: txt(f.method),
