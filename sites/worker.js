@@ -14,7 +14,14 @@
 // individual objects after the database has approved the caller.
 const FILE_EXT = /\.[a-z0-9]{2,5}$/i;
 const BLOB_PREFIX = "/api/blob/";
+const TRANSLATE_PATH = "/api/translate";
 const MB = 1024 * 1024;
+const TRANSLATE_TARGETS = new Set([
+  "en", "fr", "es", "pt", "ar", "sw", "de", "it", "nl", "pl", "ru", "uk",
+  "el", "tr", "fa", "ur", "hi", "bn", "ta", "zh-CN", "zh-TW", "ja", "ko",
+  "id", "ms", "vi", "fil", "th", "he", "sv", "no", "da", "fi", "cs", "ro",
+  "hu", "af", "sr", "bg", "sk", "hr",
+]);
 
 // Canonical public origin and page copy used when sharing or indexing blog pages.
 // The SPA cannot set these before JavaScript runs, so preview crawlers need them in the HTML.
@@ -278,6 +285,122 @@ function json(body, status = 200) {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+// Keeps the translation provider call on the server for the browser. The
+// provider blocks some browser origins and has a tiny per-IP quota, so the
+// Worker tries Google first and MyMemory as a backup.
+async function translateFromGoogleSingle(text, target) {
+  const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`;
+  const response = await fetch(endpoint, {
+    headers: { accept: "application/json", "user-agent": "Mozilla/5.0" },
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+  });
+  if (!response.ok) throw new Error(`google single ${response.status}`);
+  const data = await response.json();
+  if (!Array.isArray(data) || !Array.isArray(data[0])) throw new Error("google single invalid response");
+  const out = data[0]
+    .map((segment) => (Array.isArray(segment) && typeof segment[0] === "string" ? segment[0] : ""))
+    .join("");
+  if (!out.trim()) throw new Error("google single empty response");
+  return out;
+}
+
+async function translateFromGoogleSimple(host, client, text, target) {
+  const endpoint = `https://${host}/translate_a/t?client=${encodeURIComponent(client)}&sl=auto&tl=${encodeURIComponent(target)}&q=${encodeURIComponent(text)}`;
+  const response = await fetch(endpoint, {
+    headers: { accept: "application/json", "user-agent": "Mozilla/5.0" },
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+  });
+  if (!response.ok) throw new Error(`google simple ${response.status}`);
+  const data = await response.json();
+  const first = Array.isArray(data) ? data[0] : null;
+  const out = typeof first === "string" ? first : Array.isArray(first) && typeof first[0] === "string" ? first[0] : "";
+  if (!out.trim()) throw new Error("google simple invalid response");
+  return out;
+}
+
+async function translateFromGoogle(text, target) {
+  const attempts = [
+    () => translateFromGoogleSingle(text, target),
+    () => translateFromGoogleSimple("clients5.google.com", "dict-chrome-ex", text, target),
+    () => translateFromGoogleSimple("translate.googleapis.com", "gtx", text, target),
+  ];
+  const errors = [];
+  for (const attempt of attempts) {
+    try {
+      return await attempt();
+    } catch (error) {
+      errors.push(error && error.message ? error.message : String(error));
+    }
+  }
+  throw new Error(errors.join(" | "));
+}
+
+async function translateFromSongWork(text, target) {
+  const endpoint = `https://t.song.work/api?text=${encodeURIComponent(text)}&from=en&to=${encodeURIComponent(target)}`;
+  const response = await fetch(endpoint, {
+    headers: { accept: "application/json", "user-agent": "Mozilla/5.0" },
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+  });
+  if (!response.ok) throw new Error(`songwork ${response.status}`);
+  const data = await response.json();
+  const out = data && typeof data.result === "string" ? data.result : "";
+  if (!out.trim()) throw new Error("songwork empty response");
+  return out;
+}
+
+async function translateFromMyMemory(text, target) {
+  const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(`autodetect|${target}`)}`;
+  const response = await fetch(endpoint, {
+    headers: { accept: "application/json" },
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+  });
+  if (!response.ok) throw new Error(`mymemory ${response.status}`);
+  const data = await response.json();
+  const out = data && data.responseData && data.responseData.translatedText;
+  const status = Number((data && data.responseStatus) || 200);
+  if (data && data.quotaFinished) throw new Error("mymemory quota");
+  if (!out || status !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(out)) {
+    throw new Error("mymemory invalid response");
+  }
+  return out;
+}
+
+async function handleTranslate(request) {
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const body = await request.json().catch(() => null);
+  const text = body && typeof body.q === "string" ? body.q : "";
+  const target = body && typeof body.target === "string" ? body.target : "";
+  if (!text.trim() || text.length > 4500 || text.split(/\r?\n/).length > 140) {
+    return json({ error: "Invalid text." }, 400);
+  }
+  if (!TRANSLATE_TARGETS.has(target)) return json({ error: "Unsupported language." }, 400);
+  let googleError = "";
+  try {
+    return json({ translated: await translateFromGoogle(text, target) });
+  } catch (error) {
+    googleError = error && error.message ? error.message : String(error);
+    console.error("translate google", googleError);
+  }
+  let songWorkError = "";
+  try {
+    return json({ translated: await translateFromSongWork(text, target) });
+  } catch (error) {
+    songWorkError = error && error.message ? error.message : String(error);
+    console.error("translate songwork", songWorkError);
+  }
+  let myMemoryError = "";
+  if (text.length <= 480) {
+    try {
+      return json({ translated: await translateFromMyMemory(text, target) });
+    } catch (error) {
+      myMemoryError = error && error.message ? error.message : String(error);
+      console.error("translate mymemory", myMemoryError);
+    }
+  }
+  console.error("translate failed", googleError, songWorkError, myMemoryError);
+  return json({ error: "Translation is temporarily unavailable." }, 502);
 }
 
 // R2 uses the S3 API with an account-scoped endpoint and the fixed "auto"
@@ -727,6 +850,15 @@ export default {
         }),
         url,
       );
+    }
+
+    if (url.pathname === TRANSLATE_PATH) {
+      try {
+        return await handleTranslate(request);
+      } catch (error) {
+        console.error("translate api", error);
+        return json({ error: "Translation is temporarily unavailable." }, 500);
+      }
     }
 
     if (url.pathname.startsWith(BLOB_PREFIX)) {

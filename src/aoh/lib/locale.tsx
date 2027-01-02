@@ -1,13 +1,22 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { cn } from "@/aoh/lib/utils";
-import { TRANSLATE_LANGUAGES, isSiteLanguage, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
+import {
+  TRANSLATE_LANGUAGES,
+  getTranslatePref,
+  isSiteLanguage,
+  seedTranslations,
+  setTranslatePref,
+  useTranslatePref,
+} from "@/aoh/lib/translate";
+import { attachPageTranslator } from "@/aoh/lib/pageTranslator";
 
-export type SiteLang = "en" | "sw" | "fr";
+export type SiteLang = string;
 
 const STORAGE_KEY = "aoh-site-lang";
+const RTL_LANGUAGES = new Set(["ar", "fa", "ur", "he"]);
 
-const STRINGS: Record<string, Record<SiteLang, string>> = {
+const STRINGS: Record<string, { en: string; sw: string; fr: string }> = {
   Home: { en: "Home", sw: "Nyumbani", fr: "Accueil" },
   About: { en: "About", sw: "Kuhusu", fr: "À propos" },
   Programmes: { en: "Programmes", sw: "Programu", fr: "Programmes" },
@@ -33,7 +42,14 @@ const STRINGS: Record<string, Record<SiteLang, string>> = {
   Language: { en: "Language", sw: "Lugha", fr: "Langue" },
 };
 
+const STATIC_TRANSLATIONS: Record<"sw" | "fr", Record<string, string>> = { sw: {}, fr: {} };
+for (const [source, values] of Object.entries(STRINGS)) {
+  STATIC_TRANSLATIONS.sw[source] = values.sw;
+  STATIC_TRANSLATIONS.fr[source] = values.fr;
+}
+
 export function translate(lang: SiteLang, text: string): string {
+  if (lang !== "sw" && lang !== "fr") return text;
   const hit = STRINGS[text.trim()];
   if (hit) return hit[lang];
   // Case-insensitive fallback so CMS labels like "programmes" still translate.
@@ -54,18 +70,32 @@ const LocaleContext = createContext<LocaleValue>({ lang: "en", setLang: () => {}
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<SiteLang>(() => {
     try {
-      const v = localStorage.getItem(STORAGE_KEY);
-      if (v === "sw" || v === "fr" || v === "en") return v;
+      const pref = getTranslatePref().target;
+      if (isSiteLanguage(pref) && pref !== "en") return pref;
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored && isSiteLanguage(stored)) return stored;
+      if (isSiteLanguage(pref)) return pref;
     } catch { /* ignore */ }
     return "en";
   });
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignore */ }
-    document.documentElement.lang = lang === "sw" ? "sw" : lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = RTL_LANGUAGES.has(lang) ? "rtl" : "ltr";
+    setTranslatePref({ target: lang });
   }, [lang]);
+  useEffect(() => {
+    if (lang === "sw" || lang === "fr") seedTranslations(lang, STATIC_TRANSLATIONS[lang]);
+    return attachPageTranslator(lang);
+  }, [lang]);
+  const setLang = useCallback((next: SiteLang) => {
+    if (isSiteLanguage(next)) setLangState(next);
+  }, []);
   const value = useMemo<LocaleValue>(
-    () => ({ lang, setLang: setLangState, t: (s) => translate(lang, s) }),
-    [lang],
+    // Page text is rendered in English first and translated in place by
+    // attachPageTranslator so every offered language takes full effect.
+    () => ({ lang, setLang, t: (s) => s }),
+    [lang, setLang],
   );
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
@@ -131,15 +161,16 @@ const OPTIONS: { id: string; label: string; short: string }[] = TRANSLATE_LANGUA
  * incoming messages translate into.
  */
 export function LanguageSwitcher({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
-  const { setLang } = useLocale();
+  const { lang, setLang } = useLocale();
   const pref = useTranslatePref();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const current = OPTIONS.find((o) => o.id === pref.target) ?? OPTIONS[0];
+  const current = OPTIONS.find((o) => o.id === lang) ?? OPTIONS.find((o) => o.id === pref.target) ?? OPTIONS[0];
 
   const choose = (id: string) => {
+    if (!isSiteLanguage(id)) return;
     setTranslatePref({ target: id });
-    if (isSiteLanguage(id)) setLang(id);
+    setLang(id);
     setOpen(false);
   };
 
@@ -160,7 +191,7 @@ export function LanguageSwitcher({ tone = "light", className }: { tone?: "light"
   }, [open ]);
 
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div ref={ref} translate="no" className={cn("relative", className)}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -185,41 +216,34 @@ export function LanguageSwitcher({ tone = "light", className }: { tone?: "light"
           aria-label="Choose language"
           className="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,22rem)] w-52 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-2xl"
         >
-          {([
-            { heading: "Website and messages", items: OPTIONS.filter((o) => isSiteLanguage(o.id)) },
-            { heading: "Messages only", items: OPTIONS.filter((o) => !isSiteLanguage(o.id)) },
-          ] as const).map((group) => (
-            <div key={group.heading}>
-              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                {group.heading}
-              </p>
-              {group.items.map((o) => {
-                const active = o.id === pref.target;
-                return (
-                  <button
-                    key={o.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    onClick={() => choose(o.id)}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-slate-50",
-                      active && "bg-slate-900/[0.05] font-semibold",
-                    )}
-                  >
-                    <span className={cn(
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[10px] font-bold",
-                      active ? "bg-black text-white" : "bg-slate-100 text-slate-500",
-                    )}>
-                      {o.short}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                    {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden />}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            Website and messages
+          </p>
+          {OPTIONS.map((o) => {
+            const active = o.id === lang;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => choose(o.id)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-slate-50",
+                  active && "bg-slate-900/[0.05] font-semibold",
+                )}
+              >
+                <span className={cn(
+                  "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[10px] font-bold",
+                  active ? "bg-black text-white" : "bg-slate-100 text-slate-500",
+                )}>
+                  {o.short}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden />}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

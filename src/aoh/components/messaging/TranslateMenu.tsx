@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Languages } from "lucide-react";
-import { TRANSLATE_LANGUAGES, isSiteLanguage, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
+import { TRANSLATE_LANGUAGES, setTranslatePref, useTranslatePref } from "@/aoh/lib/translate";
 import { useLocale } from "@/aoh/lib/locale";
 import { cn } from "@/aoh/lib/utils";
 
@@ -73,7 +73,7 @@ export default function TranslateMenu({
 
   const choose = (code: string) => {
     setTranslatePref({ target: code });
-    if (isSiteLanguage(code)) setLang(code);
+    setLang(code);
   };
 
   return (
@@ -116,17 +116,11 @@ export default function TranslateMenu({
                 className="h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm"
                 value={pref.target}
                 onChange={(e) => choose(e.currentTarget.value)}
+                translate="no"
               >
-                <optgroup label="Website and messages">
-                  {TRANSLATE_LANGUAGES.filter((language) => isSiteLanguage(language.code)).map((language) => (
-                    <option key={language.code} value={language.code}>
-                      {language.label}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Messages only">
-                  {TRANSLATE_LANGUAGES.filter((language) => !isSiteLanguage(language.code)).map((language) => (
-                    <option key={language.code} value={language.code}>
+                <optgroup label="All languages">
+                  {TRANSLATE_LANGUAGES.map((language) => (
+                    <option key={language.code} value={language.code} translate="no">
                       {language.label}
                     </option>
                   ))}
@@ -143,7 +137,7 @@ export default function TranslateMenu({
               <span>Translate incoming messages automatically into my language</span>
             </label>
             <p className="text-[11px] leading-relaxed text-slate-500">
-              Website labels change only for English, Kiswahili, and Français. Other languages translate messages only.
+              The website and incoming messages translate into this language.
             </p>
             <p className="text-[11px] leading-relaxed text-slate-500">
               Your messages stay as you type them. Each person reads them in their own language.

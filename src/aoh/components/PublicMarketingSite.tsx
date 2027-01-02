@@ -55,7 +55,7 @@ import NewsletterAction from "./public/NewsletterAction";
 import OrderedSections from './public/OrderedSections';
 import HomeSectionFrame from './public/HomeSectionFrame';
 import { DEFAULT_PRESENTATION } from '@/aoh/data/publicPresentation';
-import { useLocale } from "@/aoh/lib/locale";
+import { LanguageSwitcher, useLocale } from "@/aoh/lib/locale";
 import { isPublicPageEnabled } from "@/aoh/lib/publicPages";
 import { cachedPublicContentAt } from "@/aoh/lib/publicContentCache";
 import { format } from "date-fns";
@@ -680,6 +680,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           </a>
           <PublicNav links={navLinks} programs={publicPrograms} onHomeTop={goHomeTop} maxDirect={4} className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex" />
           <div className="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0 md:gap-2">
+            <LanguageSwitcher tone="dark" />
             <motion.button
               type="button"
               onClick={openLogin}

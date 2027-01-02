@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/aoh/components/ui/dialog";
 import { TRANSLATE_LANGUAGES, getTranslatePref, isSiteLanguage, setTranslatePref } from "@/aoh/lib/translate";
-import { useLocale, type SiteLang } from "@/aoh/lib/locale";
+import { useLocale } from "@/aoh/lib/locale";
 import { cn } from "@/aoh/lib/utils";
 
 export const languageOnboardedKey = (userId: string) => `aoh-language-onboarded-${userId}`;
@@ -52,8 +52,9 @@ export default function FirstLoginLanguageDialog({
   }, [open]);
 
   const apply = (code: string) => {
+    if (!isSiteLanguage(code)) return;
     setTranslatePref({ target: code, auto: true });
-    if (isSiteLanguage(code)) setLang(code as SiteLang);
+    setLang(code);
     markLanguageChosen(userId);
     onClose();
   };
@@ -80,10 +81,9 @@ export default function FirstLoginLanguageDialog({
           </span>
           <DialogTitle>Choose your language</DialogTitle>
           <DialogDescription>
-            Select the language you want to use in the portal. Messages from other people will be
-            translated into this language. Website labels change only for English, Kiswahili, and
-            Français. Other languages translate messages only. You can change it later from the
-            globe button or inside any chat.
+            Select the language you want to use for the website, portal and messages. Page text and
+            messages from other people will be translated into this language. You can change it
+            later from the globe button or inside any chat.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,22 +97,14 @@ export default function FirstLoginLanguageDialog({
               value={selected}
               onChange={(event) => setSelected(event.target.value)}
               aria-label="Choose your language"
+              translate="no"
               className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-4 pr-10 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
             >
-              <optgroup label="Website and messages">
-                {TRANSLATE_LANGUAGES.filter((language) => isSiteLanguage(language.code)).map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.label}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Messages only">
-                {TRANSLATE_LANGUAGES.filter((language) => !isSiteLanguage(language.code)).map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.label}
-                  </option>
-                ))}
-              </optgroup>
+              {TRANSLATE_LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code} translate="no">
+                  {language.label}
+                </option>
+              ))}
             </select>
             <ChevronDown
               className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
