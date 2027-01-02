@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Clock, Mail, RefreshCw, Send, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Mail, MailCheck, RefreshCw, Send, XCircle } from "lucide-react";
 import {
   emailOutboxApi, type EmailOutboxCounts, type EmailOutboxRow, type EmailOutboxStatus,
 } from "@/aoh/lib/emailOutbox";
@@ -121,10 +121,12 @@ export default function EmailOutboxPanel() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         <StatCard icon={Clock} label="Queued" value={counts.queued ?? 0} tone="slate" />
         <StatCard icon={Mail} label="Sending" value={counts.sending ?? 0} />
-        <StatCard icon={CheckCircle2} label="Sent" value={counts.sent ?? 0} />
+        <StatCard icon={RefreshCw} label="Retrying" value={counts.retrying ?? 0} tone="amber" />
+        <StatCard icon={Send} label="Sent" value={counts.sent ?? 0} />
+        <StatCard icon={MailCheck} label="Delivered" value={counts.delivered ?? 0} tone="emerald" />
         <StatCard icon={XCircle} label="Failed" value={counts.failed ?? 0} tone="rose" />
         <StatCard icon={AlertTriangle} label="Skipped" value={counts.skipped ?? 0} tone="amber" />
       </div>
