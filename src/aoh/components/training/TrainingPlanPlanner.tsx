@@ -165,6 +165,11 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
         { event: "*", schema: "public", table: "training_plans", filter: `student_id=eq.${currentUser.id}` },
         () => { void load(); },
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "training_sites" },
+        () => { void load(); },
+      )
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [currentUser, load]);

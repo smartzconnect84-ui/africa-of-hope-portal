@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { ClipboardList, Eye, Inbox, ListChecks, Loader2, MessageSquareHeart, Pencil, PlayCircle, Plus, RotateCcw, Send, Star, Trash2, UploadCloud, UserCheck, Users } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { usePermission } from "@/aoh/hooks/usePermission";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -131,7 +132,15 @@ export default function AssignmentInbox() {
   const [groupMembers, setGroupMembers] = useState<AssignmentGroupMember[]>([]);
   const [peerTasks, setPeerTasks] = useState<PeerReviewTask[]>([]);
   const [receivedRaw, setReceivedRaw] = useState<{ id: string; assignment_id: string; score: number | null; feedback: string; submitted_at: string | null }[]>([]);
+  const [extrasTick, setExtrasTick] = useState(0);
   const classwork = state.assignments.find((a) => a.id === classworkId);
+
+  useRealtimeRefresh(
+    "assignment-extras",
+    ["assignment_rubrics", "assignment_groups", "assignment_group_members", "peer_reviews"],
+    () => setExtrasTick((v) => v + 1),
+    !!currentUser,
+  );
 
   const loadExtras = useCallback(async () => {
     try {
@@ -153,7 +162,7 @@ export default function AssignmentInbox() {
     }
   }, []);
 
-  useEffect(() => { void loadExtras(); }, [loadExtras]);
+  useEffect(() => { void loadExtras(); }, [loadExtras, extrasTick]);
 
   const myCohorts = useMemo(() => {
     if (!currentUser) return [];

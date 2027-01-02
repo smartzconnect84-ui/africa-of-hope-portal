@@ -9,6 +9,7 @@ import { EmptyState, SectionHeader, panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
 import QuizPlayer from "./QuizPlayer";
 import QuizResult from "./QuizResult";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 
 function windowLabel(quiz: Quiz): string | null {
   const now = Date.now();
@@ -30,6 +31,13 @@ export default function StudentQuizzes() {
   const [loading, setLoading] = useState(true);
   const [playing, setPlaying] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
+
+  useRealtimeRefresh(
+    "student-quizzes",
+    ["quizzes", "quiz_questions", "quiz_attempts"],
+    () => setLiveTick((v) => v + 1),
+  );
 
   async function load() {
     setLoading(true);
@@ -44,7 +52,7 @@ export default function StudentQuizzes() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [liveTick]);
 
   const byQuiz = useMemo(() => groupAttemptsByQuiz(attempts), [attempts]);
 

@@ -4,6 +4,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import { academicApi } from "@/aoh/lib/academics";
 import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import { requestLearningResume, useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass } from "../Navigation";
 
@@ -29,8 +30,15 @@ export default function ContinueLearning() {
   const memory = useLearningMemory(currentUser?.id);
   const [unitIds, setUnitIds] = useState<Set<string> | null>(null);
   const [checked, setChecked] = useState(false);
+  const [liveTick, setLiveTick] = useState(0);
 
   const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
+  useRealtimeRefresh(
+    "continue-learning",
+    ["learning_units", ...(currentUser ? [{ table: "training_plans", filter: `student_id=eq.${currentUser.id}` }] : [])],
+    () => setLiveTick((v) => v + 1),
+    !!currentUser,
+  );
   useEffect(() => {
     if (!currentUser) { setUnitIds(new Set()); setChecked(true); return; }
     let active = true;
@@ -56,7 +64,7 @@ export default function ContinueLearning() {
       });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, accessKey]);
+  }, [currentUser?.id, accessKey, liveTick]);
 
   // Drop saved rows for lessons that no longer exist or are no longer available.
   useEffect(() => {

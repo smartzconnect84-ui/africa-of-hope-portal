@@ -4,6 +4,7 @@ import { CalendarDays, CheckCircle2, ChevronDown, Clock, Loader2, Pencil, Plus, 
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow } from "@/aoh/lib/academics";
 import { kvList, kvSave } from "@/aoh/lib/portalKv";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { COHORT_ARRANGEMENT_LABEL, cohortArrangementLabel, cohortArrangementMode, cohortLegacyCategory, type CohortArrangementMode } from "@/aoh/lib/cohorts";
 import type { Cohort } from "@/aoh/types";
 import { Button } from "@/aoh/components/ui/button";
@@ -68,6 +69,14 @@ export default function CohortLearning({ canManage }: { canManage: boolean }) {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Cohort | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
+
+  useRealtimeRefresh(
+    "cohort-learning",
+    ["cohort_settings", "portal_kv", "learning_units", "student_learning_progress"],
+    () => setLiveTick((v) => v + 1),
+    !!currentUser,
+  );
 
   const load = useCallback(async () => {
     const [settingsResult, c, p] = await Promise.all([
@@ -94,7 +103,7 @@ export default function CohortLearning({ canManage }: { canManage: boolean }) {
     setChoices(p);
     setLoading(false);
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, liveTick]);
 
   const role = currentUser?.role;
   const cohorts = useMemo(() => {
@@ -387,6 +396,13 @@ function Weeks({ cohort, isStudent, userId, cohortIds }: { cohort: Cohort; isStu
   const [units, setUnits] = useState<LearningUnit[] | null>(null);
   const [progress, setProgress] = useState<StudentProgressRow[]>([]);
   const [error, setError] = useState("");
+  const [liveTick, setLiveTick] = useState(0);
+
+  useRealtimeRefresh(
+    "cohort-learning-weeks",
+    ["learning_units", "student_learning_progress"],
+    () => setLiveTick((v) => v + 1),
+  );
 
   useEffect(() => {
     let alive = true;
@@ -402,7 +418,7 @@ function Weeks({ cohort, isStudent, userId, cohortIds }: { cohort: Cohort; isStu
       }
     })();
     return () => { alive = false; };
-  }, [cohort.id, cohort.programId, isStudent, userId, cohortIds]);
+  }, [cohort.id, cohort.programId, isStudent, userId, cohortIds, liveTick]);
 
   const done = new Set(progress.filter((p) => p.status === "completed").map((p) => p.learning_unit_id));
 

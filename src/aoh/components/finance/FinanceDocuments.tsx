@@ -10,6 +10,7 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import UserAvatar from "@/aoh/components/UserAvatar";
 import { durationLabel } from "@/aoh/lib/programDelivery";
 import { kvLoad, kvSave } from "@/aoh/lib/portalKv";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
 import { cn } from "@/aoh/lib/utils";
 
@@ -128,12 +129,28 @@ export default function FinanceDocuments() {
   const [receiptId, setReceiptId] = useState("");
   const [doc, setDoc] = useState<StudentDoc>(emptyDoc);
   const [saving, setSaving] = useState(false);
+  const [templateTick, setTemplateTick] = useState(0);
+  const [docTick, setDocTick] = useState(0);
+
+  useRealtimeRefresh(
+    "finance-template",
+    [{ table: "portal_kv", filter: "key=eq.finance-template" }],
+    () => setTemplateTick((v) => v + 1),
+    !!currentUser,
+  );
+
+  useRealtimeRefresh(
+    "finance-document",
+    studentId ? [{ table: "portal_kv", filter: `key=eq.finance-doc-${studentId}` }] : [],
+    () => setDocTick((v) => v + 1),
+    !!currentUser && !!studentId,
+  );
 
   const students = useMemo(() => state.users.filter((u) => u.role === "Student"), [state.users]);
 
   useEffect(() => {
     void kvLoad<Template | null>("finance-template", null).then((saved) => setTemplate(saved ? { ...defaults, ...saved } : defaults));
-  }, [defaults]);
+  }, [defaults, templateTick]);
 
   useEffect(() => {
     if (!isStaff && currentUser) setStudentId(currentUser.id);
@@ -145,7 +162,7 @@ export default function FinanceDocuments() {
   useEffect(() => {
     if (!studentId) return;
     void kvLoad<StudentDoc>(`finance-doc-${studentId}`, emptyDoc).then((d) => setDoc({ ...emptyDoc, ...d }));
-  }, [studentId]);
+  }, [studentId, docTick]);
 
   const myFees = useMemo(
     () => state.fees.filter((f) => f.studentId === studentId).sort((a, b) => b.date.localeCompare(a.date)),

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { BellPlus, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardCheck, Download, FileQuestion, FileText, Flag, GraduationCap, Megaphone, Trash2, Video } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type ClassSession, type LearningUnit } from "@/aoh/lib/academics";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Textarea } from "@/aoh/components/ui/textarea";
@@ -104,7 +105,15 @@ export default function StudentCalendar() {
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
   const [now, setNow] = useState(() => localDateTime(new Date()));
+  const [liveTick, setLiveTick] = useState(0);
   const todayStr = now.slice(0, 10);
+
+  useRealtimeRefresh(
+    "student-calendar",
+    ["class_sessions", "learning_units", "quizzes"],
+    () => setLiveTick((v) => v + 1),
+    !!currentUser,
+  );
 
   useEffect(() => {
     const tick = () => setNow(localDateTime(new Date()));
@@ -131,7 +140,7 @@ export default function StudentCalendar() {
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, accessKey]);
+  }, [currentUser?.id, accessKey, liveTick]);
 
   const myCohorts = useMemo(
     () => (currentUser ? state.cohorts.filter((c) => currentUser.cohortIds.includes(c.id)) : []),

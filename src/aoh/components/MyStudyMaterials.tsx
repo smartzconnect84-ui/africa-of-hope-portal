@@ -10,6 +10,7 @@ import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass, SectionHeader, EmptyState } from "./Navigation";
 import { isVideoFile } from "@/aoh/lib/storage";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import ResourcePreviewDialog from "./ResourcePreviewDialog";
 
 export default function MyStudyMaterials() {
@@ -19,7 +20,15 @@ export default function MyStudyMaterials() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<StudyMaterial | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
   const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
+
+  useRealtimeRefresh(
+    "study-materials",
+    ["study_materials", ...(currentUser ? [{ table: "training_plans", filter: `student_id=eq.${currentUser.id}` }] : [])],
+    () => setLiveTick((v) => v + 1),
+    !!currentUser,
+  );
 
   useEffect(() => {
     let active = true;
@@ -35,7 +44,7 @@ export default function MyStudyMaterials() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, accessKey]);
+  }, [currentUser?.id, accessKey, liveTick]);
 
   const myProgramIds = useMemo(() => new Set(approvedProgramIds), [approvedProgramIds]);
 

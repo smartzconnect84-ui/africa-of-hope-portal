@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useApp, letterGrade } from "@/aoh/context/AppContext";
 import { loadGradeEvalSettings, gradeBand } from "@/aoh/lib/gradeEvaluation";
 import { supabase } from "@/aoh/integrations/supabase/client";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -48,6 +49,14 @@ export default function TermReportCards() {
   const [search, setSearch] = useState("");
   const [comments, setComments] = useState<CommentMap>({});
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
+
+  useRealtimeRefresh(
+    "term-report-cards",
+    ["term_report_comments"],
+    () => setLiveTick((v) => v + 1),
+    !!currentUser,
+  );
 
   useEffect(() => {
     if (!cohortId && visibleCohorts[0]) setCohortId(visibleCohorts[0].id);
@@ -77,7 +86,7 @@ export default function TermReportCards() {
         /* offline — local comments only */
       }
     })();
-  }, [cohortId, term]);
+  }, [cohortId, term, liveTick]);
 
   const cohort = visibleCohorts.find((c) => c.id === cohortId);
   const cohortAssignments = useMemo(

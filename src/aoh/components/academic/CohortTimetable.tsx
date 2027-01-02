@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useApp } from "@/aoh/context/AppContext";
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { deleteRowById } from "@/aoh/lib/deleteRow";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Label } from "@/aoh/components/ui/label";
@@ -84,6 +85,14 @@ export default function CohortTimetable() {
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [liveTick, setLiveTick] = useState(0);
+
+  useRealtimeRefresh(
+    "cohort-timetable",
+    ["cohort_timetable_slots"],
+    () => setLiveTick((v) => v + 1),
+    !!currentUser,
+  );
 
   useEffect(() => {
     if (!cohortId && visibleCohorts[0]) setCohortId(visibleCohorts[0].id);
@@ -117,7 +126,7 @@ export default function CohortTimetable() {
         setLoading(false);
       }
     })();
-  }, [cohortId]);
+  }, [cohortId, liveTick]);
 
   const teachers = useMemo(() => state.users.filter((u) => u.role !== "Student"), [state.users]);
 

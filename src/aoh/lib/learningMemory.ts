@@ -210,7 +210,11 @@ export function useLearningMemory(userId?: string) {
     window.addEventListener("online", sync);
     void sync();
     const interval = setInterval(() => { if (cached(userId).some((r) => r.dirty)) void flushUser(userId, owner, setNotice); }, 30000);
-    return () => { window.removeEventListener(changed, localUpdate); window.removeEventListener("storage", storageUpdate); window.removeEventListener("online", sync); clearInterval(interval); };
+    const channel = supabase
+      .channel(`aoh-learning-memory-${userId}-${Math.random().toString(36).slice(2, 8)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "learning_memory", filter: `user_id=eq.${userId}` }, () => { void sync(); })
+      .subscribe();
+    return () => { window.removeEventListener(changed, localUpdate); window.removeEventListener("storage", storageUpdate); window.removeEventListener("online", sync); clearInterval(interval); void supabase.removeChannel(channel); };
   }, [userId, sync]);
 
   const save = useCallback((unit: { id: string; program_id: string; title: string }, patch: Partial<Pick<LearningMemory, "bookmarked" | "last_opened_at" | "resource_id" | "position_seconds" | "scroll_top" | "viewer_state">>) => {

@@ -8,6 +8,7 @@ import { materialKind, type ViewerState } from "@/aoh/lib/multimedia";
 import { useUploadPercent } from "@/aoh/lib/uploadProgress";
 import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import type { LearningMemory } from "@/aoh/lib/learningMemory";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import {
   approveParticipation,
   computeWeekCompletion,
@@ -189,6 +190,49 @@ export default function SelfPacedLearning() {
   };
 
   const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
+
+  useRealtimeRefresh(
+    "self-paced-learning",
+    [
+      "self_paced_participations",
+      "self_paced_weeks",
+      "self_paced_lessons",
+      "self_paced_activities",
+      "self_paced_resources",
+      "self_paced_progress",
+      ...(currentUser ? [{ table: "training_plans", filter: `student_id=eq.${currentUser.id}` }] : []),
+    ],
+    () => { void refreshLive(); },
+    currentUser?.role === "Student",
+  );
+
+  async function refreshLive() {
+    if (!currentUser || currentUser.role !== "Student") return;
+    try {
+      const [items, rows, plans] = await Promise.all([
+        listParticipations(currentUser.id),
+        listAllProgress(currentUser.id).catch(() => []),
+        trainingPlansApi.myPlans(currentUser.id).catch(() => []),
+      ]);
+      setParticipations(items);
+      mergeProgressRows(rows);
+      const approved = new Set(plans.filter((plan) => plan.status === "approved").map((plan) => plan.program_id));
+      setApprovedPlanPrograms([...approved]);
+      const activeParts = items.filter((p) => p.status === "active" && approved.has(p.programId));
+      if (!activeParts.length) {
+        setSelectedProgramId("");
+        setWeeks([]);
+        setActiveWeek(null);
+        setLessons([]);
+        setActivities([]);
+        setResources([]);
+        return;
+      }
+      const programId = activeParts.some((p) => p.programId === selectedProgramId) ? selectedProgramId : activeParts[0].programId;
+      setSelectedProgramId(programId);
+      await loadWeeks(programId, activeWeek?.id);
+    } catch { /* keep the current view when a live refresh fails */ }
+  }
 
   useEffect(() => {
     if (!currentUser) { setLoading(false); return; }

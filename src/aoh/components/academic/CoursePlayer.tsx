@@ -30,6 +30,7 @@ import { useApp } from "@/aoh/context/AppContext";
 import { academicApi, type CohortSettings, type LearningUnit, type StudentProgressRow, type TrainingMaterial } from "@/aoh/lib/academics";
 import { computeLeafLocks, settingsMap } from "@/aoh/lib/cohorts";
 import { useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
+import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import {
   LESSON_TYPE_LABEL,
@@ -220,6 +221,15 @@ export default function CoursePlayer() {
   const allowOpenStampRef = useRef(false);
   const recordedInProgress = useRef<Set<string>>(new Set());
   const notesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
+  const liveRefreshRef = useRef(false);
+
+  useRealtimeRefresh(
+    "course-player",
+    ["learning_units", "training_materials", "student_learning_progress", "cohort_settings"],
+    () => { liveRefreshRef.current = true; setLiveTick((v) => v + 1); },
+    !!currentUser,
+  );
 
   const resume = useCallback((row: LearningMemory) => {
     const unit = units.find((u) => u.id === row.unit_id);
@@ -237,7 +247,7 @@ export default function CoursePlayer() {
     let cancelled = false;
     (async () => {
       if (!currentUser) return;
-      setLoading(true);
+      if (!liveRefreshRef.current) setLoading(true);
       setError("");
       try {
         const staff = currentUser.role !== "Student";
@@ -260,11 +270,12 @@ export default function CoursePlayer() {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
       } finally {
         if (!cancelled) setLoading(false);
+        liveRefreshRef.current = false;
       }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, accessKey]);
+  }, [currentUser?.id, accessKey, liveTick]);
 
   useEffect(() => { try { localStorage.setItem(LOW_DATA_KEY, lowData ? "1" : "0"); } catch { /* storage unavailable */ } }, [lowData]);
 
