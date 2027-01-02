@@ -169,23 +169,29 @@ export function applyCalendarCopy(text: string | null | undefined, copy: Calenda
   };
   for (const [token, value] of Object.entries(tokens)) out = out.split(token).join(value);
 
-  // Legacy opening phrases (old defaults and saved CMS text).
-  out = out.replace(/Cohort-3 opens (?:January|Jan)\.? 15,? 2027/gi, copy.openingBadge);
-  out = out.replace(/Cohort-based and blended learning open on (?:January|Jan)\.? 15,? 2027 as Cohort-3\.?/gi, copy.openingSentence);
-  out = out.replace(/(?:January|Jan)\.? 15,? 2027 \(Cohort-3\)/gi, `${copy.openingDate} (${copy.openingName})`);
-  out = out.replace(/open on (?:January|Jan)\.? 15,? 2027 as Cohort-3/gi, `open on ${copy.openingDate} as ${copy.openingName}`);
-  out = out.replace(/This opening is Cohort-3 for all courses\./gi, `This opening is ${copy.openingName} for all courses.`);
-  out = out.replace(/Term dates & Cohort-3 opening\./gi, `Term dates & ${copy.openingName} opening.`);
-  out = out.replace(/Cohort-3 opening/gi, `${copy.openingName} opening`);
-  out = out.replace(/Cohort-3/g, copy.openingName);
+  // Opening phrases — match any stored date so a saved CMS copy follows later
+  // calendar changes too, not only the original seeded date.
+  const dateSrc = "(?:January|Jan)\\.?\\s+\\d{1,2},?\\s+\\d{4}";
+  const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  out = out.replace(new RegExp(`Cohort-based and blended learning open on ${dateSrc} as [^.,\\n]+\\.?`, "gi"), copy.openingSentence);
+  out = out.replace(new RegExp(`The school officially opens on ${dateSrc}`, "gi"), `The school officially opens on ${copy.openingDate}`);
+  out = out.replace(new RegExp(`${dateSrc} \\((?:Cohort-\\d+|[^)\\n]+)\\)`, "gi"), `${copy.openingDate} (${copy.openingName})`);
+  out = out.replace(new RegExp(`open on ${dateSrc} as [^.,\\n]+`, "gi"), `open on ${copy.openingDate} as ${copy.openingName}`);
+  out = out.replace(/This opening is [^.\n]+ for all courses\./gi, `This opening is ${copy.openingName} for all courses.`);
+  out = out.replace(/Term dates & [^.\n]+ opening\./gi, `Term dates & ${copy.openingName} opening.`);
+  const openingNames = `Cohort-\\d+|${escapeRegex(copy.openingName)}`;
+  out = out.replace(new RegExp(`(?:${openingNames})\\s+opens\\s+${dateSrc}`, "gi"), `${copy.openingName} opens ${copy.openingDate}`);
+  out = out.replace(/\bCohort-\d+ opening\b/gi, `${copy.openingName} opening`);
+  out = out.replace(/\bCohort-\d+\b/g, copy.openingName);
   out = out.replace(/(?:January|Jan)\.? 15,? 2027/g, copy.openingDate);
 
-  // Legacy semester and mid-year phrases.
+  // Semester and mid-year phrases (also match dates already saved by an earlier
+  // calendar normalization).
   out = out.replace(/(?:January|Jan)\.? 18(?:,?\s*2027)?\s*(?:to|–|—|-)\s*(?:May)\.? 14,? 2027/gi, copy.semesterRange);
   out = out.replace(/\bSecond semester\b/g, copy.semester.title);
   out = out.replace(/\bsecond semester\b/g, copy.semester.title.toLowerCase());
-  out = out.replace(/Mid-year intake opens (?:June|Jun)\.? 7,? 2027/gi, copy.midyearLabel);
-  out = out.replace(/mid-year intake opens (?:June|Jun)\.? 7,? 2027/gi, copy.midyearLabel);
+  const monthSrc = "(?:January|Jan|February|Feb|March|Mar|April|Apr|May|June|Jun|July|Jul|August|Aug|September|Sep|Sept|October|Oct|November|Nov|December|Dec)";
+  out = out.replace(new RegExp(`\\bMid-?year intake opens\\s+${monthSrc}\\.?\\s+\\d{1,2},?\\s+\\d{4}`, "gi"), copy.midyearLabel);
   out = out.replace(/\bMid-year intake\b/g, copy.midyear.title);
   out = out.replace(/\bmid-year intake\b/g, copy.midyear.title.toLowerCase());
   out = out.replace(/(?:June|Jun)\.? 7,? 2027/g, copy.midyearDate);
