@@ -13,6 +13,15 @@ const SKIP_TAGS = new Set([
   "TEMPLATE",
 ]);
 const TRANSLATE_ATTRS = ["placeholder", "title", "aria-label"] as const;
+const HEAD_META: ReadonlyArray<{ attr: "name" | "property"; key: string }> = [
+  { attr: "name", key: "description" },
+  { attr: "property", key: "og:title" },
+  { attr: "property", key: "og:description" },
+  { attr: "property", key: "og:image:alt" },
+  { attr: "name", key: "twitter:title" },
+  { attr: "name", key: "twitter:description" },
+  { attr: "name", key: "twitter:image:alt" },
+];
 
 interface PieceRecord {
   source: string;
@@ -23,6 +32,7 @@ interface PieceRecord {
 
 const textRecords = new WeakMap<Text, PieceRecord>();
 const attrRecords = new WeakMap<Element, Map<string, PieceRecord>>();
+const headRecords = new WeakMap<Element, PieceRecord>();
 
 function splitWhitespace(value: string) {
   const start = value.length - value.trimStart().length;
@@ -102,6 +112,38 @@ function restoreEnglish() {
     }
     for (const child of element.childNodes) visit(child);
   };
+  const restoreHeadElement = (
+    element: Element,
+    read: () => string | null,
+    write: (value: string) => void,
+  ) => {
+    const record = headRecords.get(element);
+    if (!record) return;
+    const current = read();
+    if (current === null || current !== record.rendered) return;
+    const restored = record.prefix + record.source + record.suffix;
+    if (restored !== current) write(restored);
+    record.rendered = restored;
+  };
+  if (document.head) {
+    const title = document.head.querySelector("title");
+    if (title) {
+      restoreHeadElement(
+        title,
+        () => title.textContent ?? "",
+        (value) => { title.textContent = value; },
+      );
+    }
+    for (const { attr, key } of HEAD_META) {
+      const meta = document.head.querySelector(`meta[${attr}="${key}"]`);
+      if (!meta) continue;
+      restoreHeadElement(
+        meta,
+        () => meta.getAttribute("content"),
+        (value) => { meta.setAttribute("content", value); },
+      );
+    }
+  }
   if (document.body) visit(document.body);
 }
 
@@ -197,8 +239,61 @@ export function attachPageTranslator(lang: string): () => void {
     }
   };
 
+  const processHeadElement = (
+    element: Element,
+    read: () => string | null,
+    write: (value: string) => void,
+  ) => {
+    const current = read();
+    if (!current || !current.trim()) return;
+    const record = recordFor(current, headRecords.get(element));
+    headRecords.set(element, record);
+    const key = record.source.replace(/\s+/g, " ").trim();
+    if (!key) return;
+    let translated: string | null;
+    if (isTranslatable(key)) {
+      translated = cachedTranslation(key, lang);
+      if (translated === null) {
+        record.rendered = current;
+        queue(key);
+        return;
+      }
+    } else {
+      translated = key;
+    }
+    const desired = record.prefix + translated + record.suffix;
+    if (desired !== current) {
+      record.rendered = desired;
+      write(desired);
+    } else {
+      record.rendered = current;
+    }
+  };
+
+  const scanHead = () => {
+    if (typeof document.head === "undefined" || !document.head) return;
+    const title = document.head.querySelector("title");
+    if (title) {
+      processHeadElement(
+        title,
+        () => title.textContent ?? "",
+        (value) => { title.textContent = value; },
+      );
+    }
+    for (const { attr, key } of HEAD_META) {
+      const meta = document.head.querySelector(`meta[${attr}="${key}"]`);
+      if (!meta) continue;
+      processHeadElement(
+        meta,
+        () => meta.getAttribute("content"),
+        (value) => { meta.setAttribute("content", value); },
+      );
+    }
+  };
+
   const scan = () => {
     if (stopped) return;
+    scanHead();
     const visit = (node: Node) => {
       if (node.nodeType === Node.TEXT_NODE) {
         processText(node as Text);
@@ -272,6 +367,15 @@ export function attachPageTranslator(lang: string): () => void {
     attributes: true,
     attributeFilter: [...TRANSLATE_ATTRS],
   });
+  if (document.head) {
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["content"],
+    });
+  }
 
   scan();
 
