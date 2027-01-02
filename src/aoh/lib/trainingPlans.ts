@@ -363,6 +363,8 @@ export const PLAN_ERROR_MESSAGES: Record<string, string> = {
   approved_plan_exists: "You already have an approved plan for this course. Use “Request a schedule change” to revise it.",
   pending_plan_exists: "You already have a plan awaiting approval for this course.",
   plan_not_pending: "This plan has already been reviewed.",
+  plan_not_approved: "Only an approved plan can be cancelled.",
+  training_plan_not_found: "The training plan could not be found.",
   review_note_required: "Add a reason or explanation for the student.",
   exception_reason_required: "Add the reason for granting this exception.",
   invalid_decision: "Choose a valid review decision.",
@@ -446,6 +448,15 @@ export const trainingPlansApi = {
       p_decision: decision,
       p_note: note,
       p_grant_exception: grantException,
+    });
+    if (error) raise(error);
+    return data as PlanSubmitResult;
+  },
+
+  cancel: async (planId: string, note = ""): Promise<PlanSubmitResult> => {
+    const { data, error } = await supabase.rpc("cancel_training_plan", {
+      p_plan_id: planId,
+      p_note: note,
     });
     if (error) raise(error);
     return data as PlanSubmitResult;

@@ -10,6 +10,7 @@ import {
   MapPin,
   RefreshCw,
   ShieldAlert,
+  Trash2,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -149,6 +150,9 @@ export default function TrainingPlanAdmin({
   const [historyFor, setHistoryFor] = useState<TrainingPlan | null>(null);
   const [historyRows, setHistoryRows] = useState<TrainingPlanHistoryEvent[]>([]);
   const [historyBusy, setHistoryBusy] = useState(false);
+  const [cancelFor, setCancelFor] = useState<TrainingPlan | null>(null);
+  const [cancelNote, setCancelNote] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -225,6 +229,28 @@ export default function TrainingPlanAdmin({
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const cancelApprovedPlan = async () => {
+    if (!cancelFor) return;
+    setCancelBusy(true);
+    try {
+      const result = await trainingPlansApi.cancel(cancelFor.id, cancelNote.trim());
+      if (!result.ok) {
+        toast.error(planErrorText(result.errors) || "The plan could not be cancelled.");
+        await load();
+        return;
+      }
+      toast.success("Plan cancelled. The student can now submit a new plan for this course.");
+      setCancelFor(null);
+      setCancelNote("");
+      await load();
+      void refresh?.();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCancelBusy(false);
     }
   };
 
@@ -496,7 +522,16 @@ export default function TrainingPlanAdmin({
                       <td className="px-2 py-2 text-slate-700">{p.training_site_id ? siteName(p.training_site_id) : "—"}</td>
                       <td className="px-2 py-2"><span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(p.status))}>{statusLabel(p.status)}</span>{p.exception_granted && <p className="mt-1 text-[10px] text-amber-800">Exception granted</p>}</td>
                       <td className="px-2 py-2 text-slate-600">{p.reviewed_at ? <>{prettyDateTime(p.reviewed_at)}<p className="text-slate-500">by {nameOf(p.reviewed_by ?? "")}</p></> : "—"}{p.revision_note && <p className="mt-1 max-w-[180px] text-slate-500">Note: {p.revision_note}</p>}</td>
-                      <td className="px-2 py-2"><Button size="sm" variant="ghost" onClick={() => void openHistory(p)}><History className="mr-1 h-3.5 w-3.5" /> History</Button></td>
+                      <td className="px-2 py-2">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Button size="sm" variant="ghost" onClick={() => void openHistory(p)}><History className="mr-1 h-3.5 w-3.5" /> History</Button>
+                          {!readOnly && p.status === "approved" && (
+                            <Button size="sm" variant="ghost" className="text-rose-700 hover:bg-rose-50 hover:text-rose-800" onClick={() => { setCancelFor(p); setCancelNote(""); }}>
+                              <Trash2 className="mr-1 h-3.5 w-3.5" /> Cancel
+                            </Button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -624,6 +659,28 @@ export default function TrainingPlanAdmin({
           <p className="text-[11px] text-slate-500">Green = online cohort session · Gold = physical/on-site session · Slate = self-paced study block. All times WAT.</p>
         </div>
       )}
+
+      <Dialog open={!!cancelFor} onOpenChange={(open) => { if (!open && !cancelBusy) { setCancelFor(null); setCancelNote(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel approved training plan?</DialogTitle>
+            <DialogDescription>{cancelFor ? `${nameOf(cancelFor.student_id)} — ${titleOf(cancelFor.program_id)} (${modeLabel(cancelFor.learning_mode)})` : ""}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">This removes the student from the active student list for this course. The plan stays in history as cancelled. The student can then submit a new plan for approval.</p>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Reason for the student (optional)</label>
+              <Textarea rows={3} className="mt-1" value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} placeholder="Explain why this plan is cancelled…" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" disabled={cancelBusy} onClick={() => { setCancelFor(null); setCancelNote(""); }}>Keep plan</Button>
+              <Button size="sm" className="bg-rose-600 hover:bg-rose-700" disabled={cancelBusy} onClick={() => void cancelApprovedPlan()}>
+                {cancelBusy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Cancel plan
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!historyFor} onOpenChange={(open) => !open && setHistoryFor(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">

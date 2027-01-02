@@ -477,6 +477,9 @@ export default function TrainingPlanPlanner({ onChanged }: { onChanged?: () => v
                     <Button size="sm" variant="outline" onClick={() => { const p = approvedByProgram.get(draft.program_id); if (p) startRevision(p, p.id); }}>Request schedule change</Button>
                   </div>
                 )}
+                {draft.program_id && plans.some((p) => p.program_id === draft.program_id && p.status === "cancelled") && (
+                  <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">Your previous plan for this course was cancelled. You can submit a new plan for approval.</p>
+                )}
                 {hasOpenPlanForCourse && !revisingApproved && (
                   <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">A plan for this course is already awaiting approval. You can revise it after a decision.</p>
                 )}
