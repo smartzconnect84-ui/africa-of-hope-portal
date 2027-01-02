@@ -276,6 +276,43 @@ function renderTemplate(template, subject, payload, financeDoc: FinanceDocumentD
     );
   }
 
+  if (template === "report_card") {
+    const studentName = String(payload.student_name ?? "Student");
+    let portalUrl = "https://www.africaofhopelr.org/?push_view=my-grades";
+    try {
+      const candidate = new URL(String(payload.portal_url ?? portalUrl));
+      if (candidate.protocol === "https:" && !candidate.username && !candidate.password) {
+        portalUrl = candidate.toString();
+      }
+    } catch {
+      // Use the verified public portal link.
+    }
+    const rows = [
+      detailRow("Student name", studentName),
+      detailRow("Report ID", String(payload.report_id ?? "-")),
+      detailRow("Verification code", String(payload.verification_code ?? "-")),
+      detailRow("Programme", String(payload.programme_title ?? "-")),
+      detailRow("Academic session", String(payload.session_name ?? "-")),
+      detailRow("Reporting period", String(payload.period_name ?? "-")),
+      detailRow("Total score", payload.total_score != null ? `${String(payload.total_score)} / 100` : `${String(payload.percentage ?? "-")}%`),
+      detailRow("Percentage", `${String(payload.percentage ?? "-")}%`),
+      detailRow("Final grade", String(payload.final_grade ?? "-")),
+      detailRow("Result", String(payload.result_status ?? "-")),
+      detailRow("Date issued", financeDate(payload.issue_date)),
+    ].join("");
+    return wrapBrand(
+      subject,
+      `
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#374151;">Dear ${escapeHtml(studentName)},</p>
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#374151;">Your official report card has been approved, signed, and issued by ${escapeHtml(BRAND_NAME)}. You can view, download, and print it in the <strong>My Grades &amp; Report Cards</strong> section of your student portal.</p>
+      <table role="presentation" width="100%" style="border-top:1px solid #e5e7eb;">${rows}</table>
+      <p style="margin:22px 0 8px;"><a href="${escapeHtml(portalUrl)}" style="display:inline-block;background:${BRAND_COLOR};color:#ffffff;padding:11px 18px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">Open My Grades &amp; Report Cards</a></p>
+      <p style="margin:14px 0 0;font-size:13px;color:#6b7280;">Your official report card PDF is attached to this email. Keep the Report ID and Verification Code for authenticity checks.</p>
+      <p style="margin:14px 0 0;font-size:13px;color:#6b7280;">If you did not expect this message, contact the registrar.</p>
+    `,
+    );
+  }
+
   if (template === "payment_receipt") {
     const rows = [
       detailRow("Receipt number", payload.receipt_number),
@@ -535,6 +572,23 @@ Deno.serve(async (req) => {
           } catch (storageError) {
             console.error("finance pdf storage failed", storageError instanceof Error ? storageError.name : "error");
           }
+        }
+
+        if (claimed.template === "report_card") {
+          const reportCardId = String(payload.report_card_id ?? "");
+          if (!reportCardId) throw new Error("Missing report card reference");
+          const { data: card, error: cardError } = await admin
+            .from("report_cards")
+            .select("id, report_id, pdf_path, status")
+            .eq("id", reportCardId)
+            .maybeSingle();
+          if (cardError) throw cardError;
+          if (!card || card.status !== "issued") throw new Error("Report card is not issued");
+          if (!card.pdf_path) throw new Error("Report card PDF is not available");
+          const { data: file, error: fileError } = await admin.storage.from("documents").download(card.pdf_path);
+          if (fileError || !file) throw fileError ?? new Error("Report card PDF could not be loaded");
+          const pdfBytes = new Uint8Array(await file.arrayBuffer());
+          attachments.push({ filename: `Report-Card-${card.report_id}.pdf`, content: bytesToBase64(pdfBytes) });
         }
 
         const html = renderTemplate(claimed.template, claimed.subject, payload, financeDoc);

@@ -53,7 +53,6 @@ const ProgramBuilder = lazy(() => import("./components/AdminTeacherViews").then(
 const CohortCoordinator = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.CohortCoordinator })));
 const TeacherDashboard = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.TeacherDashboard })));
 const AttendanceSheet = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.AttendanceSheet })));
-const GradeEvaluation = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.GradeEvaluation })));
 const StudentPortal = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.StudentPortal })));
 const ParentDashboard = lazy(() => import("./components/parent/ParentDashboard"));
 const StudentAssignments = lazy(() => import("./components/StudentFinancialViews").then((m) => ({ default: m.StudentAssignments })));
@@ -98,7 +97,9 @@ const TransparencyLibrary = lazy(() => import("./components/public/TransparencyL
 const InstitutionalProfileManager = lazy(() => import("./components/institutional/InstitutionalProfileManager"));
 const Helpdesk = lazy(() => import("./components/portal/Helpdesk"));
 const GradeAppeals = lazy(() => import("./components/portal/GradeAppeals"));
-const TermReportCards = lazy(() => import("./components/academic/TermReportCards"));
+const GradeManagement = lazy(() => import("./components/academic/GradeManagement"));
+const AdminReportCards = lazy(() => import("./components/academic/AdminReportCards"));
+const StudentReportCards = lazy(() => import("./components/academic/StudentReportCards"));
 const GradeSheetSamples = lazy(() => import("./components/academic/GradeSheetSamples"));
 const FinanceDocuments = lazy(() => import("./components/finance/FinanceDocuments"));
 const BroadcastAdmin = lazy(() => import("./components/admin/BroadcastAdmin"));
@@ -383,22 +384,30 @@ function LearningHub({ ctx, initial }: { ctx: PortalViewContext; initial?: strin
 /** Assessments hub: assignments, quizzes, report cards, appeals and grade sheets. */
 function AssessmentsHub({ ctx, initial }: { ctx: PortalViewContext; initial?: string }) {
   const isStudent = ctx.role === "Student";
+  const isGradeAdmin = ctx.canAny("grades.configure", "grades.approve", "grades.issue");
+  const canSignCards = ctx.canAny("grades.sign_cohort_sponsor", "grades.sign_registrar", "grades.sign_doe_ceo")
+    || (!!ctx.role && ["School Admin", "Program Director", "Coordinator", "Registrar", "Director of Education", "CEO", "Founder"].includes(ctx.role));
+  const isReportCardStaff = isGradeAdmin || canSignCards;
+  const canStaffGrades = ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage", "grades.configure", "grades.approve", "grades.issue");
   const tabs: HubTabDef[] = [];
-  if (isStudent || ctx.canAny("assignments.manage", "assignments.own")) {
-    tabs.push({ key: "assignments", label: isStudent ? "Assignments" : "Grade Evaluation" });
+  if (isStudent || canStaffGrades) {
+    tabs.push({ key: "assignments", label: isStudent ? "Assignments" : "Grade Management" });
   }
   if (!isStudent && ctx.canAny("assignments.manage", "assignments.own")) {
     tabs.push({ key: "assignment-inbox", label: "Assignments & Marking" });
   }
   if (ctx.canAny(...QUIZ_PERMISSIONS)) tabs.push({ key: "quizzes", label: "Quizzes" });
-  if (isStudent || ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage")) {
-    tabs.push({ key: "reports", label: isStudent ? "My Report Card" : "Report Cards" });
+  if (isStudent || canStaffGrades || canSignCards) {
+    tabs.push({
+      key: "reports",
+      label: isStudent ? "My Grades & Report Cards" : isGradeAdmin ? "Academic Results & Report Cards" : canSignCards ? "Report Cards & Signatures" : "Report Cards",
+    });
   }
   if (isStudent || ctx.can("grades.review_appeals")) {
     tabs.push({ key: "appeals", label: isStudent ? "Grade Appeals" : "Appeal & Remark Desk" });
   }
   if (ctx.canAny("assignments.manage", "reports.manage", "grades.manage")) {
-    tabs.push({ key: "sheets", label: "Report & Grade Sheets" });
+    tabs.push({ key: "sheets", label: "Templates (legacy)" });
   }
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
@@ -414,10 +423,12 @@ function AssessmentsHub({ ctx, initial }: { ctx: PortalViewContext; initial?: st
         />
       ) : (
         <Suspense fallback={<div className="grid min-h-[30vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
-          {active === "assignments" && (isStudent ? <AssignmentInbox /> : <GradeEvaluation />)}
+          {active === "assignments" && (isStudent ? <AssignmentInbox /> : <GradeManagement />)}
           {active === "assignment-inbox" && <AssignmentInbox />}
           {active === "quizzes" && (isStudent ? <StudentQuizzes /> : <QuizBuilder />)}
-          {active === "reports" && <TermReportCards />}
+          {active === "reports" && (
+            isStudent ? <StudentReportCards /> : isReportCardStaff ? <AdminReportCards /> : <GradeManagement initialTab="records" />
+          )}
           {active === "appeals" && <GradeAppeals key={`${ctx.currentUser?.id}:${ctx.role}`} />}
           {active === "sheets" && <GradeSheetSamples />}
         </Suspense>
@@ -770,7 +781,7 @@ export const PORTAL_VIEWS: PortalView[] = [
     icon: FileText,
     visible: (ctx) =>
       ctx.canAny("reports.manage", "academic_plans.manage", "programs.manage", "cohorts.manage", "fees.manage") ||
-      ["Super Admin", "School Admin", "Director of Education", "Registrar", "Finance Officer", "Research Officer"].includes(ctx.role),
+      (!!ctx.role && ["Super Admin", "School Admin", "Director of Education", "Registrar", "Finance Officer", "Research Officer"].includes(ctx.role)),
     render: () => <AcademicReporting />,
   },
   {
@@ -779,8 +790,15 @@ export const PORTAL_VIEWS: PortalView[] = [
     icon: NotebookPen,
     visible: (ctx) =>
       ctx.role === "Student" ||
-      ctx.canAny("assignments.manage", "assignments.own", ...QUIZ_PERMISSIONS, "reports.manage", "grades.manage", "grades.review_appeals"),
+      ctx.canAny("assignments.manage", "assignments.own", ...QUIZ_PERMISSIONS, "reports.manage", "grades.manage", "grades.configure", "grades.approve", "grades.issue", "grades.review_appeals"),
     render: (ctx) => <AssessmentsHub ctx={ctx} />,
+  },
+  {
+    key: "my-grades",
+    label: "My Grades & Report Cards",
+    icon: GraduationCap,
+    visible: (ctx) => ctx.role === "Student",
+    render: () => <StudentReportCards />,
   },
   {
     key: "cohort-learning",
@@ -814,9 +832,10 @@ export const PORTAL_VIEWS: PortalView[] = [
   },
   {
     key: "report-cards",
-    label: (ctx) => (ctx.role === "Student" ? "My Report Card" : "Report Cards"),
+    label: (ctx) => (ctx.role === "Student" ? "My Grades & Report Cards" : ctx.canAny("grades.configure", "grades.approve", "grades.issue") ? "Academic Results & Report Cards" : (ctx.canAny("grades.sign_cohort_sponsor", "grades.sign_registrar", "grades.sign_doe_ceo") || (!!ctx.role && ["School Admin", "Program Director", "Coordinator", "Registrar", "Director of Education", "CEO", "Founder"].includes(ctx.role))) ? "Report Cards & Signatures" : "Report Cards"),
     icon: Award,
-    visible: (ctx) => ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage") || ctx.role === "Student",
+    visible: (ctx) => ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage", "grades.configure", "grades.approve", "grades.issue", "grades.sign_cohort_sponsor", "grades.sign_registrar", "grades.sign_doe_ceo") || ctx.role === "Student"
+      || (!!ctx.role && ["School Admin", "Program Director", "Coordinator", "Registrar", "Director of Education", "CEO", "Founder"].includes(ctx.role)),
     sidebar: false,
     render: (ctx) => <AssessmentsHub ctx={ctx} initial="reports" />,
   },
@@ -928,7 +947,7 @@ export const PORTAL_VIEWS: PortalView[] = [
     key: "grade-templates",
     label: "Report & Grade Sheets",
     icon: NotebookPen,
-    visible: (ctx) => ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage"),
+    visible: (ctx) => ctx.canAny("assignments.manage", "assignments.own", "reports.manage", "grades.manage", "grades.configure", "grades.approve", "grades.issue"),
     sidebar: false,
     render: (ctx) => <AssessmentsHub ctx={ctx} initial="sheets" />,
   },
@@ -986,6 +1005,7 @@ const NAV_RELEVANCE_ORDER = [
   "entrance-control",
   "course-player",
   "assignments",
+  "my-grades",
   "cohort-learning",
   "cohort-management",
   "fees",
@@ -1066,7 +1086,7 @@ export const PORTAL_NAV_GROUPS: { id: string; label: string; keys: string[] }[] 
   {
     id: "learning",
     label: "Learning",
-    keys: ["course-player", "assignments", "cohort-learning", "cohort-management"],
+    keys: ["course-player", "assignments", "my-grades", "cohort-learning", "cohort-management"],
   },
   {
     id: "finance",

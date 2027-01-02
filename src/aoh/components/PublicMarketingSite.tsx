@@ -800,7 +800,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           )}
           {view.type === "verify" && (
             <Suspense fallback={<section className="mx-auto max-w-6xl px-4 py-16 text-center text-sm text-slate-500">Loading verification…</section>}>
-              <VerifyPage serial={view.serial} />
+              <VerifyPage serial={view.serial} reportId={view.reportId ?? null} code={view.code ?? null} />
             </Suspense>
           )}
           {view.type === "campus" && <CampusLifePage />}

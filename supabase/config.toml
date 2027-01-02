@@ -23,3 +23,8 @@ verify_jwt = false
 # against the raw body before it changes any email_outbox row.
 [functions.resend-webhook]
 verify_jwt = false
+
+# The email worker is called by cron with x-cron-secret or by a staff JWT,
+# and checks that credential inside the function, so the platform JWT gate is off.
+[functions.send-email]
+verify_jwt = false

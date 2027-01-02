@@ -23,7 +23,7 @@ export type PublicView =
   | { type: "about" }
   | { type: "team" }
   | { type: "newsletter"; action: "confirm" | "unsubscribe"; params: string }
-  | { type: "verify"; serial: string | null }
+  | { type: "verify"; serial: string | null; reportId?: string | null; code?: string | null }
   | { type: "institutional-profile" }
   | { type: "blogPost"; slug: string };
 
@@ -58,7 +58,9 @@ export function parsePublicPath(pathname: string, search = ""): PublicView {
   if (path === "/campus-life" || path === "/campus") return { type: "campus" };
   if (path === "/verify") {
     const serial = params.get("serial") || params.get("id") || params.get("certificate");
-    return { type: "verify", serial };
+    const reportId = params.get("report") || params.get("report_id");
+    const code = params.get("code") || params.get("verification_code");
+    return { type: "verify", serial, reportId, code };
   }
   if (path === "/newsletter/confirm" || path === "/newsletter/unsubscribe") {
     const action = path.endsWith("unsubscribe") ? "unsubscribe" : "confirm";

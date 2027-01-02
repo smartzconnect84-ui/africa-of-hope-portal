@@ -32,6 +32,7 @@ import CertificateDocument, { printCertificateElement } from "@/aoh/components/c
 import CertificateSettingsEditor from "@/aoh/components/certificate/CertificateSettingsEditor";
 import { CERTIFICATE_TYPES } from "@/aoh/lib/certificateBrand";
 import { normalizeCertificateSerial, serialFromLocation } from "@/aoh/lib/verifyCertificate";
+import ReportCardVerification from "./ReportCardVerification";
 
 const HONORS = ["Pass", "Merit", "Distinction"];
 
@@ -747,7 +748,15 @@ type PublicCertificate = Pick<Certificate, "serial" | "issueDate" | "honors" | "
   completionDate?: string | null;
 };
 
-export function VerificationPortal({ initialSerial = "" }: { initialSerial?: string }) {
+export function VerificationPortal({
+  initialSerial = "",
+  initialReportId = "",
+  initialCode = "",
+}: {
+  initialSerial?: string;
+  initialReportId?: string;
+  initialCode?: string;
+}) {
   const [query, setQuery] = useState(() => normalizeCertificateSerial(initialSerial));
   const [checkedSerial, setCheckedSerial] = useState("");
   const [result, setResult] = useState<PublicCertificate | "none" | null>(null);
@@ -884,6 +893,12 @@ export function VerificationPortal({ initialSerial = "" }: { initialSerial?: str
           </p>
         </Reveal>
       )}
+
+      <ReportCardVerification
+        key={`${initialReportId}:${initialCode}`}
+        initialReportId={initialReportId}
+        initialCode={initialCode}
+      />
     </div>
   );
 }
