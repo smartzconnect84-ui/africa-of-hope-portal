@@ -45,6 +45,7 @@ import { useApp } from "./context/AppContext";
 import { usePermissions, type PermissionsApi } from "./hooks/usePermission";
 import type { PermissionKey } from "./lib/permissions";
 import { trainingPlansApi } from "./lib/trainingPlans";
+import { supabase } from "./integrations/supabase/client";
 import type { Role, User } from "./types";
 
 const AdminDashboard = lazy(() => import("./components/AdminTeacherViews").then((m) => ({ default: m.AdminDashboard })));
@@ -290,10 +291,19 @@ function useStudentPlanGate(enabled: boolean, userId: string | undefined, refres
     const onFocus = () => { if (document.visibilityState === "visible") check(); };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
+    const channel = supabase
+      .channel(`student-plan-gate-${userId}-${Date.now()}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "training_plans", filter: `student_id=eq.${userId}` },
+        () => check(),
+      )
+      .subscribe();
     return () => {
       mounted = false;
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
+      void supabase.removeChannel(channel);
     };
   }, [enabled, userId, refreshKey]);
   return gate;

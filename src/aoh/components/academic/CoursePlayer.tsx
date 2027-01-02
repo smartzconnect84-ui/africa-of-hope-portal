@@ -211,6 +211,7 @@ export default function CoursePlayer() {
     try { localStorage.setItem(lastCohortKey, id); } catch { /* storage unavailable */ }
   }, [lastCohortKey]);
 
+  const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
   const memory = useLearningMemory(currentUser?.id);
   const memoryRowsRef = useRef<LearningMemory[]>([]);
   memoryRowsRef.current = memory.rows;
@@ -263,7 +264,7 @@ export default function CoursePlayer() {
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id]);
+  }, [currentUser?.id, accessKey]);
 
   useEffect(() => { try { localStorage.setItem(LOW_DATA_KEY, lowData ? "1" : "0"); } catch { /* storage unavailable */ } }, [lowData]);
 

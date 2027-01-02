@@ -188,6 +188,8 @@ export default function SelfPacedLearning() {
     } catch { return undefined; }
   };
 
+  const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
+
   useEffect(() => {
     if (!currentUser) { setLoading(false); return; }
     let active = true;
@@ -216,6 +218,14 @@ export default function SelfPacedLearning() {
             const preferredWeek = typeof latestState.lastWeekId === "string" ? latestState.lastWeekId : local?.weekId;
             setSelectedProgramId(programId);
             void loadWeeks(programId, preferredWeek);
+          } else {
+            // The student's last self-paced plan was cancelled or withdrawn.
+            setSelectedProgramId("");
+            setWeeks([]);
+            setActiveWeek(null);
+            setLessons([]);
+            setActivities([]);
+            setResources([]);
           }
         }
       })
@@ -223,7 +233,7 @@ export default function SelfPacedLearning() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id]);
+  }, [currentUser?.id, accessKey]);
 
   const eligiblePrograms = useMemo(() => {
     const selfPaced = state.programs.filter((p) => p.selfPacedEnabled === true);

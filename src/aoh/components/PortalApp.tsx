@@ -485,6 +485,9 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
   // (role switch, a permission revoked under the user, etc.).
   const activeKey = views.some((v) => v.key === view) ? view : "dashboard";
   const activeView = getPortalView(activeKey);
+  // Remount the open student view when course or cohort access changes, so a
+  // cancelled plan drops its course from every view without a page reload.
+  const accessKey = `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}`;
 
   return (
     <MfaGate>
@@ -496,7 +499,7 @@ export default function PortalApp({ onExitToPublic, initialTab }: { onExitToPubl
       banner={<PortalBulletinBanner onOpen={() => setView("announcements")} />}
     >
       <div key={currentUser.id} className={activeKey === "messages" ? "flex min-h-0 min-w-0 max-w-full flex-1 flex-col" : "min-w-0 max-w-full"}>
-        <ErrorBoundary key={`${currentUser.id}:${activeKey}`} viewKey={activeKey}>
+        <ErrorBoundary key={`${currentUser.id}:${activeKey}:${accessKey}`} viewKey={activeKey}>
           <Suspense fallback={<div className="grid min-h-[40vh] place-items-center" role="status" aria-label="Loading"><span className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" /></div>}>
             {activeView?.render(ctx)}
           </Suspense>

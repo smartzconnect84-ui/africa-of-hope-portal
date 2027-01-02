@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bookmark, PlayCircle } from "lucide-react";
 import { useApp } from "@/aoh/context/AppContext";
 import { academicApi } from "@/aoh/lib/academics";
+import { trainingPlansApi } from "@/aoh/lib/trainingPlans";
 import { requestLearningResume, useLearningMemory, type LearningMemory } from "@/aoh/lib/learningMemory";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass } from "../Navigation";
@@ -29,15 +30,23 @@ export default function ContinueLearning() {
   const [unitIds, setUnitIds] = useState<Set<string> | null>(null);
   const [checked, setChecked] = useState(false);
 
+  const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
   useEffect(() => {
     if (!currentUser) { setUnitIds(new Set()); setChecked(true); return; }
     let active = true;
     setChecked(false);
     const staff = currentUser.role !== "Student";
-    void (staff ? academicApi.units() : academicApi.units(currentUser.programIds, currentUser.cohortIds))
-      .then((list) => {
+    const plansLoader = staff ? Promise.resolve([]) : trainingPlansApi.myPlans(currentUser.id).catch(() => []);
+    void Promise.all([
+      staff ? academicApi.units() : academicApi.units(currentUser.programIds, currentUser.cohortIds),
+      plansLoader,
+    ])
+      .then(([list, plans]) => {
         if (!active) return;
-        setUnitIds(new Set(list.filter((u) => u.status === "approved" && !u.archived_at).map((u) => u.id)));
+        const approved = staff ? null : new Set(plans.filter((plan) => plan.status === "approved").map((plan) => plan.program_id));
+        setUnitIds(new Set(list
+          .filter((u) => u.status === "approved" && !u.archived_at && (!approved || approved.has(u.program_id)))
+          .map((u) => u.id)));
         setChecked(true);
       })
       .catch(() => {
@@ -46,7 +55,8 @@ export default function ContinueLearning() {
         setChecked(true);
       });
     return () => { active = false; };
-  }, [currentUser?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, accessKey]);
 
   // Drop saved rows for lessons that no longer exist or are no longer available.
   useEffect(() => {

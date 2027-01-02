@@ -115,6 +115,7 @@ export default function StudentCalendar() {
 
   useEffect(() => { try { localStorage.setItem(REMINDER_KEY, JSON.stringify(reminders)); } catch { /* storage unavailable */ } }, [reminders]);
 
+  const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -129,7 +130,8 @@ export default function StudentCalendar() {
       } catch { /* calendar still shows assignments + reminders */ }
     })();
     return () => { cancelled = true; };
-  }, [currentUser?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, accessKey]);
 
   const myCohorts = useMemo(
     () => (currentUser ? state.cohorts.filter((c) => currentUser.cohortIds.includes(c.id)) : []),

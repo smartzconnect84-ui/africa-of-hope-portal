@@ -19,6 +19,7 @@ export default function MyStudyMaterials() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<StudyMaterial | null>(null);
+  const accessKey = currentUser ? `${currentUser.programIds.join(",")}:${currentUser.cohortIds.join(",")}` : "";
 
   useEffect(() => {
     let active = true;
@@ -33,7 +34,8 @@ export default function MyStudyMaterials() {
     }).catch((e) => { if (active) setError(e instanceof Error ? e.message : "Could not load study materials."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [currentUser?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, accessKey]);
 
   const myProgramIds = useMemo(() => new Set(approvedProgramIds), [approvedProgramIds]);
 
