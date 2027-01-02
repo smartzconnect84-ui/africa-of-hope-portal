@@ -310,12 +310,12 @@ export default function AcademicReporting() {
       },
       {
         title: "Fees and payments collection",
-        columns: ["Programme", "Registration fee", "Active students", "Expected fees", "Collected payments", "Outstanding balance"],
+        columns: ["Programme", "Registration fee", "Active course enrolments", "Expected fees", "Collected payments", "Outstanding balance"],
         rows: [
           ...incomeRows.map((r) => [r.title, money(r.fee), r.enrolled, money(r.expected), money(r.collected), money(r.outstanding)]),
           ["TOTAL", "", incomeRows.reduce((s, r) => s + r.enrolled, 0), money(expectedTotal), money(collectedTotal), money(outstandingTotal)],
         ],
-        note: "Live from the database. Expected fees come from each student's active programmes. Collected payments are the same fee_transactions rows as the Finance Ledger, split across a student's active programmes by programme fee.",
+        note: "Live from the database. Expected fees come from each student's active programmes. Active course enrolments count each student once per active programme, so the TOTAL can be larger than the unique active student count. Collected payments are the same fee_transactions rows as the Finance Ledger, split across a student's active programmes by programme fee.",
       },
       {
         title: "Instructor performance",
