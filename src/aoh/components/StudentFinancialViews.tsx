@@ -25,11 +25,10 @@ import ContinueLearning from "./academic/ContinueLearning";
 import ClassroomDashboardCard from "./classroom/ClassroomDashboardCard";
 import ReminderSettings from "./academic/ReminderSettings";
 import { cn } from "@/aoh/lib/utils";
-import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
 import { StudentFinanceCard } from "./finance/FinanceDocuments";
-import { registrationFeeOf } from "@/aoh/lib/programDelivery";
 import { useStudentFinanceSummary } from "@/aoh/hooks/useStudentFinanceSummary";
+import { useStaffFinanceSummary } from "@/aoh/hooks/useStaffFinanceSummary";
 
 import { CurrencyConvertButton } from './CurrencyConverter';
 
@@ -322,6 +321,7 @@ export function FeeRegister() {
   const { state, currentUser, addFeeTransaction, updateFeeTransaction, deleteFeeTransaction } = useApp();
   const isStaff = usePermission("fees.manage");
   const { summary } = useStudentFinanceSummary();
+  const { summary: staffSummary, error: staffSummaryError, reload: reloadStaffSummary } = useStaffFinanceSummary();
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyTxn);
@@ -332,15 +332,6 @@ export function FeeRegister() {
   const scoped = isStaff
     ? state.fees
     : state.fees.filter((f) => f.studentId === currentUser?.id);
-
-  const collected = state.fees.reduce((s, f) => s + f.amount, 0);
-  const expected = students
-    .filter((u) => !isPendingApplicationStatus(u.status))
-    .reduce(
-      (s, st) =>
-        s + st.programIds.reduce((t, pid) => { const program = state.programs.find((p) => p.id === pid); return t + (program ? registrationFeeOf(program) : 0); }, 0),
-      0,
-    );
 
   const openCreate = () => {
     setEditingId(null);
@@ -370,6 +361,7 @@ export function FeeRegister() {
     try {
       const error = await deleteFeeTransaction(id);
       if (error) throw new Error(error);
+      reloadStaffSummary();
       toast.success("Transaction deleted");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not delete the transaction.");
@@ -400,6 +392,7 @@ export function FeeRegister() {
           reference: form.reference || `AOH-${form.category.slice(0, 3).toUpperCase()}-${Math.floor(10000 + Math.random() * 89999)}`,
         });
         if (error) throw new Error(error);
+        reloadStaffSummary();
         toast.success("Payment updated in the ledger");
       } else {
         const error = await addFeeTransaction({
@@ -411,6 +404,7 @@ export function FeeRegister() {
           reference: form.reference || `AOH-${form.category.slice(0, 3).toUpperCase()}-${Math.floor(10000 + Math.random() * 89999)}`,
         });
         if (error) throw new Error(error);
+        reloadStaffSummary();
         toast.success("Payment recorded to the ledger");
       }
       setForm(emptyTxn);
@@ -458,13 +452,18 @@ export function FeeRegister() {
       />
 
       <CurrencyConvertButton currency="USD" />
+      {isStaff && staffSummaryError && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {staffSummaryError}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={Banknote} label={isStaff ? "Total collected" : "Total paid"} value={formatCurrency(isStaff ? collected : (summary?.totalPaid ?? 0))} hint={isStaff ? undefined : `${summary?.programmeCount ?? 0} enrolled course(s)`} />
+        <StatCard icon={Banknote} label={isStaff ? "Total collected" : "Total paid"} value={formatCurrency(isStaff ? (staffSummary?.totalCollected ?? 0) : (summary?.totalPaid ?? 0))} hint={isStaff ? undefined : `${summary?.programmeCount ?? 0} enrolled course(s)`} />
         {isStaff ? (
           <>
-            <StatCard icon={Percent} label="Outstanding" value={formatCurrency(Math.max(expected - collected, 0))} tone="amber" />
-            <StatCard icon={Receipt} label="Transactions" value={state.fees.length} tone="slate" />
-            <StatCard icon={CalendarDays} label="This cycle" value={formatCurrency(state.fees.filter((f) => f.date >= "2025-01-01").reduce((s, f) => s + f.amount, 0))} tone="emerald" />
+            <StatCard icon={Percent} label="Outstanding" value={formatCurrency(staffSummary?.totalOutstanding ?? 0)} tone="amber" />
+            <StatCard icon={Receipt} label="Transactions" value={staffSummary?.transactionsCount ?? 0} tone="slate" />
+            <StatCard icon={CalendarDays} label="This cycle" value={formatCurrency(staffSummary?.thisCycle ?? 0)} tone="emerald" />
           </>
         ) : (
           <>

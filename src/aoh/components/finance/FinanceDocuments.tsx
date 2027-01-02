@@ -15,6 +15,7 @@ import {
 import { cn } from "@/aoh/lib/utils";
 import { registrationFeeOf } from "@/aoh/lib/programDelivery";
 import { useStudentFinanceSummary } from "@/aoh/hooks/useStudentFinanceSummary";
+import { useStaffFinanceSummary } from "@/aoh/hooks/useStaffFinanceSummary";
 import {
   cancelFinanceInvoice, createFinanceInvoice, downloadFinancePdf, listFinanceEmails,
   listFinanceInvoices, listFinanceReceipts, printFinancePdf, resendFinanceDocument,
@@ -142,6 +143,7 @@ export default function FinanceDocuments() {
   const isStaff = canManage || canView;
   const isStudent = currentUser?.role === "Student";
   const { summary, error: summaryError } = useStudentFinanceSummary();
+  const { summary: staffSummaryData, error: staffSummaryError, reload: reloadStaffSummary } = useStaffFinanceSummary();
 
   const [invoices, setInvoices] = useState<FinanceInvoice[]>([]);
   const [receipts, setReceipts] = useState<FinanceReceipt[]>([]);
@@ -195,40 +197,24 @@ export default function FinanceDocuments() {
 
   useEffect(() => { void load(); }, [load, reloadKey]);
 
+  const refreshFinance = useCallback(async () => {
+    await load();
+    reloadStaffSummary();
+  }, [load, reloadStaffSummary]);
+
   const myTuition = summary?.totalFees ?? 0;
   const myPaid = summary?.totalPaid ?? 0;
   const pageError = loadError || summaryError;
 
-  const staffSummary = useMemo(() => {
-    const totalFees = students.reduce((sum, st) => sum + st.programIds.reduce((t, pid) => {
-      const program = state.programs.find((p) => p.id === pid);
-      return t + (program ? registrationFeeOf(program) : 0);
-    }, 0), 0);
-    const totalPaid = state.fees.reduce((sum, f) => sum + f.amount, 0);
-    let fullyPaid = 0;
-    let partiallyPaid = 0;
-    let unpaid = 0;
-    for (const st of students) {
-      const due = st.programIds.reduce((t, pid) => {
-        const program = state.programs.find((p) => p.id === pid);
-        return t + (program ? registrationFeeOf(program) : 0);
-      }, 0);
-      if (due <= 0) continue;
-      const paid = state.fees.filter((f) => f.studentId === st.id).reduce((t, f) => t + f.amount, 0);
-      if (paid >= due) fullyPaid += 1;
-      else if (paid > 0) partiallyPaid += 1;
-      else unpaid += 1;
-    }
-    return {
-      totalInvoices: invoices.length,
-      totalPaid,
-      totalOutstanding: Math.max(totalFees - totalPaid, 0),
-      fullyPaid,
-      partiallyPaid,
-      unpaid,
-      failedEmails: emails.filter((e) => ["failed", "skipped"].includes(e.status)).length,
-    };
-  }, [students, state.programs, state.fees, invoices.length, emails]);
+  const staffSummary = useMemo(() => ({
+    totalInvoices: staffSummaryData?.invoicesCount ?? 0,
+    totalPaid: staffSummaryData?.totalCollected ?? 0,
+    totalOutstanding: staffSummaryData?.totalOutstanding ?? 0,
+    fullyPaid: staffSummaryData?.fullyPaid ?? 0,
+    partiallyPaid: staffSummaryData?.partiallyPaid ?? 0,
+    unpaid: staffSummaryData?.unpaid ?? 0,
+    failedEmails: staffSummaryData?.failedEmails ?? 0,
+  }), [staffSummaryData]);
 
   const programmeOptions = useMemo(() => {
     const set = new Set<string>();
@@ -300,7 +286,7 @@ export default function FinanceDocuments() {
       const res = await resendFinanceDocument(type, id);
       if (!res.queued) {
         toast.error("Document is available, but email delivery failed. The student has no registered email address.");
-        await load();
+        await refreshFinance();
         return;
       }
       const sent = await sendFinanceEmailsNow();
@@ -311,7 +297,7 @@ export default function FinanceDocuments() {
       } else {
         toast.success(type === "invoice" ? "Invoice email resent successfully." : "Receipt email resent successfully.");
       }
-      await load();
+      await refreshFinance();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The email could not be resent.");
     } finally {
@@ -327,7 +313,7 @@ export default function FinanceDocuments() {
       if (sent.configured === false) toast.success("Email queued for delivery.");
       else if ((sent.failed ?? 0) > 0) toast.warning("Email retry failed. Check the error message.");
       else toast.success("Email retried successfully.");
-      await load();
+      await refreshFinance();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The email could not be retried.");
     } finally {
@@ -342,7 +328,7 @@ export default function FinanceDocuments() {
     try {
       await cancelFinanceInvoice(id, reason);
       toast.success("Invoice cancelled.");
-      await load();
+      await refreshFinance();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The invoice could not be cancelled.");
     } finally {
@@ -356,7 +342,7 @@ export default function FinanceDocuments() {
       const sent = await sendFinanceEmailsNow();
       if (sent.configured === false) toast.warning("Email provider is not configured yet. Emails stay queued safely.");
       else toast.success(`Sent ${sent.sent ?? 0} email(s).`);
-      await load();
+      await refreshFinance();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Emails could not be sent now.");
     } finally {
@@ -377,7 +363,7 @@ export default function FinanceDocuments() {
             <h2 className="text-lg font-extrabold leading-tight text-slate-900 sm:text-xl">MY INVOICES &amp; RECEIPTS</h2>
             <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">Official invoices, payment receipts and balances for your programme.</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => void refreshFinance()} disabled={loading}>
             <RefreshCw className={cn("mr-1 h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
           </Button>
         </div>
@@ -569,7 +555,7 @@ export default function FinanceDocuments() {
           <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">Create invoices, review verified payment receipts and monitor email delivery.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => void refreshFinance()} disabled={loading}>
             <RefreshCw className={cn("mr-1 h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
           </Button>
           {canManage && (
@@ -592,9 +578,9 @@ export default function FinanceDocuments() {
         <SummaryCard label="Unpaid students" value={staffSummary.unpaid} />
       </div>
 
-      {loadError && (
+      {(loadError || staffSummaryError) && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {loadError}
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {loadError || staffSummaryError}
         </div>
       )}
 
@@ -825,7 +811,7 @@ export default function FinanceDocuments() {
                 toast.success("Invoice generated successfully. A copy has been sent to the student's registered email address.");
               }
               setCreateOpen(false);
-              await load();
+              await refreshFinance();
             } catch (err) {
               toast.error(err instanceof Error ? err.message : "The invoice could not be created.");
             } finally {

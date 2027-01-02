@@ -87,6 +87,20 @@ export interface StudentFinanceSummary {
   status: "NO FEES" | "UNPAID" | "PART PAYMENT" | "PAID IN FULL";
 }
 
+export interface StaffFinanceSummary {
+  totalCollected: number;
+  totalExpected: number;
+  totalOutstanding: number;
+  transactionsCount: number;
+  thisCycle: number;
+  invoicesCount: number;
+  receiptsCount: number;
+  failedEmails: number;
+  fullyPaid: number;
+  partiallyPaid: number;
+  unpaid: number;
+}
+
 export interface FinanceEmailLog {
   id: string;
   toEmail: string;
@@ -185,6 +199,26 @@ export async function getMyFinanceSummary(): Promise<StudentFinanceSummary> {
     receiptsCount: num(raw.receiptsCount),
     transactionsCount: num(raw.transactionsCount),
     status: (String(raw.status ?? "NO FEES") as StudentFinanceSummary["status"]),
+  };
+}
+
+export async function getStaffFinanceSummary(): Promise<StaffFinanceSummary> {
+  const { data, error } = await supabase.rpc("get_staff_finance_summary");
+  if (error) throw new Error(explainRpcError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  return {
+    totalCollected: num(raw.totalCollected),
+    totalExpected: num(raw.totalExpected),
+    totalOutstanding: num(raw.totalOutstanding),
+    transactionsCount: num(raw.transactionsCount),
+    thisCycle: num(raw.thisCycle),
+    invoicesCount: num(raw.invoicesCount),
+    receiptsCount: num(raw.receiptsCount),
+    failedEmails: num(raw.failedEmails),
+    fullyPaid: num(raw.fullyPaid),
+    partiallyPaid: num(raw.partiallyPaid),
+    unpaid: num(raw.unpaid),
   };
 }
 
