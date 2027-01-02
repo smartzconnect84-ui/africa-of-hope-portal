@@ -2,7 +2,7 @@ import { CANONICAL_ORIGIN, OG_IMAGE, OG_IMAGE_ALT, SAME_AS_PROFILES, SITE_DESCRI
 import { COURSE_CATALOGUE, programSlug } from "./programSlugs";
 import { viewToPath, type PublicView } from "./publicRoutes";
 import type { Program } from "@/aoh/types";
-import { DELIVERY_META, durationLabel, isCrashedCourse, programModes } from "./programDelivery";
+import { DELIVERY_META, durationLabel, programModes, programmeCategoryOf, registrationFeeOf } from "./programDelivery";
 
 type SeoInput = { view: PublicView; displayName?: string; programs?: Program[] };
 
@@ -19,9 +19,9 @@ const PAGE_COPY: Record<PublicView["type"], { title: string; description: string
   home: { title: `${SITE_NAME} | Certificates that open doors`, description: SITE_DESCRIPTION },
   about: { title: "About AFRICA OF HOPE, INC. | Founded 2021, Legalized 2025 in Liberia", description: "AFRICA OF HOPE, INC. is a not-for-profit organization founded on December 15, 2021 and legalized on March 11, 2025. It transforms lives and strengthens communities across Liberia and beyond." },
   programmes: { title: `Certificate Programmes in Liberia | ${SITE_NAME}`, description: "Explore practical certificate programmes in technology, trades, business and hospitality at AFRICA OF HOPE School of Professional Studies in Liberia." },
-  admissions: { title: `Admissions 2027/2028 | ${SITE_NAME}`, description: "Apply online to AFRICA OF HOPE School of Professional Studies for 2027/2028. Cohort-3 opens January 15, 2027; self-paced learning starts now." },
+  admissions: { title: `Admissions 2027/2028 | ${SITE_NAME}`, description: "Apply online to AFRICA OF HOPE School of Professional Studies for 2027/2028. Cohort-3 opens January 15, 2027; second semester runs January 18 to May 14, 2027; mid-year intake opens June 7, 2027. Self-paced learning starts after plan approval." },
   impact: { title: `Our Impact | ${SITE_NAME}`, description: "See AFRICA OF HOPE School of Professional Studies impact: practical certificate outcomes, student success stories, community stats and partners in Liberia." },
-  "term-dates": { title: `Term Dates and Cohort-3 Opening | ${SITE_NAME}`, description: "AFRICA OF HOPE School of Professional Studies officially opens on January 15, 2027 for all cohort-based and blended physical learning as Cohort-3. Self-paced learning is open now." },
+  "term-dates": { title: `Academic Calendar and Term Dates | ${SITE_NAME}`, description: "AFRICA OF HOPE School of Professional Studies academic calendar: Cohort-3 opens January 15, 2027; second semester January 18 to May 14, 2027; mid-year intake June 7, 2027. Self-paced learning is open now without fixed semester dates." },
   verify: { title: `Verify an AFRICA OF HOPE School of Professional Studies Certificate`, description: "Verify an AFRICA OF HOPE School of Professional Studies certificate by serial number against the school's live institutional register." },
   transparency: { title: `Transparency Reports | ${SITE_NAME}`, description: "Read public transparency reports and accountability information from AFRICA OF HOPE School of Professional Studies." },
   "institutional-profile": { title: `Institutional Profile | ${SITE_NAME}`, description: "Read and download the official institutional profile of AFRICA OF HOPE, INC. — our identity, governance, programmes, initiatives, partnerships and strategic direction." },
@@ -40,9 +40,10 @@ export function programmeDetailCopy(slug: string, programs?: Program[]): { title
   const live = programs?.find((p) => programSlug(p.title, p.id) === key);
   if (live) {
     const modeLabels = programModes(live).map((m) => DELIVERY_META[m].label).join(", ");
-    const description = `${live.title}${isCrashedCourse(live) ? " Crashed Course" : " certificate"} at AFRICA OF HOPE School of Professional Studies: ${(live.description || "").trim()} Duration: ${durationLabel(live)}. Learning arrangements: ${modeLabels || "Strictly Online Cohort-Based"}. Apply online.`;
+    const category = programmeCategoryOf(live);
+    const description = `${live.title} (${category}) at AFRICA OF HOPE School of Professional Studies: ${(live.description || "").trim()} Duration: ${durationLabel(live)}. Learning modes: ${modeLabels || "Cohort-Based Learning (Online)"}. Award: ${live.certification || live.awardType || "Certificate of Completion"}. Registration: US$${registrationFeeOf(live)}. Apply online.`;
     return {
-      title: `${live.title}${isCrashedCourse(live) ? " — Crashed Course" : ""} | ${SITE_NAME}`,
+      title: `${live.title} | ${SITE_NAME}`,
       description,
       summary: description,
     };
@@ -158,8 +159,8 @@ export function applyPublicSeo({ view, displayName, programs }: SeoInput) {
         offers: {
           "@type": "Offer",
           priceCurrency: "USD",
-          price: String(live?.tuition ?? 5),
-          category: live && isCrashedCourse(live) ? "Crashed Course registration" : "Registration package",
+          price: String(live ? registrationFeeOf(live) : 5),
+          category: live ? `${programmeCategoryOf(live)} registration` : "Registration package",
         },
       };
     })() : {}),

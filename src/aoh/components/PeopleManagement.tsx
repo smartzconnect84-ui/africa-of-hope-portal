@@ -58,7 +58,7 @@ import CongratulationsAction from './CongratulationsAction';
 import { supabase } from "@/aoh/integrations/supabase/client";
 import { loadEntrancePasses, loadRequirePass } from "@/aoh/lib/entranceTest";
 import { cn } from "@/aoh/lib/utils";
-import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
+import { isPendingApplicationStatus, workflowStatusLabel } from "@/aoh/lib/applicationStatus";
 
 const TH = "px-3 py-2 text-left align-top text-[11px] font-semibold uppercase tracking-wide text-slate-500";
 const TD = "px-3 py-3 align-top text-sm text-slate-700";
@@ -1074,7 +1074,7 @@ function AssignDialog({ user, onOpenChange }: { user: User; onOpenChange: (open:
 /* -------------------------- Applicants tab ---------------------------- */
 
 function ApplicantsTab() {
-  const { state, approveApplicant, rejectApplicant, currentUser } = useApp();
+  const { state, approveApplicant, rejectApplicant, setApplicantStatus, currentUser } = useApp();
   const [viewUser, setViewUser] = useState<User | null>(null);
   const isOnline = useIsOnline();
   const pending = state.users.filter((u) => u.role === "Student" && isPendingApplicationStatus(u.status));
@@ -1103,6 +1103,15 @@ function ApplicantsTab() {
   function hasPass(u: User) {
     const cands = [u.phone, u.email, u.name].map((s) => (s || "").trim().toLowerCase()).filter(Boolean);
     return cands.some((c) => passContacts.has(c));
+  }
+
+  async function moveStatus(u: User, status: "Submitted" | "Under Review" | "Awaiting Payment" | "Payment Verification") {
+    setApproving(u.id);
+    try {
+      const error = await setApplicantStatus(u.id, status);
+      if (error) { toast.error(error); return; }
+      toast.success(`${u.name} moved to ${status}.`);
+    } finally { setApproving(null); }
   }
 
   async function approve(u: User) {
@@ -1138,7 +1147,17 @@ function ApplicantsTab() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select value={workflowStatusLabel(u.status)} onValueChange={(value) => void moveStatus(u, value as "Submitted" | "Under Review" | "Awaiting Payment" | "Payment Verification")}>
+                      <SelectTrigger className="h-8 w-[180px] text-xs" aria-label={`Application status for ${u.name}`} disabled={approving !== null}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {["Submitted", "Under Review", "Awaiting Payment", "Payment Verification"].map((status) => (
+                          <SelectItem key={status} value={status}>{status}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <CongratulationsAction user={u} />
                     <Button size="sm" variant="outline" onClick={() => setAssignFor(u)} data-component-id={`students-cohort-${rowSlug}`}>
                       Assign first

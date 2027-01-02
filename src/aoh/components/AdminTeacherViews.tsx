@@ -10,7 +10,7 @@ import {
   Percent, Mail, Phone, BadgeAlert, RefreshCw, Lock, Unlock,
 } from "lucide-react";
 import { useApp, formatCurrency, letterGrade } from "../context/AppContext";
-import { DELIVERY_META, durationLabel, isCrashedCourse, isProgramClosed, programModes, scheduleLabel } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, PROGRAMME_CATEGORIES, durationLabel, isIntensiveShortCourse, isProgramClosed, programModes, programmeCategoryOf, registrationFeeOf, scheduleLabel } from "@/aoh/lib/programDelivery";
 import type { AttendanceStatus, DeliveryMode, Program, User } from "../types";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
@@ -91,7 +91,7 @@ export function AdminDashboard() {
     (s, st) =>
       s +
       st.programIds.reduce(
-        (t, pid) => t + (state.programs.find((p) => p.id === pid)?.tuition ?? 0),
+        (t, pid) => t + (state.programs.find((p) => p.id === pid) ? registrationFeeOf(state.programs.find((p) => p.id === pid)!) : 0),
         0,
       ),
     0,
@@ -222,15 +222,24 @@ function toDateTimeInput(iso?: string | null): string {
 
 const emptyProgram = {
   title: "",
-  category: "",
+  category: "Short Certificate Programmes",
   durationWeeks: "",
   durationDays: "",
-  tuition: "",
+  registrationFee: "",
+  totalLearningHours: "",
   certification: "Certificate of Completion",
+  awardType: "Certificate of Completion",
   description: "",
+  objectives: "",
+  learningOutcomes: "",
   entryRequirements: "",
+  assessmentRequirements: "",
+  paymentArrangements: "",
   modulesRaw: "",
   deliveryModes: [] as string[],
+  selfPacedEnabled: false,
+  selfPacedRequiresApproval: false,
+  instructorId: "",
   studyPlan: "",
   imageUrl: "",
   published: true,
@@ -239,9 +248,9 @@ const emptyProgram = {
 
 const BUILDER_STEPS = ["Basics", "Schedule & modes", "Modules", "Media & publish", "Review"] as const;
 const BUILDER_MODE_OPTIONS: { value: DeliveryMode; hint: string }[] = [
-  { value: "online", hint: "Online live + recordings" },
-  { value: "blended", hint: "Online + 1 campus day" },
-  { value: "onsite", hint: "On campus, in person" },
+  { value: "online", hint: "Cohort-based online learning" },
+  { value: "blended", hint: "Online + compulsory Friday on-site" },
+  { value: "onsite", hint: "Physical on-site training" },
 ];
 
 export function ProgramBuilder() {
@@ -252,19 +261,11 @@ export function ProgramBuilder() {
   const [form, setForm] = useState(emptyProgram);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const isCrashCourse = isCrashedCourse({ category: form.category });
-  const categoryOptions = useMemo(() => {
-    const set = new Set<string>([
-      "Crashed Course",
-      "Two-Week Courses",
-      "One-Month Courses",
-      "Three-Month Courses",
-      "Six-Month Courses",
-      ...state.programs.map((p) => p.category.trim()).filter(Boolean),
-    ]);
-    if (form.category.trim()) set.add(form.category.trim());
-    return Array.from(set);
-  }, [state.programs, form.category]);
+  const isIntensive = form.category === "Intensive Short Courses";
+  const staff = useMemo(
+    () => state.users.filter((u) => u.role !== "Student" && u.status === "Active").sort((a, b) => a.name.localeCompare(b.name)),
+    [state.users],
+  );
 
   const seed = async () => {
     setSeeding(true);
@@ -287,15 +288,24 @@ export function ProgramBuilder() {
     setEditingId(id);
     setForm({
       title: p.title,
-      category: p.category,
+      category: programmeCategoryOf(p),
       certification: p.certification,
+      awardType: p.awardType || (p.certification?.toLowerCase().startsWith("diploma") ? "Diploma" : p.certification?.toLowerCase() === "certificate of completion" ? "Certificate of Completion" : "Certificate"),
       description: p.description,
+      objectives: p.objectives ?? "",
+      learningOutcomes: p.learningOutcomes ?? "",
       entryRequirements: p.entryRequirements,
+      assessmentRequirements: p.assessmentRequirements ?? "",
+      paymentArrangements: p.paymentArrangements ?? "",
       durationWeeks: String(p.durationWeeks ?? ""),
       durationDays: p.durationDays ? String(p.durationDays) : "",
-      tuition: String(p.tuition ?? ""),
+      registrationFee: String(registrationFeeOf(p)),
+      totalLearningHours: p.totalLearningHours ? String(p.totalLearningHours) : "",
       modulesRaw: (p.modules ?? []).map((m) => `${m.title} | ${m.weeks} | ${m.summary}`).join("\n"),
       deliveryModes: [...(p.deliveryModes ?? [])] as string[],
+      selfPacedEnabled: p.selfPacedEnabled ?? false,
+      selfPacedRequiresApproval: p.selfPacedRequiresApproval ?? false,
+      instructorId: p.instructorId ?? "",
       studyPlan: p.studyPlan ?? "",
       imageUrl: p.imageUrl ?? "",
       published: p.published ?? true,
@@ -359,19 +369,23 @@ export function ProgramBuilder() {
       if (!form.category.trim()) return "Category is required.";
     }
     if (s === 1) {
-      if (isCrashCourse) {
+      if (isIntensive) {
         const days = Number(form.durationDays);
         if (!form.durationDays.trim() || !Number.isInteger(days) || days < 3 || days > 7)
-          return "Crashed Course duration must be a whole number from 3 to 7 days.";
+          return "Intensive Short Courses must run for a whole number from 3 to 7 days.";
       } else {
         const weeks = Number(form.durationWeeks);
         if (!form.durationWeeks.trim() || !Number.isFinite(weeks) || weeks <= 0)
           return "Enter a valid duration in weeks (e.g. 26 for 6 months).";
+        if (form.category === "Short Certificate Programmes" && (weeks < 2 || weeks > 13))
+          return "Short Certificate Programmes must run for 2 weeks to 3 months (2–13 weeks).";
+        if (form.category === "Extended Professional Programmes" && (weeks < 24 || weeks > 52))
+          return "Extended Professional Programmes must run for 6 to 12 months (24–52 weeks).";
       }
-      const fee = Number(form.tuition);
-      if (form.tuition.trim() === "" || !Number.isFinite(fee) || fee < 0)
+      const fee = Number(form.registrationFee);
+      if (form.registrationFee.trim() === "" || !Number.isFinite(fee) || fee < 0)
         return "Enter a valid registration fee in USD (0 if free).";
-      if (form.deliveryModes.length === 0) return "Select at least one learning arrangement.";
+      if (form.deliveryModes.length === 0 && !form.selfPacedEnabled) return "Select at least one learning mode (or enable self-paced learning).";
     }
     if (s === 2 && moduleLines.length === 0)
       return "Add at least one module (one per line: Title | Weeks | Summary).";
@@ -397,15 +411,25 @@ export function ProgramBuilder() {
     }
     const payload = {
       title: form.title.trim(),
-      category: form.category.trim(),
-      durationWeeks: isCrashCourse ? 1 : Number(form.durationWeeks) || 26,
-      durationDays: isCrashCourse ? Number(form.durationDays) : null,
-      tuition: Number(form.tuition) || 0,
+      category: form.category,
+      programmeCategory: form.category,
+      durationWeeks: isIntensive ? 1 : Number(form.durationWeeks) || 26,
+      durationDays: isIntensive ? Number(form.durationDays) : null,
+      tuition: 0,
+      registrationFee: Number(form.registrationFee) || 0,
+      totalLearningHours: form.totalLearningHours.trim() ? Number(form.totalLearningHours) : (isIntensive ? Number(form.durationDays) * 6 : (Number(form.durationWeeks) || 26) * 4),
       certification: form.certification.trim() || "Certificate of Completion",
+      awardType: form.awardType || "Certificate",
       description: form.description.trim(),
+      objectives: form.objectives.trim(),
+      learningOutcomes: form.learningOutcomes.trim(),
       entryRequirements: form.entryRequirements.trim(),
-      modulesRaw: form.modulesRaw,
+      assessmentRequirements: form.assessmentRequirements.trim(),
+      paymentArrangements: form.paymentArrangements.trim(),
       deliveryModes: form.deliveryModes as DeliveryMode[],
+      selfPacedEnabled: form.selfPacedEnabled,
+      selfPacedRequiresApproval: form.selfPacedRequiresApproval,
+      instructorId: form.instructorId || undefined,
       studyPlan: form.studyPlan.trim(),
       imageUrl: form.imageUrl.trim(),
       published: form.published,
@@ -439,7 +463,7 @@ export function ProgramBuilder() {
     <div className="space-y-5">
       <SectionHeader
         title="Program Builder"
-        subtitle="Design certification tracks, modules and tuition schedules"
+        subtitle="Manage central programme records, awards, learning modes, modules and registration fees"
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={seed} disabled={seeding}>
@@ -541,31 +565,49 @@ export function ProgramBuilder() {
                 <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Data Analytics with Python" />
               </div>
               <div className="space-y-1.5">
-                <Label>Category</Label>
-                <Select value={form.category || "none"} onValueChange={(v) => setForm({ ...form, category: v === "none" ? "" : v })}>
+                <Label>Programme category</Label>
+                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
                   <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Select a category</SelectItem>
-                    {categoryOptions.map((c) => (
+                    {PROGRAMME_CATEGORIES.map((c) => (
                       <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {isCrashCourse && (
-                  <p className="text-[11px] font-medium text-emerald-700">Special short course: set 3 to 7 days in the next step.</p>
-                )}
+                <p className="text-[11px] text-slate-500">
+                  {isIntensive ? "Intensive Short Courses: 3–7 days, Certificate of Completion." : form.category === "Extended Professional Programmes" ? "Extended Professional Programmes: 6–12 months, approved certificate or diploma." : "Short Certificate Programmes: 2 weeks–3 months, completion certificate."}
+                </p>
               </div>
               <div className="space-y-1.5">
-                <Label>Certification</Label>
+                <Label>Award type</Label>
+                <Select value={form.awardType} onValueChange={(v) => setForm({ ...form, awardType: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Certificate of Completion">Certificate of Completion</SelectItem>
+                    <SelectItem value="Certificate">Certificate</SelectItem>
+                    <SelectItem value="Diploma">Diploma</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Award title (printed on the certificate or diploma)</Label>
                 <Input value={form.certification} onChange={(e) => setForm({ ...form, certification: e.target.value })} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Description</Label>
+                <Label>Description / overview</Label>
                 <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} placeholder="What graduates will be able to do" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Entry requirements</Label>
                 <Input value={form.entryRequirements} onChange={(e) => setForm({ ...form, entryRequirements: e.target.value })} placeholder="Secondary certificate, aptitude interview" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Course objectives</Label>
+                <Textarea value={form.objectives} onChange={(e) => setForm({ ...form, objectives: e.target.value })} rows={2} placeholder="What the programme aims to achieve" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Learning outcomes</Label>
+                <Textarea value={form.learningOutcomes} onChange={(e) => setForm({ ...form, learningOutcomes: e.target.value })} rows={2} placeholder="What students will be able to do" />
               </div>
             </div>
           )}
@@ -573,27 +615,43 @@ export function ProgramBuilder() {
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>{isCrashCourse ? "Duration (days)" : "Duration (weeks)"}</Label>
-                  {isCrashCourse ? (
+                  <Label>{isIntensive ? "Duration (days)" : "Duration (weeks)"}</Label>
+                  {isIntensive ? (
                     <>
                       <Input type="number" min={3} max={7} step={1} value={form.durationDays} onChange={(e) => setForm({ ...form, durationDays: e.target.value })} placeholder="5" />
-                      <p className="text-[11px] text-slate-500">Crashed Course runs for 3 to 7 days only.</p>
+                      <p className="text-[11px] text-slate-500">Intensive Short Courses run for 3 to 7 days only.</p>
                     </>
                   ) : (
                     <>
-                      <Input type="number" min={1} value={form.durationWeeks} onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })} placeholder="26" />
+                      <Input type="number" min={2} max={52} value={form.durationWeeks} onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })} placeholder="26" />
                       <p className="text-[11px] text-slate-500">26 = 6 months · 13 = 3 months · 4 = 1 month · 2 = 2 weeks</p>
                     </>
                   )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Registration fee (USD)</Label>
-                  <Input type="number" min={0} value={form.tuition} onChange={(e) => setForm({ ...form, tuition: e.target.value })} placeholder="45" />
-                  <p className="text-[11px] text-slate-500">45 = 6 months · 30 = 3 months · 10 = 1 month · 5 = 2 weeks</p>
+                  <Input type="number" min={0} value={form.registrationFee} onChange={(e) => setForm({ ...form, registrationFee: e.target.value })} placeholder="45" />
+                  <p className="text-[11px] text-slate-500">Approved packages: 45 = 6 months · 30 = 3 months · 10 = 1 month · 5 = 2 weeks. Tuition is sponsored separately.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Total learning hours</Label>
+                  <Input type="number" min={1} value={form.totalLearningHours} onChange={(e) => setForm({ ...form, totalLearningHours: e.target.value })} placeholder="e.g. 104" />
+                  <p className="text-[11px] text-slate-500">Leave blank to estimate from the duration (24 weeks = 104 guided hours, 3 days = 18 hours).</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Lead instructor (optional)</Label>
+                  <Select value={form.instructorId || "none"} onValueChange={(v) => setForm({ ...form, instructorId: v === "none" ? "" : v })}>
+                    <SelectTrigger><SelectValue placeholder="Assign later or per cohort" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Unassigned</SelectItem>
+                      {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.name} · {s.role}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-slate-500">Cohorts can also have their own lead instructor and facilitators.</p>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Learning arrangements (select at least one)</Label>
+                <Label>Learning modes (select at least one, or enable self-paced learning)</Label>
                 <div className="grid gap-2">
                   {BUILDER_MODE_OPTIONS.map((m) => {
                     const on = form.deliveryModes.includes(m.value);
@@ -620,6 +678,20 @@ export function ProgramBuilder() {
                   })}
                 </div>
               </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-xs">
+                  <Checkbox checked={form.selfPacedEnabled} onCheckedChange={(v) => setForm({ ...form, selfPacedEnabled: v === true })} />
+                  <span><span className="block font-semibold text-slate-800">Self-Paced Learning enabled</span><span className="block text-slate-500">Uploaded lessons, weekly modules and an approved individual plan. No cohort required.</span></span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-xs">
+                  <Checkbox checked={form.selfPacedRequiresApproval} onCheckedChange={(v) => setForm({ ...form, selfPacedRequiresApproval: v === true })} />
+                  <span><span className="block font-semibold text-slate-800">Self-paced plan approval required</span><span className="block text-slate-500">Administrator approves the individual learning plan before access.</span></span>
+                </label>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Payment arrangements</Label>
+                <Textarea value={form.paymentArrangements} onChange={(e) => setForm({ ...form, paymentArrangements: e.target.value })} rows={2} placeholder="Reserve your seat with 50% of the registration package; pay the balance before classes begin." />
+              </div>
               <div className="space-y-1.5">
                 <Label>Study plan note (optional)</Label>
                 <Textarea value={form.studyPlan} onChange={(e) => setForm({ ...form, studyPlan: e.target.value })} rows={2} placeholder="e.g. Evening cohort, Mon/Wed/Fri online" />
@@ -627,12 +699,18 @@ export function ProgramBuilder() {
             </div>
           )}
           {step === 2 && (
-            <div className="space-y-1.5">
-              <Label>Modules (one per line: Title | Weeks | Summary)</Label>
-              <Textarea value={form.modulesRaw} onChange={(e) => setForm({ ...form, modulesRaw: e.target.value })} rows={6} placeholder="Foundations | 4 | Core concepts and tooling" />
-              <p className="text-[11px] text-slate-500">
-                {moduleLines.length} {moduleLines.length === 1 ? "module" : "modules"} defined · {isCrashCourse ? `${form.durationDays || "?"} days planned` : `${moduleWeeks} weeks of content vs ${form.durationWeeks || "?"} planned weeks.`}
-              </p>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label>Curriculum modules (one per line: Title | Weeks | Summary)</Label>
+                <Textarea value={form.modulesRaw} onChange={(e) => setForm({ ...form, modulesRaw: e.target.value })} rows={6} placeholder="Foundations | 4 | Core concepts and tooling" />
+                <p className="text-[11px] text-slate-500">
+                  {moduleLines.length} {moduleLines.length === 1 ? "module" : "modules"} defined · {isIntensive ? `${form.durationDays || "?"} days planned` : `${moduleWeeks} weeks of content vs ${form.durationWeeks || "?"} planned weeks.`}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Assessment requirements</Label>
+                <Textarea value={form.assessmentRequirements} onChange={(e) => setForm({ ...form, assessmentRequirements: e.target.value })} rows={2} placeholder="Complete all weekly modules, assignments, self-assessments and the final assessment." />
+              </div>
             </div>
           )}
           {step === 3 && (
@@ -671,10 +749,10 @@ export function ProgramBuilder() {
               <div className="rounded-xl bg-slate-50 p-3">
                 <p className="font-semibold text-slate-900">{form.title.trim() || "Untitled program"}</p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {form.category.trim() || "No category"} · {isCrashCourse ? `${form.durationDays || "?"} days` : `${form.durationWeeks || "?"} weeks`} · USD {form.tuition || "0"} registration
+                  {form.category || "No category"} · {isIntensive ? `${form.durationDays || "?"} days` : `${form.durationWeeks || "?"} weeks`} · USD {form.registrationFee || "0"} registration · Award: {form.certification || form.awardType}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {form.deliveryModes.map((m) => DELIVERY_META[m as DeliveryMode].label).join(" · ") || "No learning arrangement"}
+                  {[...form.deliveryModes.map((m) => DELIVERY_META[m as DeliveryMode].label), ...(form.selfPacedEnabled ? ["Self-Paced Learning"] : [])].join(" · ") || "No learning mode"}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 p-3">

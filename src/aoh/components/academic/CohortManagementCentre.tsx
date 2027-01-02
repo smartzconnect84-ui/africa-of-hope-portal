@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Archive,
+  ArrowRightLeft,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
   Copy,
+  Download,
   GraduationCap,
   Loader2,
   Pencil,
@@ -215,6 +217,43 @@ export default function CohortManagementCentre() {
     return saved;
   };
 
+  const exportReport = () => {
+    if (visibleCohorts.length === 0) { toast.info("There are no cohorts to export."); return; }
+    const esc = (value: string | number | null | undefined) => {
+      const text = value === null || value === undefined ? "" : String(value);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const rows = visibleCohorts.map((cohort) => {
+      const s = settingsOf(cohort.id);
+      const program = state.programs.find((p) => p.id === cohort.programId);
+      const cohortUnits = units.filter((u) => u.cohort_id === cohort.id && !u.archived_at);
+      return [
+        cohort.intakeName || cohort.name,
+        cohort.intakeNumber || "",
+        program?.title ?? "",
+        cohortArrangementLabel(cohort.learningMode, s.category),
+        COHORT_STATUS_LABEL[s.status],
+        cohort.startDate,
+        cohort.endDate,
+        cohort.registrationDeadline || s.registration_deadline || "",
+        userName(cohort.teacherId),
+        cohort.studentIds.length,
+        s.capacity ?? "",
+        cohortUnits.filter((u) => !u.parent_id).length,
+        s.progression_mode,
+      ].map(esc).join(",");
+    });
+    const header = ["Intake", "Intake number", "Programme", "Learning mode", "Status", "Start date", "End date", "Registration deadline", "Instructor", "Enrolled", "Capacity", "Weeks", "Progression"].join(",");
+    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "cohort-report.csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    toast.success("Cohort report exported.");
+  };
+
   if (!currentUser) return null;
 
   return (
@@ -228,6 +267,9 @@ export default function CohortManagementCentre() {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => void reloadAll()} disabled={loading || refreshing}>
               <RefreshCw className={cn("mr-1.5 h-4 w-4", (loading || refreshing) && "animate-spin")} /> Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportReport}>
+              <Download className="mr-1.5 h-4 w-4" /> Export report
             </Button>
             {canManage && (
               <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={() => setConfigDialog({ open: true, cohort: null })}>
@@ -292,6 +334,14 @@ export default function CohortManagementCentre() {
                     <p className="mt-1 text-xs text-slate-500">
                       {program?.title ?? "Programme"} · {formatDate(cohort.startDate)} – {formatDate(cohort.endDate)} · {cohort.room || "Room TBA"}
                     </p>
+                    {(cohort.intakeName || cohort.intakeNumber || cohort.sessionSchedule || cohort.registrationDeadline) && (
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {cohort.intakeName ? `Intake: ${cohort.intakeName}` : ""}
+                        {cohort.intakeNumber ? ` #${cohort.intakeNumber}` : ""}
+                        {cohort.sessionSchedule ? ` · Schedule: ${cohort.sessionSchedule.replace("_", " ")}` : ""}
+                        {cohort.registrationDeadline ? ` · Register by ${formatDate(cohort.registrationDeadline)}` : ""}
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                       <span><strong className="font-semibold text-slate-800">Instructor:</strong> {userName(cohort.teacherId)}</span>
                       <span><strong className="font-semibold text-slate-800">Students:</strong> {capacityLabel}</span>
@@ -381,6 +431,7 @@ export default function CohortManagementCentre() {
         <RosterDialog
           cohort={rosterCohort}
           students={studentUsers.map((u) => ({ id: u.id, name: u.name, email: u.email }))}
+          otherCohorts={state.cohorts.filter((c) => c.id !== rosterCohort.id).map((c) => ({ id: c.id, name: c.name }))}
           onClose={() => setRosterCohort(null)}
           onChanged={async () => { await refresh(); }}
         />
@@ -458,6 +509,9 @@ function CohortConfigDialog({
   const [startDate, setStartDate] = useState(cohort?.startDate ?? "");
   const [endDate, setEndDate] = useState(cohort?.endDate ?? "");
   const [room, setRoom] = useState(cohort?.room ?? "");
+  const [intakeName, setIntakeName] = useState(cohort?.intakeName ?? "");
+  const [intakeNumber, setIntakeNumber] = useState(cohort?.intakeNumber ?? "");
+  const [sessionSchedule, setSessionSchedule] = useState(cohort?.sessionSchedule ?? "");
   const [form, setForm] = useState<SettingsFormState>(() => formFromSettings(base));
   const [arrangement, setArrangement] = useState<CohortArrangementMode>(() => cohortArrangementMode(cohort?.learningMode, base.category));
   const category = cohortLegacyCategory(arrangement);
@@ -483,6 +537,11 @@ function CohortConfigDialog({
           startDate,
           endDate,
           room: room.trim(),
+          learningMode: arrangement,
+          intakeName: intakeName.trim() || undefined,
+          intakeNumber: intakeNumber.trim() || undefined,
+          sessionSchedule: sessionSchedule || null,
+          registrationDeadline: form.registrationDeadline || null,
         });
         await saveSettings(cohort.id, { ...patchFromForm(form), category });
         toast.success("Cohort settings saved.");
@@ -495,6 +554,11 @@ function CohortConfigDialog({
           endDate,
           room: room.trim(),
           studentIds: [],
+          learningMode: arrangement,
+          intakeName: intakeName.trim() || undefined,
+          intakeNumber: intakeNumber.trim() || undefined,
+          sessionSchedule: sessionSchedule || null,
+          registrationDeadline: form.registrationDeadline || null,
         });
         await saveSettings(newId, { ...patchFromForm(form), category });
         toast.success("Cohort created.");
@@ -529,7 +593,15 @@ function CohortConfigDialog({
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="cc-name">Cohort name</Label>
-              <Input id="cc-name" className="mt-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Digital Marketing — Cohort 2" maxLength={150} />
+              <Input id="cc-name" className="mt-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Digital Marketing — January 2027 Intake" maxLength={150} />
+            </div>
+            <div>
+              <Label htmlFor="cc-intake-name">Intake name</Label>
+              <Input id="cc-intake-name" className="mt-1" value={intakeName} onChange={(e) => setIntakeName(e.target.value)} placeholder="January 2027 Intake" maxLength={120} />
+            </div>
+            <div>
+              <Label htmlFor="cc-intake-number">Intake number</Label>
+              <Input id="cc-intake-number" className="mt-1" value={intakeNumber} onChange={(e) => setIntakeNumber(e.target.value)} placeholder="e.g. 2027-01" maxLength={30} />
             </div>
             <div>
               <Label htmlFor="cc-teacher">Lead instructor</Label>
@@ -580,6 +652,20 @@ function CohortConfigDialog({
             <div>
               <Label htmlFor="cc-deadline">Registration deadline</Label>
               <Input id="cc-deadline" className="mt-1" type="date" value={form.registrationDeadline} onChange={(e) => set("registrationDeadline", e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="cc-session">Class schedule</Label>
+              <Select value={sessionSchedule || "__none__"} onValueChange={(v) => setSessionSchedule(v === "__none__" ? "" : v as NonNullable<Cohort["sessionSchedule"]>)}>
+                <SelectTrigger id="cc-session" className="mt-1"><SelectValue placeholder="Select schedule" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Not set</SelectItem>
+                  <SelectItem value="morning">Morning</SelectItem>
+                  <SelectItem value="afternoon">Afternoon</SelectItem>
+                  <SelectItem value="evening">Evening</SelectItem>
+                  <SelectItem value="full_day">Full day (on-site)</SelectItem>
+                  <SelectItem value="flexible">Flexible / self-paced</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </fieldset>
 
@@ -653,17 +739,22 @@ function CohortConfigDialog({
 function RosterDialog({
   cohort,
   students,
+  otherCohorts = [],
   onClose,
   onChanged,
 }: {
   cohort: Cohort;
   students: { id: string; name: string; email: string }[];
+  otherCohorts?: { id: string; name: string }[];
   onClose: () => void;
   onChanged: () => Promise<void> | void;
 }) {
   const [enrolled, setEnrolled] = useState<string[]>(cohort.studentIds);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [transferStudentId, setTransferStudentId] = useState("");
+  const [transferTargetId, setTransferTargetId] = useState("");
+  const [transferring, setTransferring] = useState(false);
   const enrolledSet = useMemo(() => new Set(enrolled), [enrolled]);
   const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? "Student";
   const candidates = useMemo(() => {
@@ -696,12 +787,33 @@ function RosterDialog({
     } finally { setBusyId(""); }
   };
 
+  const transfer = async () => {
+    if (!transferStudentId || !transferTargetId) { toast.error("Choose a student and a destination cohort."); return; }
+    const target = otherCohorts.find((c) => c.id === transferTargetId);
+    if (!target) return;
+    if (!window.confirm(`Transfer ${nameOf(transferStudentId)} from ${cohort.name} to ${target.name}? Learning records are kept.`)) return;
+    setTransferring(true);
+    try {
+      await academicApi.enrollCohortStudent(target.id, transferStudentId);
+      await academicApi.removeCohortStudent(cohort.id, transferStudentId);
+      setEnrolled((prev) => prev.filter((x) => x !== transferStudentId));
+      toast.success(`${nameOf(transferStudentId)} transferred to ${target.name}`);
+      setTransferStudentId("");
+      setTransferTargetId("");
+      await onChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not transfer the student.");
+    } finally {
+      setTransferring(false);
+    }
+  };
+
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-h-[90vh] max-w-[min(40rem,calc(100%-1.5rem))] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Manage students: {cohort.name}</DialogTitle>
-          <DialogDescription>Enroll or remove students. Removing a student keeps their progress records and can be undone by enrolling again.</DialogDescription>
+          <DialogDescription>Enroll, transfer or remove students. Removing or transferring a student keeps their progress records.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -737,6 +849,24 @@ function RosterDialog({
               ))}
             </ul>
           </section>
+          {otherCohorts.length > 0 && enrolled.length > 0 && (
+            <section className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
+              <h4 className="flex items-center gap-1.5 text-sm font-semibold text-emerald-950"><ArrowRightLeft className="h-4 w-4 text-emerald-700" /> Transfer a student to another cohort</h4>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <select aria-label="Student to transfer" value={transferStudentId} onChange={(e) => setTransferStudentId(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800">
+                  <option value="">Choose student</option>
+                  {enrolled.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
+                </select>
+                <select aria-label="Destination cohort" value={transferTargetId} onChange={(e) => setTransferTargetId(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800">
+                  <option value="">Choose destination cohort</option>
+                  {otherCohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <Button type="button" size="sm" variant="outline" className="mt-2 h-8 text-xs" disabled={transferring || !transferStudentId || !transferTargetId} onClick={() => void transfer()}>
+                {transferring ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ArrowRightLeft className="mr-1 h-3.5 w-3.5" />} Transfer student
+              </Button>
+            </section>
+          )}
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Done</Button>

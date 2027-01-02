@@ -5,7 +5,8 @@ import { useApp } from "@/aoh/context/AppContext";
 import { programCode } from "@/aoh/lib/identifiers";
 import { programSlug } from "@/aoh/lib/programSlugs";
 import {
-  DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, isCrashedCourse, isProgramClosed, programModes,
+  DELIVERY_META, SELF_PACED_META, costSummary, durationLabel, isIntensiveShortCourse, isProgramClosed,
+  programModes, programmeCategoryOf,
 } from "@/aoh/lib/programDelivery";
 import type { DeliveryMode, Program } from "@/aoh/types";
 import { cn } from "@/aoh/lib/utils";
@@ -50,10 +51,10 @@ export default function ProgramCard({
 }) {
   const { state } = useApp();
   const closed = isProgramClosed(program);
-  const crash = isCrashedCourse(program);
+  const intensive = isIntensiveShortCourse(program);
   const cost = costSummary(program, state.settings);
   const modes = programModes(program);
-  const primaryLabel = crash ? "Apply" : "Plan & Apply";
+  const primaryLabel = intensive ? "Apply for this course" : "Plan & Apply";
   const runPrimary = () => {
     if (closed) return;
     if (onPlan) onPlan(program);
@@ -75,7 +76,7 @@ export default function ProgramCard({
       </div>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-          {program.category || "Certificate programme"}
+          {programmeCategoryOf(program)}
         </p>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
           <h3 className={cn("font-bold leading-tight tracking-tight text-emerald-950", compact ? "line-clamp-2 text-lg" : "text-xl")}>

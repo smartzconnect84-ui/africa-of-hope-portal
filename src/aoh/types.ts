@@ -27,7 +27,11 @@ export type AcademicStatus =
   | "Approved"
   | "Rejected"
   | "Additional Information Required"
-  | "Awaiting Payment";
+  | "Awaiting Payment"
+  | "Draft"
+  | "Submitted"
+  | "Payment Verification"
+  | "Enrolled";
 export type AttendanceStatus = "Present" | "Absent" | "Late";
 export type FeeCategory = "Registration" | "Tuition" | "Exam" | "Certificate";
 export type SubmissionStatus = "In Progress" | "Submitted" | "Graded" | "Missing";
@@ -77,6 +81,10 @@ export interface Module {
 }
 
 export type DeliveryMode = "online" | "blended" | "onsite";
+export type ProgrammeCategory =
+  | "Intensive Short Courses"
+  | "Short Certificate Programmes"
+  | "Extended Professional Programmes";
 
 export interface Program {
   id: string;
@@ -89,8 +97,24 @@ export interface Program {
   /** Broad skill area: Professional Skills, Technical Skills or Vocational Skills. */
   skillCategory?: string;
   durationWeeks: number;
-  /** Short-course duration in days (Crashed Course category, 3–7 days). */
+  /** Short-course duration in days (Intensive Short Courses category, 3–7 days). */
   durationDays?: number | null;
+  /** Organisational category: Intensive Short, Short Certificate or Extended Professional. */
+  programmeCategory?: ProgrammeCategory | string;
+  /** Professional description, objectives, outcomes and assessment requirements. */
+  objectives?: string;
+  learningOutcomes?: string;
+  totalLearningHours?: number | null;
+  /** Registration package in USD. Tuition remains sponsored unless stated otherwise. */
+  registrationFee?: number;
+  tuitionSponsored?: boolean;
+  tuitionNote?: string;
+  paymentArrangements?: string;
+  assessmentRequirements?: string;
+  /** Central award name and kind (Certificate, Certificate of Completion, Diploma). */
+  awardType?: string;
+  /** Lead instructor assigned to the programme (cohorts can assign their own). */
+  instructorId?: string;
   /** How the programme is delivered: fully online, partially online, or on-site. */
   deliveryModes?: DeliveryMode[];
   tuition: number;
@@ -122,6 +146,22 @@ export interface Cohort {
   studentIds: string[];
   /** Learning-mode cohort marker: online / blended / onsite / self_paced (mode student lists). */
   learningMode?: "online" | "blended" | "onsite" | "self_paced" | null;
+  intakeName?: string;
+  intakeNumber?: string;
+  sessionSchedule?: "morning" | "afternoon" | "evening" | "full_day" | "flexible" | "" | null;
+  registrationDeadline?: string | null;
+}
+
+export interface AcademicCalendarEvent {
+  id: string;
+  title: string;
+  kind: "intake" | "term" | "cohort" | "deadline" | "exam" | "holiday" | "event" | "opening";
+  startDate: string;
+  endDate: string;
+  note: string;
+  audience: "public" | "students" | "staff" | "all";
+  published: boolean;
+  sortOrder: number;
 }
 
 export interface AttendanceRecord {
@@ -559,6 +599,7 @@ export interface AppState {
   fees: FeeTransaction[];
   certificates: Certificate[];
   announcements: Announcement[];
+  academicCalendar: AcademicCalendarEvent[];
   settings: SystemSettings;
   websiteSettings: WebsiteSettings;
   themeSettings: PortalThemeSettings;

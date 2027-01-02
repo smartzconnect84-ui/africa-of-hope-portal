@@ -27,6 +27,8 @@ import PushPermissionPrompt from "./pwa/PushPermissionPrompt";
 import FirstLoginLanguageDialog, { hasChosenLanguage } from "./FirstLoginLanguageDialog";
 import { Button } from "@/aoh/components/ui/button";
 import { consumePendingPushView, resolvePushDestination } from "@/aoh/lib/androidPush";
+import { buildTermDates } from "@/aoh/lib/termDates";
+import { formatCalendarDate } from "@/aoh/lib/academicCalendar";
 
 const NEXT_STEPS = [
   "Your application is currently in the administrative review queue.",
@@ -97,6 +99,8 @@ function PendingNotice({ user, onSignOut }: { user: User; onSignOut: () => void 
   const contactEmail = state.settings.contactEmail?.trim() || "afrohope033@gmail.com";
   const rawPhone = (state.settings.contactPhone || "").replace(/^For Inquiries:\s*/i, "").replace(/\s+/g, " ").trim();
   const contactPhone = rawPhone || "+231 776 679 963";
+  const opening = buildTermDates(state).find((entry) => entry.kind === "opening" || entry.kind === "intake");
+  const openingText = opening ? `${opening.label} begins ${formatCalendarDate(opening.start)}` : "Cohort classes begin on the published academic calendar date";
   const logoSrc =
     state.websiteSettings.logos?.header ||
     state.websiteSettings.logoUrl ||
@@ -159,7 +163,7 @@ function PendingNotice({ user, onSignOut }: { user: User; onSignOut: () => void 
                 Welcome to the 2027/2028 Academic Year!
               </h2>
               <p className="mt-2 max-w-4xl text-sm leading-6 text-black/70 sm:text-[15px] sm:leading-7">
-                Admissions for the 2027/2028 academic year are open. Cohort-3 classes and blended learning begin January 15, 2027. Self-paced learning can start now after your training plan is approved. Prospective students are invited to submit their applications online through our Admissions Portal. Our Admissions Team will review your application and contact you regarding the next steps.
+                Admissions for the 2027/2028 academic year are open. {openingText}. Self-paced learning can start now after your training plan is approved. Prospective students are invited to submit their applications online through our Admissions Portal. Our Admissions Team will review your application and contact you regarding the next steps.
               </p>
             </div>
           </div>

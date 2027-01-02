@@ -24,7 +24,8 @@ import BrandLockup from "./brand/BrandLockup";
 import ProgrammesPage from "./public/ProgrammesPage";
 import ProgrammeDetailPage from "./public/ProgrammeDetailPage";
 import StudyPlanDialog from "./public/StudyPlanDialog";
-import { isCrashedCourse } from "@/aoh/lib/programDelivery";
+import { buildTermDates } from "@/aoh/lib/termDates";
+import { formatCalendarDate } from "@/aoh/lib/academicCalendar";
 import type { Program } from "@/aoh/types";
 import PoliciesPage from "./public/PoliciesPage";
 import CookiesPage from "./public/CookiesPage";
@@ -358,13 +359,13 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
     onEnterPortal("register");
   };
   const openApply = (programId?: string) => {
-    // Every programme Apply button opens the study-plan step first, except a
-    // short Crashed Course, which goes straight to registration.
+    // Every programme Apply button follows the standard workflow: programme,
+    // learning mode, cohort where applicable, then application.
     // Signed-in applicants go directly to the portal training-plan planner.
     if (typeof programId === "string" && programId.trim()) {
       const id = programId.trim();
       const program = publicPrograms.find((p) => p.id === id);
-      if (program && !isCrashedCourse(program)) {
+      if (program) {
         if (currentUser) {
           try {
             sessionStorage.setItem("aoh-plan-program", id);
@@ -1011,7 +1012,7 @@ export default function PublicMarketingSite({ onEnterPortal }: { onEnterPortal: 
           <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-4 py-5 text-center text-[12px] leading-relaxed text-slate-600 sm:px-6 md:flex-row md:justify-between md:gap-5 md:text-left lg:px-8">
             <p className="max-w-2xl break-words text-balance md:flex-1">{footerCopyright}</p>
             <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 md:w-auto md:shrink-0 md:justify-end">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> Cohort-3 opens Jan 15, 2027</span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><Globe className="h-3.5 w-3.5" /> {(() => { const next = buildTermDates(state).find((e) => e.kind === "opening" || e.kind === "intake"); return next ? `${next.label}: ${formatCalendarDate(next.start)}` : "Academic calendar published online"; })()}</span>
             </div>
           </div>
         </div>

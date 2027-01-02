@@ -15,6 +15,7 @@ import { logActivity } from "@/aoh/lib/activityLog";
 import { applicationEmailMessage, checkApplicationEmail } from "@/aoh/lib/applicationEmail";
 import { fetchState, mergeThemeSettings, mergeWebsiteSettings, persistSettingsPatch, settingsRow, today, uid, type Row } from "@/aoh/data/liveData";
 import type {
+  AcademicCalendarEvent,
   Announcement,
   AppState,
   Assignment,
@@ -39,6 +40,7 @@ import { certificatesApi } from "../lib/certificates";
 import { academicApi } from "../lib/academics";
 import { applyCachedPublicContent, buildPublicSiteSnapshot, savePublicContent } from "../lib/publicContentCache";
 import { PENDING_APPLICATION_STATUSES } from "../lib/applicationStatus";
+import { programmeCategoryOf } from "../lib/programDelivery";
 
 // v5: the roles & permissions migration tightens RLS considerably, so a
 // previous admin's cached profiles/fees/role grants must never leak into
@@ -61,6 +63,7 @@ const LIVE_TABLES = [
   "fee_transactions",
   "certificates",
   "announcements",
+  "academic_calendar_events",
   "system_settings",
   "role_permissions",
 ];
@@ -123,6 +126,11 @@ interface AppContextValue {
   seedCatalogue: () => Promise<string | null>;
   approveApplicant: (id: string) => Promise<string | null>;
   rejectApplicant: (id: string) => Promise<string | null>;
+  /** Stores an intermediate application status in profiles.status. */
+  setApplicantStatus: (id: string, status: "Submitted" | "Under Review" | "Awaiting Payment" | "Payment Verification") => Promise<string | null>;
+  /** Creates or updates one central academic calendar event. */
+  saveAcademicCalendarEvent: (event: Omit<AcademicCalendarEvent, "id"> & { id?: string }) => Promise<string | null>;
+  deleteAcademicCalendarEvent: (id: string) => Promise<string | null>;
   toggleStudentStatus: (id: string) => Promise<string | null>;
   addProgram: (payload: Omit<Program, "id" | "modules"> & { modulesRaw: string }) => Promise<string | null>;
   updateProgram: (id: string, patch: Partial<Program> & { modulesRaw?: string }) => Promise<string | null>;
@@ -190,6 +198,18 @@ function programCodeFor(title: string, fallbackId: string): string {
   // Short id suffix keeps codes unique when two programmes share a title.
   const suffix = (fallbackId || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 4);
   return suffix ? `${clean}-${suffix}` : clean;
+}
+
+const NEW_PROGRAM_COLUMNS = [
+  "programme_category", "course_objectives", "learning_outcomes", "total_learning_hours",
+  "registration_fee", "tuition_sponsored", "tuition_note", "payment_arrangements",
+  "assessment_requirements", "award_type", "instructor_id",
+];
+
+function withoutNewProgramColumns<T extends Record<string, unknown>>(row: T): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row };
+  NEW_PROGRAM_COLUMNS.forEach((key) => delete out[key]);
+  return out;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -320,7 +340,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     void drain();
     const channel = supabase.channel(`portal-live-${sessionUserId ?? "public"}`);
-    const tables = sessionUserId ? LIVE_TABLES : ["programs", "program_modules", "announcements", "system_settings", "blog_posts"];
+    const tables = sessionUserId ? LIVE_TABLES : ["programs", "program_modules", "announcements", "academic_calendar_events", "system_settings", "blog_posts"];
     tables.forEach((table) => {
       channel.on("postgres_changes", { event: "*", schema: "public", table }, () => schedule(800));
     });
@@ -636,13 +656,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           code: programCodeFor(p.title, p.id),
           title: p.title,
           category: p.category,
+          programme_category: p.programmeCategory,
           duration_weeks: p.durationWeeks,
-          tuition: p.tuition,
+          duration_days: p.durationDays ?? null,
+          tuition: 0,
+          registration_fee: p.registrationFee ?? p.tuition ?? 0,
+          tuition_sponsored: true,
+          total_learning_hours: p.totalLearningHours ?? null,
           certification: p.certification,
+          award_type: p.awardType || (p.certification?.toLowerCase().startsWith("diploma") ? "Diploma" : p.certification?.toLowerCase() === "certificate of completion" ? "Certificate of Completion" : "Certificate"),
           description: p.description,
           entry_requirements: p.entryRequirements,
           delivery_modes: p.deliveryModes,
-          study_plan: "Strictly online cohort, blended online/on-site cohort, strictly on-site cohort or self-paced learning",
+          study_plan: "Cohort-based online, blended cohort, physical on-site training or self-paced learning",
         }));
         const { error } = await supabase.from("programs").insert(rows);
         if (error) {
@@ -654,7 +680,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const { error: retryError } = await supabase.from("programs").insert(noCodeRows);
             if (retryError) return migrationHint(retryError.message, "Programme catalogue");
           } else {
-            const baseRows = rows.map(({ delivery_modes: _modes, study_plan: _plan, ...rest }) => rest);
+            const baseRows = rows.map(({ delivery_modes: _modes, study_plan: _plan, programme_category: _pc, registration_fee: _rf, tuition_sponsored: _ts, total_learning_hours: _th, award_type: _at, ...rest }) => rest);
             const { error: retryError } = await supabase.from("programs").insert(baseRows);
             if (retryError) {
               if (/code/i.test(retryError.message) && /does not exist|schema cache|Could not find/i.test(retryError.message)) {
@@ -701,6 +727,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return null;
         } catch (err) { return err instanceof Error ? err.message : 'Decline could not be saved. Please retry.'; }
       },
+      setApplicantStatus: async (id, status) => {
+        try {
+          const { data, error } = await supabase.from('profiles')
+            .update({ status, note: `Application status: ${status}` })
+            .eq('id', id).eq('role', 'Student').select('id,status').single();
+          if (error) return `Status update failed: ${error.message}`;
+          if (!data) return 'Status was not saved. Refresh the account and retry.';
+          setState((s) => ({ ...s, users: s.users.map((u) => u.id === id ? { ...u, status: status as User["status"], note: `Application status: ${status}` } : u) }));
+          return null;
+        } catch (err) { return err instanceof Error ? err.message : 'Status could not be saved. Please retry.'; }
+      },
+      saveAcademicCalendarEvent: async (event) => {
+        const row = {
+          title: event.title.trim(),
+          kind: event.kind,
+          start_date: event.startDate,
+          end_date: event.endDate || event.startDate,
+          note: event.note.trim(),
+          audience: event.audience,
+          published: event.published,
+          sort_order: event.sortOrder,
+          updated_at: new Date().toISOString(),
+        };
+        if (!row.title) return "Enter a calendar title.";
+        if (!row.start_date) return "Choose a start date.";
+        if (row.end_date < row.start_date) return "The end date must be on or after the start date.";
+        try {
+          const result = event.id
+            ? await supabase.from('academic_calendar_events').update(row).eq('id', event.id).select('id')
+            : await supabase.from('academic_calendar_events').insert(row).select('id');
+          if (result.error) return migrationHint(result.error.message, "Academic calendar");
+          if (!result.data?.length) return "Calendar event was not saved. Check your permissions.";
+          await refresh();
+          return null;
+        } catch (err) { return err instanceof Error ? err.message : 'Calendar event could not be saved.'; }
+      },
+      deleteAcademicCalendarEvent: async (id) => {
+        try {
+          const { data, error } = await supabase.from('academic_calendar_events').delete().eq('id', id).select('id');
+          if (error) return migrationHint(error.message, "Academic calendar");
+          if (!data?.length) return "Nothing was deleted. Check your permissions.";
+          await refresh();
+          return null;
+        } catch (err) { return err instanceof Error ? err.message : 'Calendar event could not be deleted.'; }
+      },
       toggleStudentStatus: async (id) => {
         const user = state.users.find((u) => u.id === id);
         const status: User["status"] = user?.status === "Active" ? "Suspended" : "Active";
@@ -730,22 +801,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
               summary: summary.join(" | "),
             };
           });
-        const program: Program = { ...rest, id, modules };
+        const programmeCategory = program.programmeCategory || programmeCategoryOf(program);
+        const registrationFee = program.registrationFee ?? program.tuition ?? 0;
+        const program: Program = {
+          ...rest,
+          id,
+          modules,
+          programmeCategory,
+          registrationFee,
+          tuition: program.tuitionSponsored === false ? (program.tuition ?? 0) : 0,
+        };
         try {
           const programCode = programCodeFor(program.title, id);
+          const awardType = program.awardType || (program.certification?.toLowerCase().startsWith("diploma") ? "Diploma" : program.certification?.toLowerCase() === "certificate of completion" ? "Certificate of Completion" : "Certificate");
           const full = {
             id,
             code: programCode,
             name: program.title,
             title: program.title,
             category: program.category,
+            programme_category: programmeCategory,
+            skill_category: program.skillCategory || null,
             duration_weeks: program.durationWeeks,
             duration_days: program.durationDays ?? null,
+            total_learning_hours: program.totalLearningHours ?? null,
             tuition: program.tuition,
+            registration_fee: registrationFee,
+            tuition_sponsored: program.tuitionSponsored ?? true,
+            tuition_note: program.tuitionNote || "Tuition is sponsored by AFRICA OF HOPE. Students pay only the registration package shown for their programme.",
+            payment_arrangements: program.paymentArrangements || "Reserve your seat with 50% of the registration package and pay the balance before classes begin. Every payment is receipted in the student portal.",
+            assessment_requirements: program.assessmentRequirements || "Complete all weekly modules, assignments, self-assessments and the final assessment. Attendance is required where applicable.",
+            course_objectives: program.objectives || `Equip learners with practical, job-ready skills in ${program.title} through guided lessons, applied practice and assessment.`,
+            learning_outcomes: program.learningOutcomes || `On completion, learners can explain the core concepts of ${program.title}, complete practical tasks to the required standard, and apply the skills in professional and community settings.`,
+            award_type: awardType,
+            instructor_id: program.instructorId || null,
             certification: program.certification,
             description: program.description,
             entry_requirements: program.entryRequirements,
             delivery_modes: program.deliveryModes?.length ? program.deliveryModes : [],
+            self_paced_enabled: program.selfPacedEnabled ?? false,
+            self_paced_requires_approval: program.selfPacedRequiresApproval ?? false,
             study_plan: program.studyPlan || null,
             image_url: program.imageUrl || null,
             published: program.published ?? true,
@@ -753,6 +848,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             expires_at: program.expiresAt ?? null,
           };
           let res = await supabase.from("programs").insert(full);
+          if (res.error && NEW_PROGRAM_COLUMNS.some((key) => res.error!.message.includes(key))) {
+            res = await supabase.from("programs").insert(withoutNewProgramColumns(full));
+          }
           // Duplicate code (two programmes, same title): retry once with a unique suffix.
           if (res.error && /duplicate|unique/i.test(res.error.message) && /code/i.test(res.error.message)) {
             const retryCode = programCodeFor(`${program.title} ${id.slice(0, 8)}`, id);
@@ -843,9 +941,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
             row.name = rest.title;
           }
           if (rest.category !== undefined) row.category = rest.category;
+          if (rest.programmeCategory !== undefined) row.programme_category = rest.programmeCategory;
+          if (rest.skillCategory !== undefined) row.skill_category = rest.skillCategory || null;
           if (rest.durationWeeks !== undefined) row.duration_weeks = rest.durationWeeks;
           if (rest.durationDays !== undefined) row.duration_days = rest.durationDays ?? null;
-          if (rest.tuition !== undefined) row.tuition = rest.tuition;
+          if (rest.totalLearningHours !== undefined) row.total_learning_hours = rest.totalLearningHours ?? null;
+          if (rest.registrationFee !== undefined) {
+            row.registration_fee = rest.registrationFee;
+            if (rest.tuition === undefined) row.tuition = 0;
+          }
+          if (rest.tuition !== undefined) {
+            if (rest.registrationFee === undefined) row.registration_fee = rest.tuition;
+            row.tuition = rest.registrationFee !== undefined ? rest.tuition : 0;
+          }
+          if (rest.tuitionSponsored !== undefined) row.tuition_sponsored = rest.tuitionSponsored;
+          if (rest.tuitionNote !== undefined) row.tuition_note = rest.tuitionNote;
+          if (rest.paymentArrangements !== undefined) row.payment_arrangements = rest.paymentArrangements;
+          if (rest.assessmentRequirements !== undefined) row.assessment_requirements = rest.assessmentRequirements;
+          if (rest.objectives !== undefined) row.course_objectives = rest.objectives;
+          if (rest.learningOutcomes !== undefined) row.learning_outcomes = rest.learningOutcomes;
+          if (rest.awardType !== undefined) row.award_type = rest.awardType;
+          if (rest.instructorId !== undefined) row.instructor_id = rest.instructorId || null;
           if (rest.certification !== undefined) row.certification = rest.certification;
           if (rest.description !== undefined) row.description = rest.description;
           if (rest.entryRequirements !== undefined) row.entry_requirements = rest.entryRequirements;
@@ -860,6 +976,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (!Object.keys(row).length && !nextModules) return null;
           if (Object.keys(row).length) {
             let res = await supabase.from("programs").update(row).eq("id", id);
+            if (res.error && NEW_PROGRAM_COLUMNS.some((key) => res.error!.message.includes(key))) {
+              res = await supabase.from("programs").update(withoutNewProgramColumns(row)).eq("id", id);
+            }
             if (res.error && /code/i.test(res.error.message) && /does not exist|schema cache|Could not find/i.test(res.error.message)) {
               const { code: _c, ...legacy } = row;
               if (Object.keys(legacy).length) res = await supabase.from("programs").update(legacy).eq("id", id);
@@ -954,6 +1073,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             start_date: cohort.startDate,
             end_date: cohort.endDate,
             room: cohort.room,
+            learning_mode: cohort.learningMode || null,
+            intake_name: cohort.intakeName || null,
+            intake_number: cohort.intakeNumber || null,
+            session_schedule: cohort.sessionSchedule || null,
+            registration_deadline: cohort.registrationDeadline || null,
           });
           if (error) return migrationHint(error.message, "Cohorts");
           if (cohort.studentIds.length) {
@@ -982,6 +1106,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (payload.startDate !== undefined) row.start_date = payload.startDate;
           if (payload.endDate !== undefined) row.end_date = payload.endDate;
           if (payload.room !== undefined) row.room = payload.room;
+          if (payload.learningMode !== undefined) row.learning_mode = payload.learningMode || null;
+          if (payload.intakeName !== undefined) row.intake_name = payload.intakeName || null;
+          if (payload.intakeNumber !== undefined) row.intake_number = payload.intakeNumber || null;
+          if (payload.sessionSchedule !== undefined) row.session_schedule = payload.sessionSchedule || null;
+          if (payload.registrationDeadline !== undefined) row.registration_deadline = payload.registrationDeadline || null;
           if (Object.keys(row).length) {
             const { error } = await supabase.from("cohorts").update(row).eq("id", id);
             if (error) return migrationHint(error.message, "Cohorts");

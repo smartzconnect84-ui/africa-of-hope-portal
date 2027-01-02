@@ -17,7 +17,7 @@ const SIX_MONTH = { category: "Six-Month Courses", weeks: 26, fee: 45 } as const
 const THREE_MONTH = { category: "Three-Month Courses", weeks: 13, fee: 30 } as const;
 const ONE_MONTH = { category: "One-Month Courses", weeks: 4, fee: 10 } as const;
 const TWO_WEEK = { category: "Two-Week Courses", weeks: 2, fee: 5 } as const;
-const CRASH = { category: "Crashed Course", weeks: 1, fee: 0 } as const;
+const CRASH = { category: "Intensive Short Courses", weeks: 1, fee: 0 } as const;
 
 function makeCrash(
   id: string,
@@ -30,9 +30,13 @@ function makeCrash(
     id,
     title,
     category: CRASH.category,
+    programmeCategory: "Intensive Short Courses",
     durationWeeks: CRASH.weeks,
     durationDays: 3,
     tuition: CRASH.fee,
+    registrationFee: CRASH.fee,
+    totalLearningHours: 18,
+    tuitionSponsored: true,
     certification: "Certificate of Completion",
     description,
     entryRequirements,
@@ -55,8 +59,12 @@ function make(
     id,
     title,
     category: track.category,
+    programmeCategory: track.weeks >= 24 ? "Extended Professional Programmes" : "Short Certificate Programmes",
     durationWeeks: track.weeks,
-    tuition: track.fee,
+    tuition: 0,
+    registrationFee: track.fee,
+    totalLearningHours: track.weeks * 4,
+    tuitionSponsored: true,
     certification,
     description,
     entryRequirements:
@@ -79,27 +87,27 @@ function make(
  * is empty or unreadable, so the public site always shows real courses.
  */
 export const CATALOG_2026: Program[] = [
-  // ── Crashed courses · 3 days · free ──────────────────────────────
+  // ── Intensive Short Courses · 3 days · free ─────────────────────
   makeCrash(
     "cat-crash-finance",
     "Financial Literacy",
     "A free 3-day online training on smart money management, budgeting, saving, investing and building multiple income streams.",
     "Open to everyone. Join with a smartphone or laptop and an internet connection.",
-    "Strictly online crash course via WhatsApp/Google Meet · 6:00 PM – 8:00 PM daily for 3 days.",
+    "Short online intensive course · 6:00 PM – 8:00 PM daily for 3 days.",
   ),
   makeCrash(
     "cat-crash-leadership",
     "Leadership and Management",
     "A free 3-day online training in effective leadership, strategic management, team building, decision-making and organisational growth.",
     "Open to aspiring leaders, entrepreneurs, students, professionals, NGO and community workers, managers and supervisors. Join with a smartphone or laptop and an internet connection.",
-    "Strictly online crash course · 7:00 PM – 9:00 PM daily for 3 days.",
+    "Short online intensive course · 7:00 PM – 9:00 PM daily for 3 days.",
   ),
   makeCrash(
     "cat-crash-branding",
     "Social Media Branding for Business",
     "A practical 3-day online training on building a strong online presence, creating engaging content, growing an audience and promoting a business on social media.",
     "Open to entrepreneurs, business owners, students, professionals and anyone who wants to promote a business online. Join with a smartphone or laptop and an internet connection.",
-    "Strictly online crash course · 5:00 PM – 7:00 PM daily for 3 days.",
+    "Short online intensive course · 5:00 PM – 7:00 PM daily for 3 days.",
   ),
 
   // ── Six-month courses · REG 45 US$ ───────────────────────────────

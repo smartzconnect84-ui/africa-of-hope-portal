@@ -80,11 +80,11 @@ export default function CompletionCertificates() {
       state.websiteSettings,
     );
 
-  const claim = async (programId: string, title: string) => {
+  const claim = async (programId: string, title: string, award: string) => {
     if (!currentUser) return;
     setClaimingId(programId);
     try {
-      const cert = await issueCertificate(currentUser.id, programId, "Pass");
+      const cert = await issueCertificate(currentUser.id, programId, "Pass", award || "Certificate of Completion");
       if (cert.status === "Pending Approval") {
         setPendingPrograms((prev) => new Set(prev).add(programId));
         toast.success("Certificate request submitted. The CEO and Director of Education must approve it before you can view or download it.");
@@ -190,7 +190,7 @@ export default function CompletionCertificates() {
                 <Button
                   className="mt-4 w-full bg-emerald-700 hover:bg-emerald-800"
                   disabled={claimingId === program.id}
-                  onClick={() => void claim(program.id, program.title)}
+                  onClick={() => void claim(program.id, program.title, program.certification || program.awardTitle || "Certificate of Completion")}
                 >
                   {claimingId === program.id ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Award className="mr-1.5 h-4 w-4" />}
                   {claimingId === program.id ? "Submitting…" : "Claim my certificate"}

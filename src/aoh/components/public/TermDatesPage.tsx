@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { BookOpen, CalendarDays, CalendarPlus, Clock3, Sparkles } from "lucide-react";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
-import { buildTermDates, COHORT_3_OPENING_DATE, downloadIcs, googleCalendarUrl } from "@/aoh/lib/termDates";
+import { buildTermDates, downloadIcs, googleCalendarUrl } from "@/aoh/lib/termDates";
+import { calendarKindLabel, formatCalendarDate } from "@/aoh/lib/academicCalendar";
 import { PageHeroImage } from "./PageImage";
 
 function useCountdown(target: string): { days: number; hours: number; mins: number; secs: number } {
@@ -21,20 +22,14 @@ function useCountdown(target: string): { days: number; hours: number; mins: numb
   };
 }
 
-/** Public 2027/2028 term-dates page with the Cohort-3 countdown and calendar links. */
+/** Public academic calendar driven by the central calendar records. */
 export default function TermDatesPage({ onApply }: { onApply: () => void }) {
   const { state } = useApp();
   const entries = useMemo(() => buildTermDates(state), [state]);
-  const opening = entries[0];
-  const count = useCountdown(COHORT_3_OPENING_DATE);
-  const openingDate = new Date(`${COHORT_3_OPENING_DATE}T12:00:00`);
-  const openingLabel = openingDate.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  const opened = Date.now() >= new Date(`${COHORT_3_OPENING_DATE}T08:00:00`).getTime();
+  const opening = entries.find((e) => e.kind === "opening") ?? entries.find((e) => e.kind === "intake") ?? entries[0];
+  const count = useCountdown(opening?.start ?? "");
+  const openingLabel = opening ? formatCalendarDate(opening.start) : "Published soon";
+  const opened = opening ? Date.now() >= new Date(`${opening.start}T08:00:00`).getTime() : false;
 
   return (
     <div className="min-h-[70dvh] bg-[#f6f8f7]">
@@ -54,49 +49,42 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
             transition={{ duration: 0.5, delay: 0.08 }}
             className="mt-4 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl"
           >
-            Term dates &amp; Cohort-3 opening.
+            Academic calendar, term dates &amp; intakes.
           </motion.h1>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.16 }}
-            className="mt-8 max-w-xl rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md"
-            role="timer"
-            aria-label={`Countdown to Cohort-3 opening on ${openingLabel}`}
-          >
-            <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
-              {opened ? "Cohort-3 is now open" : "Official school opening · Cohort-3"}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-emerald-50">{openingLabel}</p>
-            <p className="mt-1 text-xs leading-5 text-emerald-100/85">
-              All cohort-based learning and blended physical learning open on this date for every course as Cohort-3.
-            </p>
-            <div className="mt-4 grid grid-cols-4 gap-2 text-center" aria-hidden="true">
-              {[
-                [count.days, "Days"],
-                [count.hours, "Hours"],
-                [count.mins, "Mins"],
-                [count.secs, "Secs"],
-              ].map(([v, l]) => (
-                <div key={l as string} className="rounded-xl bg-emerald-950/60 px-2 py-3">
-                  <p className="text-2xl font-bold tabular-nums">{v}</p>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-200">{l}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button type="button" onClick={onApply} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">Apply now</Button>
-              <Button type="button" variant="outline" className="border-white/25 !bg-white/10 text-white hover:!bg-white/20" onClick={() => opening && downloadIcs(opening)}>
-                <CalendarPlus data-icon="inline-start" /> Add to calendar (.ics)
-              </Button>
-              {opening && (
+          {opening && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.16 }}
+              className="mt-8 max-w-xl rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md"
+              role="timer"
+              aria-label={`Countdown to ${opening.label} on ${openingLabel}`}
+            >
+              <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
+                {opened ? "This date is now open" : opening.label}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-emerald-50">{openingLabel}</p>
+              <p className="mt-1 text-xs leading-5 text-emerald-100/85">{opening.note}</p>
+              <div className="mt-4 grid grid-cols-4 gap-2 text-center" aria-hidden="true">
+                {[[count.days, "Days"], [count.hours, "Hours"], [count.mins, "Mins"], [count.secs, "Secs"]].map(([v, l]) => (
+                  <div key={l as string} className="rounded-xl bg-emerald-950/60 px-2 py-3">
+                    <p className="text-2xl font-bold tabular-nums">{v}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-200">{l}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button type="button" onClick={onApply} className="bg-amber-400 text-emerald-950 hover:bg-amber-300">Apply now</Button>
+                <Button type="button" variant="outline" className="border-white/25 !bg-white/10 text-white hover:!bg-white/20" onClick={() => downloadIcs(opening)}>
+                  <CalendarPlus data-icon="inline-start" /> Add to calendar (.ics)
+                </Button>
                 <a href={googleCalendarUrl(opening)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-emerald-50 underline decoration-amber-300/60 underline-offset-4 hover:text-white">
                   Google Calendar
                 </a>
-              )}
-            </div>
-          </motion.div>
+              </div>
+            </motion.div>
+          )}
 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -105,7 +93,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
             className="mt-4 flex max-w-xl items-start gap-2.5 rounded-xl border border-amber-300/30 bg-emerald-950/40 px-4 py-3 text-sm leading-6 text-emerald-50"
           >
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
-            <p><span className="font-semibold text-amber-300">Self-paced learning is open now.</span> Apply and start immediately — no wait for the school opening.</p>
+            <p><span className="font-semibold text-amber-300">Self-paced learning is open now.</span> Self-paced students follow an approved individual plan and are not assigned to fixed semester dates.</p>
           </motion.div>
         </div>
       </section>
@@ -114,9 +102,10 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
       <section className="mx-auto max-w-6xl px-4 py-5 sm:py-6">
         <div className="mb-6 grid gap-3 rounded-2xl border border-emerald-900/10 bg-white p-5 sm:grid-cols-2">
           <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-900/10">
-            <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Cohort-based &amp; blended learning — opens {openingLabel}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Cohort-based and blended learning</p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              The school officially opens on <strong>{openingLabel}</strong> for all cohort-based learning and blended physical learning. This opening is <strong>Cohort-3 for all courses</strong>.
+              {opening ? <><strong>{opening.label}</strong> opens on <strong>{openingLabel}</strong>. </> : null}
+              Cohort start dates, semester dates and registration deadlines are published below. Your cohort schedule is confirmed in your portal.
             </p>
           </div>
           <div className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-900/10">
@@ -124,7 +113,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
               <BookOpen className="h-4 w-4" aria-hidden="true" /> Self-paced learning — open now
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Self-paced students can apply and start immediately. Choose any 2 days from Monday to Saturday and study 2 hours daily. Every training plan is still submitted for administrative approval.
+              Self-paced students can apply and start after training-plan approval. Choose any 2 days from Monday to Saturday and study 2 hours daily. No cohort or fixed semester schedule is assigned.
             </p>
           </div>
         </div>
@@ -132,12 +121,12 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
           {entries.map((e) => (
             <article key={e.id} className="aoh-card aoh-glass flex h-full flex-col rounded-2xl border border-emerald-900/10 p-5 shadow-sm">
               <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-emerald-700">
-                <CalendarDays className="h-3.5 w-3.5" /> Intake
+                <CalendarDays className="h-3.5 w-3.5" /> {calendarKindLabel(e.kind)}
               </p>
               <h2 className="mt-2 text-base font-semibold text-emerald-950">{e.label}</h2>
               <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-600">
                 <Clock3 className="h-3.5 w-3.5 text-emerald-700" />
-                {new Date(`${e.start}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                {formatCalendarDate(e.start)}{e.end !== e.start ? ` – ${formatCalendarDate(e.end)}` : ""}
               </p>
               <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{e.note}</p>
               <div className="mt-4 flex flex-wrap gap-2 border-t border-emerald-900/10 pt-3">
@@ -150,7 +139,7 @@ export default function TermDatesPage({ onApply }: { onApply: () => void }) {
           ))}
         </div>
         <p className="mt-6 text-center text-xs text-slate-500">
-          Official opening: {openingLabel} · Cohort-3 for all cohort-based learning and blended physical learning. Self-paced learning is open now and starts immediately.
+          Dates are published from the central academic calendar. Self-paced learning follows each student&apos;s approved individual plan.
         </p>
       </section>
     </div>

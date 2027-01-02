@@ -1343,7 +1343,8 @@ export default function SelfPacedLearning() {
                         toast.error("All weekly modules must be completed before issuing a certificate.");
                         return;
                       }
-                      const cert = await issueCertificate(p.userId, p.programId, "", "Certificate of Completion", new Date().toISOString().slice(0, 10));
+                      const award = programById.get(p.programId)?.certification || programById.get(p.programId)?.awardType || "Certificate of Completion";
+                      const cert = await issueCertificate(p.userId, p.programId, "", award, new Date().toISOString().slice(0, 10));
                       toast.success(cert.status === "Pending Approval"
                         ? "Certificate submitted for CEO and Director of Education approval."
                         : `Certificate ${cert.serial} issued.`);

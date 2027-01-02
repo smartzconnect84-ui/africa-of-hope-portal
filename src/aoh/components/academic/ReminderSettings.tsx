@@ -7,6 +7,7 @@ import OneSignalPanel from "@/aoh/components/notifications/OneSignalPanel";
 import { Button } from "@/aoh/components/ui/button";
 import { panelClass } from "../Navigation";
 import { cn } from "@/aoh/lib/utils";
+import { registrationFeeOf } from "@/aoh/lib/programDelivery";
 
 const FRESH_ANNOUNCEMENT_MS = 48 * 60 * 60 * 1000;
 
@@ -67,10 +68,10 @@ export default function ReminderSettings({ showPushPanel = true }: { showPushPan
 
     // Fee balance: remind before the cohort start date while a balance is open.
     const cohort = state.cohorts.find((c) => c.id === currentUser.cohortIds[0]);
-    const tuition = currentUser.programIds.reduce(
-      (total, pid) => total + (state.programs.find((p) => p.id === pid)?.tuition ?? 0),
-      0,
-    );
+    const tuition = currentUser.programIds.reduce((total, pid) => {
+      const program = state.programs.find((p) => p.id === pid);
+      return total + (program ? registrationFeeOf(program) : 0);
+    }, 0);
     const paid = state.fees.filter((f) => f.studentId === currentUser.id).reduce((sum, f) => sum + f.amount, 0);
     const balance = Math.max(tuition - paid, 0);
     if (cohort?.startDate && balance > 0) {

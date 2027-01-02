@@ -1,13 +1,19 @@
-import type { DeliveryMode, Program, SystemSettings } from "@/aoh/types";
+import type { DeliveryMode, Program, ProgrammeCategory, SystemSettings } from "@/aoh/types";
 
 export const DELIVERY_MODES: DeliveryMode[] = ["online", "blended", "onsite"];
 
+export const PROGRAMME_CATEGORIES: ProgrammeCategory[] = [
+  "Intensive Short Courses",
+  "Short Certificate Programmes",
+  "Extended Professional Programmes",
+];
+
 /**
  * Institutional training-schedule rules (WAT):
- *  · strictly online  → 2 h per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat)
- *  · blended          → 1 online day (Mon–Thu) + compulsory Friday 2:00–4:00 PM on-site
- *  · strictly on-site → every Saturday, 10:00 AM – 4:00 PM at Monrovia or BoysTown Training Site
- *  · self-paced       → any 2 days Mon–Sat, 2 hours daily (4 hours weekly), no live classes
+ *  · online cohort     → 2 h per session, 2 days a week (Mon & Wed, Tue & Thu, or Fri & Sat)
+ *  · blended cohort    → 1 online day (Mon–Thu) + compulsory Friday 2:00–4:00 PM on-site
+ *  · physical on-site  → every Saturday, 10:00 AM – 4:00 PM at Monrovia or BoysTown Training Site
+ *  · self-paced        → any 2 days Mon–Sat, 2 hours daily (4 hours weekly), uploaded materials
  */
 export const DELIVERY_META: Record<DeliveryMode, {
   label: string;
@@ -17,24 +23,24 @@ export const DELIVERY_META: Record<DeliveryMode, {
   planNote: string;
 }> = {
   online: {
-    label: "Strictly Online Cohort-Based",
+    label: "Cohort-Based Learning (Online)",
     short: "Online cohort",
     schedule: "2 hours per session · 2 days a week",
-    description: "Strictly online live cohort classes: 2 hours per session, 2 days a week — Monday & Wednesday, Tuesday & Thursday, or Friday & Saturday — with a Morning (9–11 AM), Afternoon (2–4 PM) or Evening (6–8 PM) session.",
+    description: "Cohort-based online learning: 2 hours per session, 2 days a week — Monday & Wednesday, Tuesday & Thursday, or Friday & Saturday — with a Morning (9–11 AM), Afternoon (2–4 PM) or Evening (6–8 PM) session.",
     planNote: "Attend online for 2 hours, twice a week, from any location with a phone or laptop and a data bundle. Choose an approved day pair and session in your training plan for administrative approval.",
   },
   blended: {
-    label: "Blended Online/On-Site Cohort-Based",
+    label: "Cohort-Based Learning (Blended)",
     short: "Blended cohort",
     schedule: "2 h online (1 day, Mon–Thu) + compulsory Friday 2:00–4:00 PM on-site",
     description: "Blended cohort learning: one 2-hour online session (Monday–Thursday) plus compulsory physical training every Friday, 2:00–4:00 PM, at the Monrovia or BoysTown Training Site. Available to Monrovia and BoysTown residents.",
     planNote: "Learn online one day a week and attend physical training every Friday, 2:00–4:00 PM, at your chosen site. Friday attendance is compulsory and cannot be opted out.",
   },
   onsite: {
-    label: "Strictly On-Site Cohort-Based",
+    label: "Physical On-Site Training",
     short: "On-site cohort",
     schedule: "Every Saturday · 10:00 AM – 4:00 PM (6 hours)",
-    description: "Strictly physical cohort training every Saturday, 10:00 AM – 4:00 PM, at the Monrovia Training Site or the BoysTown Training Site. No online session is required.",
+    description: "Physical on-site cohort training every Saturday, 10:00 AM – 4:00 PM, at the Monrovia Training Site or the BoysTown Training Site. No online session is required.",
     planNote: "Attend on-site every Saturday, 10:00 AM – 4:00 PM, at your selected training site. Site availability is controlled by the administrator.",
   },
 };
@@ -44,7 +50,7 @@ export const SELF_PACED_META = {
   label: "Self-Paced Learning",
   short: "Self-paced",
   schedule: "Any 2 days (Mon–Sat) · 2 hours daily · 4 hours weekly",
-  description: "Strictly online self-paced study: choose any two days from Monday to Saturday and a 2-hour daily study window (4 hours weekly). No mandatory live classes — videos, audio, manuals, reading materials, assessments and weekly module progression.",
+  description: "Strictly online self-paced study: choose any two days from Monday to Saturday and a 2-hour daily study window (4 hours weekly). No mandatory live classes — uploaded videos, audio, manuals, reading materials, assessments and weekly module progression.",
   planNote: "Choose any two days (not Sunday), confirm a 2-hour daily commitment and submit your plan. After approval you are enrolled in the Self-Paced Student List and get immediate access to the course materials.",
 } as const;
 
@@ -61,10 +67,34 @@ export function selfPacedLine(): string {
   return `${SELF_PACED_META.label} · ${SELF_PACED_META.schedule}`;
 }
 
-/** Special short courses use the Crashed Course category and run for 3–7 days. */
-export function isCrashedCourse(program: Pick<Program, "category"> | null | undefined): boolean {
-  return (program?.category ?? "").trim().toLowerCase() === "crashed course";
+/** Organisational category of a programme, derived from duration when not explicitly stored. */
+export function programmeCategoryOf(
+  program: (Pick<Program, "programmeCategory"> & Partial<Pick<Program, "category" | "durationDays" | "durationWeeks">>) | null | undefined,
+): ProgrammeCategory {
+  if (!program) return "Short Certificate Programmes";
+  const saved = (program.programmeCategory ?? "").trim();
+  if (PROGRAMME_CATEGORIES.includes(saved as ProgrammeCategory)) return saved as ProgrammeCategory;
+  const legacy = (program.category ?? "").trim().toLowerCase();
+  if (legacy === "intensive short courses" || legacy === "crashed course") return "Intensive Short Courses";
+  if ((program.durationDays ?? 0) >= 3 && (program.durationDays ?? 0) <= 7) return "Intensive Short Courses";
+  if ((program.durationWeeks ?? 0) >= 24) return "Extended Professional Programmes";
+  return "Short Certificate Programmes";
 }
+
+/** Special short courses run for 3–7 days and sit in the Intensive Short Courses category. */
+export function isIntensiveShortCourse(
+  program: (Pick<Program, "category"> & Partial<Pick<Program, "programmeCategory" | "durationDays">>) | null | undefined,
+): boolean {
+  if (!program) return false;
+  const category = (program.category ?? "").trim().toLowerCase();
+  if (category === "intensive short courses" || category === "crashed course") return true;
+  if ((program.programmeCategory ?? "").trim() === "Intensive Short Courses") return true;
+  const days = program.durationDays ?? 0;
+  return days >= 3 && days <= 7;
+}
+
+/** @deprecated Use isIntensiveShortCourse. Kept for older imports. */
+export const isCrashedCourse = isIntensiveShortCourse;
 
 /** Closed by an admin, or the expiry date/time has passed. */
 export function isProgramClosed(program: Pick<Program, "closed" | "expiresAt"> | null | undefined): boolean {
@@ -93,7 +123,7 @@ export function scheduleLabel(mode: DeliveryMode): string {
   return DELIVERY_META[mode].schedule;
 }
 
-/** "Strictly Online Cohort-Based · 2 hours per session · 2 days a week" used on cards, offers and admin records. */
+/** "Cohort-Based Learning (Online) · 2 hours per session · 2 days a week" used on cards, offers and admin records. */
 export function scheduleLine(mode: DeliveryMode): string {
   return `${DELIVERY_META[mode].label} · ${DELIVERY_META[mode].schedule}`;
 }
@@ -126,6 +156,16 @@ export function moneyLabel(amount: number, settings: Pick<SystemSettings, "curre
   return `${currency}${value}`;
 }
 
+/** Registration package amount. Older records stored it in `tuition`; new records use `registrationFee`. */
+export function registrationFeeOf(program: Pick<Program, "tuition"> & Partial<Pick<Program, "registrationFee">>): number {
+  const value = program.registrationFee ?? program.tuition ?? 0;
+  return Number.isFinite(Number(value)) ? Number(value) : 0;
+}
+
+export function awardTitle(program: Pick<Program, "certification"> & Partial<Pick<Program, "awardType">>): string {
+  return (program.certification || program.awardType || "Certificate of Completion").trim();
+}
+
 export interface CostSummary {
   /** Registration / reservation package (the programme's only fixed charge). */
   registration: string;
@@ -137,15 +177,23 @@ export interface CostSummary {
 }
 
 export function costSummary(
-  program: Pick<Program, "tuition">,
+  program: Pick<Program, "tuition"> & Partial<Pick<Program, "registrationFee" | "tuitionNote" | "tuitionSponsored" | "paymentArrangements">>,
   settings: Pick<SystemSettings, "currency">,
 ): CostSummary {
+  const fee = registrationFeeOf(program);
+  const tuitionNote = (program.tuitionNote ?? "").trim();
+  const tuition =
+    tuitionNote ||
+    (program.tuitionSponsored === false
+      ? moneyLabel(program.tuition, settings)
+      : "Tuition-free (sponsored seat)");
   return {
-    registration: moneyLabel(program.tuition, settings),
-    registrationAmount: program.tuition,
-    tuition: "Tuition-free (sponsored seat)",
+    registration: moneyLabel(fee, settings),
+    registrationAmount: fee,
+    tuition,
     payment:
-      "Reserve your seat with 50% of the registration package; the balance before classes begin. Every payment is receipted in your portal.",
+      (program.paymentArrangements ?? "").trim() ||
+      "Reserve your seat with 50% of the registration package; pay the balance before classes begin. Every payment is receipted in your portal.",
     extras: "Own smartphone or laptop, plus a data bundle for online lessons or a transport budget for campus days.",
   };
 }
@@ -159,7 +207,7 @@ export function studyPlanLine(
     program?.title,
     mode ? DELIVERY_META[mode].label : null,
     mode ? DELIVERY_META[mode].schedule : null,
-    program?.durationWeeks ? durationLabel(program) : null,
+    program?.durationWeeks || program?.durationDays ? durationLabel(program!) : null,
   ];
   return parts.filter(Boolean).join(" · ");
 }
@@ -172,12 +220,6 @@ export function modesPresent(programs: Program[]): DeliveryMode[] {
 }
 
 /** Duration buckets used to group the catalogue by training length. */
-export function durationBucket(program: Pick<Program, "durationWeeks" | "category">): string {
-  if (program.category?.trim()) return program.category.trim();
-  const weeks = program.durationWeeks;
-  const months = durationInMonths(program);
-  if (!weeks || weeks <= 3) return "Two-Week Courses";
-  if (months >= 6) return "Six-Month Courses";
-  if (months >= 3) return "Three-Month Courses";
-  return "One-Month Courses";
+export function durationBucket(program: Pick<Program, "durationWeeks" | "category"> & Partial<Pick<Program, "programmeCategory" | "durationDays">>): string {
+  return programmeCategoryOf(program);
 }

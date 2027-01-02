@@ -124,6 +124,9 @@ export default function EngagementInbox() {
             registration_fee: p.registrationFee,
             education: p.educationLevel,
             intake: p.intake,
+            cohort_id: p.cohortId ?? "",
+            programme_category: p.programmeCategory ?? "",
+            award_title: p.awardTitle ?? "",
             notes: p.notes,
             status: p.status,
             submitted: p.createdAt,
@@ -250,9 +253,10 @@ export default function EngagementInbox() {
                       <p className="text-xs text-slate-500">{p.educationLevel || "Education level not given"}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="capitalize text-slate-800">{p.mode === "onsite" ? "Strictly On-Site Cohort-Based" : p.mode === "blended" ? "Blended Online/On-Site Cohort-Based" : "Strictly Online Cohort-Based"}</p>
+                      <p className="capitalize text-slate-800">{p.mode === "onsite" ? "Physical On-Site Training" : p.mode === "blended" ? "Cohort-Based Learning (Blended)" : p.duration.includes("Self-Paced") ? "Self-Paced Learning" : "Cohort-Based Learning (Online)"}</p>
                       <p className="text-xs text-slate-500">{p.duration}</p>
                       <p className="text-xs text-slate-500">{p.intake}</p>
+                      {p.awardTitle && <p className="text-xs text-slate-500">Award: {p.awardTitle}</p>}
                     </td>
                     <td className="px-4 py-3 text-slate-800">{p.registrationFee}</td>
                     <td className="px-4 py-3 text-xs text-slate-500">

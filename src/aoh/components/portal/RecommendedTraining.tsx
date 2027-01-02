@@ -4,7 +4,7 @@ import { SectionHeader, EmptyState, panelClass } from "../Navigation";
 import { Input } from "@/aoh/components/ui/input";
 import { useApp } from "../../context/AppContext";
 import { loadBusinesses, loadVacancies, type AlumniBusiness, type Vacancy } from "@/aoh/lib/opportunityBoard";
-import { durationLabel } from "@/aoh/lib/programDelivery";
+import { durationLabel, registrationFeeOf } from "@/aoh/lib/programDelivery";
 
 type Tab = "courses" | "vacancies" | "businesses";
 
@@ -126,7 +126,7 @@ export default function RecommendedTraining() {
                   {durationLabel(p)}
                   {p.deliveryModes?.length ? ` · ${p.deliveryModes.join(" / ")}` : ""}
                   {p.certification ? ` · ${p.certification}` : ""}
-                  {typeof p.tuition === "number" ? ` · $${p.tuition.toLocaleString()}` : ""}
+                  {` · $${registrationFeeOf(p).toLocaleString()} registration`}
                   {p.modules?.length ? ` · ${p.modules.length} modules` : ""}
                 </p>
                 {p.entryRequirements && (

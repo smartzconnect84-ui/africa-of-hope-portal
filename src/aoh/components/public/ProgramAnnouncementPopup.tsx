@@ -6,6 +6,8 @@ import { programImage } from "@/aoh/lib/programImages";
 import { useLocale } from "@/aoh/lib/locale";
 import { useApp } from "@/aoh/context/AppContext";
 import { DEFAULT_PROGRAM_POPUP } from "@/aoh/data/publicPresentation";
+import { buildTermDates } from "@/aoh/lib/termDates";
+import { formatCalendarDate } from "@/aoh/lib/academicCalendar";
 
 /**
  * Session keys for the editable programme announcement popup.
@@ -160,7 +162,8 @@ export default function ProgramAnnouncementPopup({ programs, paused, hidden, onE
     timerRef.current = window.setTimeout(maybeShow, repeatDelayMs);
   };
 
-  const badge = saved.badge?.trim() || "Cohort-3 opens Jan 15, 2027";
+  const opening = buildTermDates(state).find((entry) => entry.kind === "opening" || entry.kind === "intake");
+  const badge = saved.badge?.trim() || (opening ? `${opening.label}: ${formatCalendarDate(opening.start)}` : "Admissions open — see the academic calendar")
   const category = program?.category || saved.categoryFallback?.trim() || t("Certificate programme");
   const title = saved.title?.trim() || program?.title || "";
   const description =

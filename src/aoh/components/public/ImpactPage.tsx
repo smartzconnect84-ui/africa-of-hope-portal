@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ArrowRight, GraduationCap, HeartHandshake, Quote, ShieldCheck, Sparkles } from 'lucide-react';
 import { useApp } from '@/aoh/context/AppContext';
 import { getPublicPage } from '@/aoh/lib/publicPages';
+import { buildTermDates } from '@/aoh/lib/termDates';
+import { formatCalendarDate } from '@/aoh/lib/academicCalendar';
 import { ScrollReveal } from './motion';
 import ExpandableImage from './PageImage';
 
@@ -18,6 +20,8 @@ function StoryAvatar({ src, name }: { src?: string; name: string }) {
 export default function ImpactPage({ onApply }: { onApply: (programId?: string) => void }) {
   const { state } = useApp();
   const w = state.websiteSettings;
+  const opening = buildTermDates(state).find((entry) => entry.kind === 'opening' || entry.kind === 'intake');
+  const openingDate = opening ? formatCalendarDate(opening.start) : 'the published intake date';
   const page = getPublicPage(w, 'impact');
   const impactCopy = w.home.sections?.impact as { title?: string; subtitle?: string; image?: string } | undefined;
   const stories = (w.testimonials || []).filter((s) => s.quote?.trim() && s.name?.trim()).slice(0, 6);
@@ -167,8 +171,8 @@ export default function ImpactPage({ onApply }: { onApply: (programId?: string) 
       <section className="bg-[#f6f8f7] pb-8 pt-1 sm:pb-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-950 p-8 text-white sm:p-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Join Cohort-3</p>
-            <h2 className="mt-3 max-w-2xl text-2xl font-bold leading-tight sm:text-3xl">Start self-paced learning now, or join Cohort-3 on January 15, 2027.</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Join the next intake</p>
+            <h2 className="mt-3 max-w-2xl text-2xl font-bold leading-tight sm:text-3xl">Start self-paced learning now, or join the next cohort on {openingDate}.</h2>
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 type="button"

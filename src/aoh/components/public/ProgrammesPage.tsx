@@ -4,21 +4,31 @@ import { BookOpen, Globe, Laptop, MapPin, Search, Sparkles } from "lucide-react"
 import { motion } from "framer-motion";
 import { Input } from "@/aoh/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/aoh/components/ui/select";
-import { DELIVERY_META, durationLabel, modesPresent, programModes } from "@/aoh/lib/programDelivery";
-import type { DeliveryMode, Program } from "@/aoh/types";
+import {
+  DELIVERY_META, PROGRAMME_CATEGORIES, durationLabel, modesPresent, programModes,
+  programmeCategoryOf, registrationFeeOf,
+} from "@/aoh/lib/programDelivery";
+import type { DeliveryMode, Program, ProgrammeCategory } from "@/aoh/types";
 import { ScrollReveal, StaggerGroup } from "./motion";
 import { useApp } from "@/aoh/context/AppContext";
 import { cn } from "@/aoh/lib/utils";
-import { CurrencyConvertButton } from '../CurrencyConverter';
-import { PageHeroImage } from './PageImage';
-import LearningArrangementCards from './LearningArrangementCards';
-import ProgramCard from './ProgramCard';
-import { normalizeCurrencyCode } from '@/aoh/lib/currency';
+import { CurrencyConvertButton } from "../CurrencyConverter";
+import { PageHeroImage } from "./PageImage";
+import LearningArrangementCards from "./LearningArrangementCards";
+import ProgramCard from "./ProgramCard";
+import { normalizeCurrencyCode } from "@/aoh/lib/currency";
+import { buildTermDates } from "@/aoh/lib/termDates";
 
 const MODE_ICON: Record<DeliveryMode, typeof Laptop> = {
   online: Laptop,
   blended: Globe,
   onsite: MapPin,
+};
+
+const CATEGORY_COPY: Record<ProgrammeCategory, string> = {
+  "Intensive Short Courses": "3–7 days · Certificate of Completion · online or on-site",
+  "Short Certificate Programmes": "2 weeks to 3 months · completion certificate · self-paced or cohort-based",
+  "Extended Professional Programmes": "6–12 months · certificate or diploma according to the approved curriculum",
 };
 
 export default function ProgrammesPage({
@@ -30,14 +40,14 @@ export default function ProgrammesPage({
 }) {
   const { state } = useApp();
   const [query, setQuery] = useState("");
-  const [track, setTrack] = useState("All");
+  const [category, setCategory] = useState<"All" | ProgrammeCategory>("All");
   const [skill, setSkill] = useState("All");
   const [mode, setMode] = useState<"All" | DeliveryMode | "self_paced">("All");
 
-  const tracks = useMemo(() => {
-    const set = new Set<string>();
-    programs.forEach((p) => set.add((p.category || "General").trim() || "General"));
-    return ["All", ...Array.from(set).sort()];
+  const categories = useMemo(() => {
+    const present = new Set<ProgrammeCategory>();
+    programs.forEach((p) => present.add(programmeCategoryOf(p)));
+    return PROGRAMME_CATEGORIES.filter((c) => present.has(c));
   }, [programs]);
 
   const skillCategories = useMemo(() => {
@@ -47,12 +57,13 @@ export default function ProgrammesPage({
   }, [programs]);
 
   const availableModes = useMemo(() => modesPresent(programs), [programs]);
+  const opening = useMemo(() => buildTermDates(state).find((e) => e.kind === "opening" || e.kind === "intake"), [state]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return programs.filter((p) => {
       if (skill !== "All" && (p.skillCategory || "Professional Skills") !== skill) return false;
-      if (track !== "All" && (p.category || "General") !== track) return false;
+      if (category !== "All" && programmeCategoryOf(p) !== category) return false;
       if (mode === "self_paced" && !p.selfPacedEnabled) return false;
       if (mode !== "All" && mode !== "self_paced" && !programModes(p).includes(mode)) return false;
       if (!q) return true;
@@ -60,19 +71,20 @@ export default function ProgrammesPage({
         p.title.toLowerCase().includes(q) ||
         programCode(p).toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
+        programmeCategoryOf(p).toLowerCase().includes(q) ||
         (p.category || "").toLowerCase().includes(q)
       );
     });
-  }, [programs, query, skill, track, mode]);
+  }, [programs, query, skill, category, mode]);
 
-  // Group the visible courses by training track so duration + cost read clearly.
+  // Group the visible courses by the three academic categories.
   const groups = useMemo(() => {
-    const map = new Map<string, Program[]>();
+    const map = new Map<ProgrammeCategory, Program[]>();
     filtered.forEach((p) => {
-      const key = (p.category || "General").trim() || "General";
+      const key = programmeCategoryOf(p);
       map.set(key, [...(map.get(key) ?? []), p]);
     });
-    return Array.from(map.entries());
+    return PROGRAMME_CATEGORIES.filter((c) => map.has(c)).map((c) => [c, map.get(c) ?? []] as const);
   }, [filtered]);
 
   return (
@@ -89,7 +101,7 @@ export default function ProgrammesPage({
             transition={{ duration: 0.45 }}
             className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-black"
           >
-            <Sparkles className="h-3.5 w-3.5" /> Cohort-3 opens January 15, 2027
+            <Sparkles className="h-3.5 w-3.5" /> {opening ? `${opening.label}: ${opening.start}` : "Admissions open"}
           </motion.p>
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -97,8 +109,11 @@ export default function ProgrammesPage({
             transition={{ duration: 0.5, delay: 0.16 }}
             className="mt-4 max-w-2xl text-sm leading-6 text-white/85 sm:text-base"
           >
-            {programs.length} courses in 3–7 day Crashed Courses and two-week, one-month, three-month and six-month tracks. Strictly online cohorts meet 2 hours a session, 2 days a week;
-            blended cohorts add compulsory Friday 2:00–4:00 PM on-site training; on-site cohorts meet every Saturday, 10:00 AM – 4:00 PM; self-paced students choose any 2 days (Mon–Sat), 2 hours daily. Tuition-free: you only pay the registration package.
+            {programs.length} courses across three categories: Intensive Short Courses (3–7 days), Short Certificate
+            Programmes (2 weeks–3 months) and Extended Professional Programmes (6–12 months). Cohort-based online
+            courses meet 2 hours a session, 2 days a week; blended cohorts add compulsory Friday on-site training;
+            on-site cohorts meet every Saturday; self-paced students use uploaded lessons on any 2 days (Mon–Sat).
+            Tuition-free: you only pay the registration package.
           </motion.p>
         </div>
       </section>
@@ -131,16 +146,15 @@ export default function ProgrammesPage({
               </SelectContent>
             </Select>
           )}
-          {tracks.length > 2 && (
-            <Select value={track} onValueChange={setTrack}>
-              <SelectTrigger className="h-11 w-full border-emerald-900/15 bg-white sm:w-56" aria-label="Filter by training track">
-                <SelectValue placeholder="All tracks" />
+          {categories.length > 1 && (
+            <Select value={category} onValueChange={(v) => setCategory(v as "All" | ProgrammeCategory)}>
+              <SelectTrigger className="h-11 w-full border-emerald-900/15 bg-white sm:w-64" aria-label="Filter by programme category">
+                <SelectValue placeholder="All categories" />
               </SelectTrigger>
               <SelectContent>
-                {tracks.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c === "All" ? "All tracks & durations" : c}
-                  </SelectItem>
+                <SelectItem value="All">All programme categories</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -153,7 +167,7 @@ export default function ProgrammesPage({
             onClick={() => setMode("All")}
             className={cn("rounded-full px-3 py-1.5 text-[11px] font-semibold ring-1 transition", mode === "All" ? "bg-emerald-800 text-white ring-emerald-800" : "bg-white text-emerald-900 ring-emerald-900/15 hover:bg-emerald-50")}
           >
-            All learning arrangements
+            All learning modes
           </button>
           {availableModes.map((m) => {
             const Icon = MODE_ICON[m];
@@ -179,7 +193,7 @@ export default function ProgrammesPage({
 
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-900/10 bg-white px-3 py-2.5">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-900/70">Compare fees in your currency</span>
-          <CurrencyConvertButton amount={filtered[0]?.tuition ?? 0} currency={normalizeCurrencyCode(state.settings.currency)} label="Currency converter" />
+          <CurrencyConvertButton amount={filtered[0] ? registrationFeeOf(filtered[0]) : 0} currency={normalizeCurrencyCode(state.settings.currency)} label="Currency converter" />
         </div>
 
         {filtered.length > 0 ? (
@@ -187,8 +201,13 @@ export default function ProgrammesPage({
             {groups.map(([groupName, items]) => (
               <div key={groupName}>
                 <ScrollReveal className="flex flex-wrap items-end justify-between gap-2 border-b border-emerald-900/10 pb-3">
-                  <h2 className="text-lg font-bold text-emerald-950">{groupName}</h2>
-                  <p className="text-xs text-slate-500">{items.length} {items.length === 1 ? "course" : "courses"} · {durationLabel(items[0])}</p>
+                  <div>
+                    <h2 className="text-lg font-bold text-emerald-950">{groupName}</h2>
+                    <p className="mt-0.5 text-xs text-slate-500">{CATEGORY_COPY[groupName]}</p>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {items.length} {items.length === 1 ? "course" : "courses"} · {Array.from(new Set(items.map((p) => durationLabel(p)))).join(" · ")}
+                  </p>
                 </ScrollReveal>
                 <StaggerGroup className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((program) => (
@@ -209,7 +228,7 @@ export default function ProgrammesPage({
             <p className="mt-1 text-sm text-slate-600">
               {programs.length === 0
                 ? "Please check back soon or apply online to speak with admissions."
-                : "Try a different keyword or clear the track and study-mode filters."}
+                : "Try a different keyword or clear the category and learning-mode filters."}
             </p>
           </ScrollReveal>
         )}

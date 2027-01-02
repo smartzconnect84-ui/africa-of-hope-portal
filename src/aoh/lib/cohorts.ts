@@ -26,16 +26,16 @@ export const DEFAULT_COHORT_SETTINGS: Omit<CohortSettings, "cohort_id"> = {
 };
 
 export const COHORT_CATEGORY_LABEL: Record<CohortCategory, string> = {
-  online: "Strictly Online Cohort-Based",
-  partial: "Blended Online/On-Site Cohort-Based",
+  online: "Cohort-Based Learning (Online)",
+  partial: "Cohort-Based Learning (Blended)",
 };
 
 export type CohortArrangementMode = "online" | "blended" | "onsite" | "self_paced";
 
 export const COHORT_ARRANGEMENT_LABEL: Record<CohortArrangementMode, string> = {
-  online: "Strictly Online Cohort-Based",
-  blended: "Blended Online/On-Site Cohort-Based",
-  onsite: "Strictly On-Site Cohort-Based",
+  online: "Cohort-Based Learning (Online)",
+  blended: "Cohort-Based Learning (Blended)",
+  onsite: "Physical On-Site Training",
   self_paced: "Self-Paced Learning",
 };
 

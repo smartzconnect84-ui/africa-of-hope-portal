@@ -42,12 +42,40 @@ export interface ApplicationStage {
 
 /** Existing profile values that represent an application still in the queue. */
 export const PENDING_APPLICATION_STATUSES = [
+  "Draft",
+  "Submitted",
   "Pending Approval",
   "Pending Review",
   "Under Review",
   "Additional Information Required",
   "Awaiting Payment",
+  "Payment Verification",
 ] as const;
+
+/** The standard admissions workflow shown on the public admissions page. */
+export const APPLICATION_WORKFLOW_STEPS = [
+  "Draft",
+  "Submitted",
+  "Under Review",
+  "Awaiting Payment",
+  "Payment Verification",
+  "Approved",
+  "Rejected",
+  "Enrolled",
+] as const;
+
+/** Applies the standard status label to any stored profile status. */
+export function workflowStatusLabel(rawStatus?: string | null, hasCohort = false): string {
+  const raw = normaliseStatus(rawStatus);
+  if (raw === "draft") return "Draft";
+  if (["submitted", "pending approval", "pending review", "pending", "received", "application submitted"].includes(raw)) return "Submitted";
+  if (["under review", "application under review", "in review", "reviewing", "evaluating", "administrative review", "review", "additional information required"].includes(raw)) return "Under Review";
+  if (["awaiting payment", "payment pending", "pending payment", "conditional approval", "approved conditionally"].includes(raw)) return "Awaiting Payment";
+  if (["payment verification", "payment verifying", "verifying payment"].includes(raw)) return "Payment Verification";
+  if (["suspended", "rejected", "declined", "denied", "not approved", "application declined"].includes(raw)) return "Rejected";
+  if (["active", "approved", "admitted", "accepted", "approved student", "enrolled"].includes(raw)) return hasCohort ? "Enrolled" : "Approved";
+  return "Submitted";
+}
 
 export const APPLICATION_STATUS_COPY: Record<ApplicationStatusKey, ApplicationStatusCopy> = {
   pending_review: {
@@ -116,7 +144,7 @@ function normaliseStatus(rawStatus?: string | null): string {
 export function resolveApplicationState(rawStatus?: string | null): ApplicationStatusKey {
   const status = normaliseStatus(rawStatus);
 
-  if (["active", "approved", "admitted", "accepted", "approved student"].includes(status)) {
+  if (["active", "approved", "admitted", "accepted", "approved student", "enrolled"].includes(status)) {
     return "approved";
   }
   if (
@@ -141,6 +169,9 @@ export function resolveApplicationState(rawStatus?: string | null): ApplicationS
       "conditional approval",
       "conditionally approved",
       "approved conditionally",
+      "payment verification",
+      "payment verifying",
+      "verifying payment",
     ].includes(status)
   ) {
     return "awaiting_payment";
@@ -182,6 +213,7 @@ export function resolveApplicationState(rawStatus?: string | null): ApplicationS
       "received",
       "submitted",
       "application submitted",
+      "draft",
       "new",
       "",
     ].includes(status)

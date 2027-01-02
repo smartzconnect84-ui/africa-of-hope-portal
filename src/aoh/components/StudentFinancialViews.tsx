@@ -27,6 +27,7 @@ import ReminderSettings from "./academic/ReminderSettings";
 import { cn } from "@/aoh/lib/utils";
 import { isPendingApplicationStatus } from "@/aoh/lib/applicationStatus";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
+import { registrationFeeOf } from "@/aoh/lib/programDelivery";
 
 import { CurrencyConvertButton } from './CurrencyConverter';
 
@@ -106,10 +107,10 @@ export function StudentPortal() {
   const att = state.attendance.filter((r) => r.studentId === currentUser.id);
   const rate = attRate(att);
   const paid = state.fees.filter((f) => f.studentId === currentUser.id).reduce((s, f) => s + f.amount, 0);
-  const due = currentUser.programIds.reduce(
-    (t, pid) => t + (state.programs.find((p) => p.id === pid)?.tuition ?? 0),
-    0,
-  );
+  const due = currentUser.programIds.reduce((t, pid) => {
+    const program = state.programs.find((p) => p.id === pid);
+    return t + (program ? registrationFeeOf(program) : 0);
+  }, 0);
   const myAssignments = state.assignments.filter((a) => currentUser.cohortIds.includes(a.cohortId));
 
   return (
@@ -331,11 +332,12 @@ export function FeeRegister() {
     : state.fees.filter((f) => f.studentId === currentUser?.id);
 
   const collected = state.fees.reduce((s, f) => s + f.amount, 0);
+  const studentDue = currentUser ? currentUser.programIds.reduce((total, pid) => { const program = state.programs.find((p) => p.id === pid); return total + (program ? registrationFeeOf(program) : 0); }, 0) : 0;
   const expected = students
     .filter((u) => !isPendingApplicationStatus(u.status))
     .reduce(
       (s, st) =>
-        s + st.programIds.reduce((t, pid) => t + (state.programs.find((p) => p.id === pid)?.tuition ?? 0), 0),
+        s + st.programIds.reduce((t, pid) => { const program = state.programs.find((p) => p.id === pid); return t + (program ? registrationFeeOf(program) : 0); }, 0),
       0,
     );
 
@@ -465,7 +467,7 @@ export function FeeRegister() {
           </>
         ) : (
           <>
-            <StatCard icon={Percent} label="Balance due" value={formatCurrency(Math.max((currentUser?.programIds.reduce((t, pid) => t + (state.programs.find((p) => p.id === pid)?.tuition ?? 0), 0) ?? 0) - scoped.reduce((s, f) => s + f.amount, 0), 0))} tone="amber" />
+            <StatCard icon={Percent} label="Balance due" value={formatCurrency(Math.max(studentDue - scoped.reduce((s, f) => s + f.amount, 0), 0))} tone="amber" />
             <StatCard icon={Receipt} label="Receipts" value={scoped.length} tone="slate" />
             <StatCard icon={Award} label="Status" value={scoped.length > 0 ? "In good standing" : "No payments"} tone="emerald" />
           </>

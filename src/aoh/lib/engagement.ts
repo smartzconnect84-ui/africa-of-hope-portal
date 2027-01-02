@@ -41,6 +41,9 @@ export interface StudyPlanRequest {
   registrationFee: string;
   educationLevel: string;
   intake: string;
+  cohortId?: string;
+  programmeCategory?: string;
+  awardTitle?: string;
   notes: string;
   createdAt: string;
   status: SupportStatus;
@@ -121,6 +124,9 @@ async function syncStudyPlan(row: StudyPlanRequest) {
     registration_fee: row.registrationFee,
     education_level: row.educationLevel,
     intake: row.intake,
+    cohort_id: row.cohortId || null,
+    programme_category: row.programmeCategory || null,
+    award_title: row.awardTitle || null,
     notes: row.notes,
     status: row.status,
     created_at: row.createdAt,
@@ -198,6 +204,9 @@ export async function submitStudyPlan(
     registration_fee: row.registrationFee,
     education_level: row.educationLevel,
     intake: row.intake,
+    cohort_id: row.cohortId || null,
+    programme_category: row.programmeCategory || null,
+    award_title: row.awardTitle || null,
     notes: row.notes,
     status: row.status,
     created_at: row.createdAt,
@@ -263,6 +272,9 @@ export async function listStudyPlans(): Promise<StudyPlanRequest[]> {
       registrationFee: String(r.registration_fee ?? ""),
       educationLevel: String(r.education_level ?? ""),
       intake: String(r.intake ?? ""),
+      cohortId: r.cohort_id ? String(r.cohort_id) : undefined,
+      programmeCategory: r.programme_category ? String(r.programme_category) : undefined,
+      awardTitle: r.award_title ? String(r.award_title) : undefined,
       notes: String(r.notes ?? ""),
       createdAt: String(r.created_at ?? new Date().toISOString()),
       status: normaliseStatus(r.status),

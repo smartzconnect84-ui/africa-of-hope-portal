@@ -15,6 +15,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { buildTermDates } from "@/aoh/lib/termDates";
+import { formatCalendarDate } from "@/aoh/lib/academicCalendar";
 import { cn } from "@/aoh/lib/utils";
 
 interface Slide {
@@ -93,6 +95,8 @@ function sentences(text: string): string[] {
 
 export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderProps) {
   const { state } = useApp();
+  const opening = buildTermDates(state).find((entry) => entry.kind === "opening" || entry.kind === "intake");
+  const openingLabel = opening ? `${opening.label}: ${formatCalendarDate(opening.start)}` : "Academic calendar published online";
   /** Canonical page paths, opened as normal document navigations (as the site nav does). */
   const programmesHref = "/programmes";
   const donateHref = "/?section=support&support=donation";
@@ -419,7 +423,7 @@ export default function HeroSlider({ onOpenApply, onEnterPortal }: HeroSliderPro
           >
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-white/25 bg-black/35 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-white/85 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: GOLD }} aria-hidden="true" />
-              Cohort-3 opens Jan 15, 2027
+              {openingLabel}
             </div>
 
             {brandCards.map(({ icon: Icon, title, body }) => (

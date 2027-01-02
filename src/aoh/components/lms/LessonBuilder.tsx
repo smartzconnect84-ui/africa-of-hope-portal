@@ -431,11 +431,12 @@ export default function LessonBuilder() {
   const [programSaving, setProgramSaving] = useState(false);
   const [programForm, setProgramForm] = useState({
     title: "",
-    category: "Professional Skills",
+    category: "Short Certificate Programmes",
     skillCategory: "Professional Skills",
     durationWeeks: "4",
-    tuition: "0",
+    registrationFee: "0",
     certification: "Certificate of Completion",
+    awardType: "Certificate of Completion",
     description: "",
     entryRequirements: "",
     modulesRaw: "",
@@ -1216,11 +1217,14 @@ export default function LessonBuilder() {
     setProgramSaving(true);
     const error = await addProgram({
       title: programForm.title.trim(),
-      category: programForm.category.trim() || "Professional Skills",
+      category: programForm.category || "Short Certificate Programmes",
+      programmeCategory: programForm.category || "Short Certificate Programmes",
       skillCategory: programForm.skillCategory,
       durationWeeks: Math.max(1, Number(programForm.durationWeeks) || 1),
-      tuition: Math.max(0, Number(programForm.tuition) || 0),
+      registrationFee: Math.max(0, Number(programForm.registrationFee) || 0),
+      programmeCategory: programForm.category || "Short Certificate Programmes",
       certification: programForm.certification.trim() || "Certificate of Completion",
+      awardType: programForm.awardType || "Certificate of Completion",
       description: programForm.description.trim(),
       entryRequirements: programForm.entryRequirements.trim(),
       modulesRaw: programForm.modulesRaw,
@@ -1232,7 +1236,7 @@ export default function LessonBuilder() {
     if (error) { toast.error(error); return; }
     toast.success("Programme created. Create a cohort for it, then build its lessons.");
     setProgramDialogOpen(false);
-    setProgramForm({ title: "", category: "Professional Skills", skillCategory: "Professional Skills", durationWeeks: "4", tuition: "0", certification: "Certificate of Completion", description: "", entryRequirements: "", modulesRaw: "", studyPlan: "", deliveryModes: ["online"] });
+    setProgramForm({ title: "", category: "Short Certificate Programmes", skillCategory: "Professional Skills", durationWeeks: "4", registrationFee: "0", certification: "Certificate of Completion", awardType: "Certificate of Completion", description: "", entryRequirements: "", modulesRaw: "", studyPlan: "", deliveryModes: ["online"] });
   };
 
   const openCohortDialog = () => {
@@ -2256,8 +2260,12 @@ export default function LessonBuilder() {
               <Input id="program-title" className="mt-1" required value={programForm.title} onChange={(e) => setProgramForm({ ...programForm, title: e.target.value })} />
             </div>
             <div>
-              <Label htmlFor="program-category">Category</Label>
-              <Input id="program-category" className="mt-1" value={programForm.category} onChange={(e) => setProgramForm({ ...programForm, category: e.target.value })} placeholder="Professional Skills" />
+              <Label htmlFor="program-category">Programme category</Label>
+              <select id="program-category" className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm" value={programForm.category} onChange={(e) => setProgramForm({ ...programForm, category: e.target.value })}>
+                <option value="Intensive Short Courses">Intensive Short Courses (3–7 days)</option>
+                <option value="Short Certificate Programmes">Short Certificate Programmes (2 weeks–3 months)</option>
+                <option value="Extended Professional Programmes">Extended Professional Programmes (6–12 months)</option>
+              </select>
             </div>
             <div>
               <Label>Skill area</Label>
@@ -2275,8 +2283,9 @@ export default function LessonBuilder() {
               <Input id="program-weeks" className="mt-1" type="number" min={1} value={programForm.durationWeeks} onChange={(e) => setProgramForm({ ...programForm, durationWeeks: e.target.value })} />
             </div>
             <div>
-              <Label htmlFor="program-tuition">Tuition</Label>
-              <Input id="program-tuition" className="mt-1" type="number" min={0} value={programForm.tuition} onChange={(e) => setProgramForm({ ...programForm, tuition: e.target.value })} />
+              <Label htmlFor="program-registration-fee">Registration fee (USD)</Label>
+              <Input id="program-registration-fee" className="mt-1" type="number" min={0} value={programForm.registrationFee} onChange={(e) => setProgramForm({ ...programForm, registrationFee: e.target.value })} />
+              <p className="mt-1 text-[11px] text-slate-500">Approved packages: 5 for 2 weeks, 10 for 1 month, 30 for 3 months, 45 for 6 months. Sponsored tuition is handled separately.</p>
             </div>
             <div>
               <Label htmlFor="program-cert">Certification</Label>

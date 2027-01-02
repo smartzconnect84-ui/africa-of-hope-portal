@@ -92,6 +92,8 @@ const TrainingPlanAdmin = lazy(() => import("./components/training/TrainingPlanA
 const AssignmentInbox = lazy(() => import("./components/academic/AssignmentInbox"));
 const CompletionCertificates = lazy(() => import("./components/academic/CompletionCertificates"));
 const TeacherInsights = lazy(() => import("./components/academic/TeacherInsights"));
+const AcademicCalendarAdmin = lazy(() => import("./components/academic/AcademicCalendarAdmin"));
+const AcademicReporting = lazy(() => import("./components/academic/AcademicReporting"));
 const TransparencyLibrary = lazy(() => import("./components/public/TransparencyLibrary"));
 const InstitutionalProfileManager = lazy(() => import("./components/institutional/InstitutionalProfileManager"));
 const Helpdesk = lazy(() => import("./components/portal/Helpdesk"));
@@ -543,6 +545,7 @@ function AcademicSetupHub({ ctx, initial }: { ctx: PortalViewContext; initial?: 
   if (ctx.can("programs.manage")) tabs.push({ key: "programs", label: "Program Builder" });
   if (ctx.can("cohorts.manage")) tabs.push({ key: "cohorts", label: "Cohort Coordinator" });
   if (ctx.canAny("attendance.manage", "attendance.own")) tabs.push({ key: "attendance", label: "Attendance Sheet" });
+  if (ctx.canAny("programs.manage", "cohorts.manage", "academic_plans.manage", "settings.manage")) tabs.push({ key: "calendar", label: "Academic Calendar" });
   const [tab, setTab] = useHubTab(initial);
   const active = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? "");
   return (
@@ -551,6 +554,7 @@ function AcademicSetupHub({ ctx, initial }: { ctx: PortalViewContext; initial?: 
       {active === "programs" && <ProgramBuilder />}
       {active === "cohorts" && <CohortCoordinator />}
       {active === "attendance" && <AttendanceSheet />}
+      {active === "calendar" && <AcademicCalendarAdmin />}
     </div>
   );
 }
@@ -752,6 +756,22 @@ export const PORTAL_VIEWS: PortalView[] = [
       ctx.role === "Director of Education" ||
       ctx.role === "Research Officer",
     render: () => <TeacherInsights />,
+  },
+  {
+    key: "academic-calendar",
+    label: "Academic Calendar",
+    icon: CalendarRange,
+    visible: (ctx) => ctx.canAny("programs.manage", "cohorts.manage", "academic_plans.manage", "settings.manage"),
+    render: () => <AcademicCalendarAdmin />,
+  },
+  {
+    key: "academic-reports",
+    label: "Academic Reports",
+    icon: FileText,
+    visible: (ctx) =>
+      ctx.canAny("reports.manage", "academic_plans.manage", "programs.manage", "cohorts.manage", "fees.manage") ||
+      ["Super Admin", "School Admin", "Director of Education", "Registrar", "Finance Officer", "Research Officer"].includes(ctx.role),
+    render: () => <AcademicReporting />,
   },
   {
     key: "assignments",

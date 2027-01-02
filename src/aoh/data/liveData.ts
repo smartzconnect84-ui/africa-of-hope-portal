@@ -1,5 +1,6 @@
 import { supabase } from "@/aoh/integrations/supabase/client";
 import type {
+  AcademicCalendarEvent,
   Announcement,
   AppState,
   Assignment,
@@ -23,6 +24,7 @@ import { resolveCertificateBranding } from "../lib/certificateBrand";
 import { mapCertificateRow } from "../lib/certificates";
 import { normalizePublicPages } from "../lib/publicPages";
 import { DEFAULT_CAMPUS_LIFE } from "./publicPresentation";
+import { DEFAULT_ACADEMIC_CALENDAR } from "../lib/academicCalendar";
 
 export type Row = Record<string, unknown>;
 
@@ -448,6 +450,7 @@ export async function fetchState(
     permissionsRows,
     rolePermissionRows,
     roleRows,
+    calendarRows,
   ] = await Promise.all([
     publicOnly ? skip() : supabase.from("profiles").select("*").limit(2000),
     supabase.from("programs").select("*").order("created_at", { ascending: true }),
@@ -465,6 +468,7 @@ export async function fetchState(
     publicOnly ? skip() : supabase.from("permissions").select("*"),
     publicOnly ? skip() : supabase.from("role_permissions").select("*"),
     publicOnly ? skip() : supabase.from("roles").select("name,label,description,sort,is_system").order("sort", { ascending: true }),
+    supabase.from("academic_calendar_events").select("*").order("sort_order", { ascending: true }),
   ]);
 
   const results = {
@@ -483,6 +487,7 @@ export async function fetchState(
     permissions: permissionsRows,
     role_permissions: rolePermissionRows,
     roles: roleRows,
+    academic_calendar_events: calendarRows,
   };
   const failed = Object.entries(results)
     .filter(([, res]) => res.error)
@@ -517,9 +522,20 @@ export async function fetchState(
     selfPacedRequiresApproval: flag(p, "self_paced_requires_approval", false),
     category: txt(p.category),
     skillCategory: txt(p.skill_category) || undefined,
+    programmeCategory: txt(p.programme_category) || undefined,
+    objectives: txt(p.course_objectives),
+    learningOutcomes: txt(p.learning_outcomes),
+    totalLearningHours: p.total_learning_hours == null ? null : num(p, "total_learning_hours"),
     durationWeeks: num(p, "duration_weeks"),
     durationDays: p.duration_days == null || num(p, "duration_days") <= 0 ? undefined : num(p, "duration_days"),
     tuition: num(p, "tuition"),
+    registrationFee: p.registration_fee == null ? num(p, "tuition") : num(p, "registration_fee"),
+    tuitionSponsored: flag(p, "tuition_sponsored", true),
+    tuitionNote: txt(p.tuition_note),
+    paymentArrangements: txt(p.payment_arrangements),
+    assessmentRequirements: txt(p.assessment_requirements),
+    awardType: txt(p.award_type) || undefined,
+    instructorId: p.instructor_id ? txt(p.instructor_id) : undefined,
     certification: txt(p.certification),
     description: txt(p.description),
     entryRequirements: txt(p.entry_requirements),
@@ -552,6 +568,10 @@ export async function fetchState(
     room: txt(c.room),
     studentIds: linkRows.filter((l) => txt(l.cohort_id) === txt(c.id)).map((l) => txt(l.student_id)),
     learningMode: (txt(c.learning_mode) || null) as Cohort["learningMode"],
+    intakeName: txt(c.intake_name) || undefined,
+    intakeNumber: txt(c.intake_number) || undefined,
+    sessionSchedule: (txt(c.session_schedule) || null) as Cohort["sessionSchedule"],
+    registrationDeadline: c.registration_deadline ? txt(c.registration_deadline).slice(0, 10) : null,
   }));
 
   const settingsPair = mapSettings(
@@ -655,6 +675,17 @@ export async function fetchState(
       reference: txt(f.reference),
     })),
     certificates: ((certificates.data ?? []) as Row[]).map(mapCertificateRow),
+    academicCalendar: (((calendarRows.data ?? []) as Row[]).length ? ((calendarRows.data ?? []) as Row[]).map((e) => ({
+      id: txt(e.id),
+      title: txt(e.title),
+      kind: (txt(e.kind, "event") as AcademicCalendarEvent["kind"]) || "event",
+      startDate: txt(e.start_date).slice(0, 10),
+      endDate: txt(e.end_date).slice(0, 10),
+      note: txt(e.note),
+      audience: (txt(e.audience, "public") as AcademicCalendarEvent["audience"]) || "public",
+      published: flag(e, "published", true),
+      sortOrder: num(e, "sort_order", 0),
+    })) : DEFAULT_ACADEMIC_CALENDAR),
     announcements: ((announcements.data ?? []) as Row[]).map((a) => ({
       id: txt(a.id),
       title: txt(a.title),
@@ -686,6 +717,7 @@ export async function fetchState(
   if (bad("fee_transactions")) state.fees = previous.fees;
   if (bad("certificates")) state.certificates = previous.certificates;
   if (bad("announcements")) state.announcements = previous.announcements;
+  if (bad("academic_calendar_events")) state.academicCalendar = previous.academicCalendar;
   // A saved public-site snapshot in Supabase is the full fallback when an
   // individual public table cannot be read.
   const publicSnapshot = settingsPair.websiteSettings.publicSnapshot;

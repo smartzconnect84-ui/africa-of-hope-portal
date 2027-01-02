@@ -494,7 +494,7 @@ export function renderBrochurePdf(content: BrochureContent, images: BrochureImag
     rich("Every programme below is taken directly from the school's live database. Names, durations, registration packages, learning arrangements and entry requirements reflect the latest approved information.", { size: 9, color: SLATE, gap: 4 });
     const groups = new Map<string, Program[]>();
     publishedPrograms.forEach((p) => {
-      const key = (p.category || "General").trim() || "General";
+      const key = p.programmeCategory || p.category || "General";
       groups.set(key, [...(groups.get(key) ?? []), p]);
     });
     Array.from(groups.entries()).forEach(([groupName, items]) => {
@@ -507,11 +507,11 @@ export function renderBrochurePdf(content: BrochureContent, images: BrochureImag
         const duration = p.durationDays ? `${p.durationDays} days` : `${p.durationWeeks} weeks`;
         const modes = [
           ...(p.deliveryModes ?? []).map((m) =>
-            m === "online" ? "Strictly Online Cohort-Based" : m === "onsite" ? "Strictly On-Site Cohort-Based" : "Blended Online/On-Site Cohort-Based",
+            m === "online" ? "Cohort-Based Learning (Online)" : m === "onsite" ? "Physical On-Site Training" : "Cohort-Based Learning (Blended)",
           ),
           ...(p.selfPacedEnabled ? ["Self-Paced Learning"] : []),
         ].join(", ");
-        rich(`**Duration:** ${duration}  ·  **Registration:** US$${p.tuition}  ·  **Award:** ${p.certification || "Certificate on completion"}${modes ? `  ·  **Learning arrangements:** ${modes}` : ""}`, { size: 8.8, color: SLATE, gap: 1.6 });
+        rich(`**Duration:** ${duration}  ·  **Registration:** US$${p.registrationFee ?? p.tuition ?? 0}  ·  **Award:** ${p.certification || "Certificate on completion"}${modes ? `  ·  **Learning modes:** ${modes}` : ""}`, { size: 8.8, color: SLATE, gap: 1.6 });
         if (p.description?.trim()) rich(p.description, { size: 8.8, color: SLATE, gap: 1.6 });
         if (p.entryRequirements?.trim()) rich(`**Entry requirements:** ${p.entryRequirements}`, { size: 8.4, color: MUTED, gap: 2.4 });
       });

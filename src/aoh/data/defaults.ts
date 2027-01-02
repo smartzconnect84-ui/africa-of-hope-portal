@@ -421,6 +421,7 @@ export const initialState: AppState = {
   fees: [],
   certificates: [],
   announcements: [],
+  academicCalendar: [],
   settings: defaultSettings,
   websiteSettings: defaultWebsiteSettings,
   themeSettings: defaultThemeSettings,

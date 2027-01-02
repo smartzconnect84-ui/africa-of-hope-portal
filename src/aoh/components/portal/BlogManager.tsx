@@ -10,6 +10,7 @@ import {
   type BlogDraftInput, type BlogPost, type BlogSaveAction, type BlogStatus,
 } from "@/aoh/lib/blog";
 import { isProgrammePost, linkedProgramId, programTag } from "@/aoh/lib/programApply";
+import { programmeCategoryOf } from "@/aoh/lib/programDelivery";
 import { Button } from "@/aoh/components/ui/button";
 import { Badge } from "@/aoh/components/ui/badge";
 import { Input } from "@/aoh/components/ui/input";
@@ -87,7 +88,7 @@ export default function BlogManager() {
   const { currentUser, reloadKey, state } = useApp();
   const canManage = usePermission("blog.manage");
   const linkablePrograms = useMemo(
-    () => [...state.programs].sort((a, b) => Number(b.category === "Crashed Course") - Number(a.category === "Crashed Course") || a.title.localeCompare(b.title)),
+    () => [...state.programs].sort((a, b) => Number(programmeCategoryOf(b) === "Intensive Short Courses") - Number(programmeCategoryOf(a) === "Intensive Short Courses") || a.title.localeCompare(b.title)),
     [state.programs],
   );
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -396,12 +397,12 @@ export default function BlogManager() {
                   <SelectContent>
                     <SelectItem value="none">No linked programme</SelectItem>
                     {linkablePrograms.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.title}{p.category === "Crashed Course" ? " · Crashed Course" : ""}</SelectItem>
+                      <SelectItem key={p.id} value={p.id}>{p.title} · {programmeCategoryOf(p)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-slate-500">
-                  Programme and Blog-Program posts with a linked programme show an Apply button that opens registration with it preselected. Choose a Crashed Course to post a short 3–7 day course.
+                  Programme and Blog-Program posts with a linked programme show an Apply button that opens registration with it preselected. Choose an Intensive Short Course to post a short 3–7 day course.
                 </p>
               </div>
             )}

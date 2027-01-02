@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, CheckCircle2, Clock3, GraduationCap, Loader2, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, GraduationCap, Loader2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -10,7 +10,8 @@ import { Textarea } from "@/aoh/components/ui/textarea";
 import { Button } from "@/aoh/components/ui/button";
 import { useApp } from "@/aoh/context/AppContext";
 import { submitStudyPlan } from "@/aoh/lib/engagement";
-import { costSummary, durationLabel, isCrashedCourse, programModes } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, SELF_PACED_META, awardTitle, costSummary, durationLabel, isIntensiveShortCourse, programModes, programmeCategoryOf } from "@/aoh/lib/programDelivery";
+import { formatCalendarDate } from "@/aoh/lib/academicCalendar";
 import {
   BLENDED_ONLINE_DAYS, DAY_NAMES, MODE_CARDS, ONLINE_PAIRS, ONLINE_SESSIONS, SELF_PACED_DAYS,
   modeMeta, sessionLabel, type LearningMode, type TrainingSession,
@@ -44,6 +45,7 @@ export default function StudyPlanDialog({
   const modes: LearningMode[] = program?.selfPacedEnabled ? [...baseModes, "self_paced"] : [...baseModes];
   const [pickedMode, setPickedMode] = useState<LearningMode>(modes[0]);
   const mode: LearningMode = modes.includes(pickedMode) ? pickedMode : modes[0];
+  const [cohortId, setCohortId] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -60,10 +62,22 @@ export default function StudyPlanDialog({
   const [error, setError] = useState<string | null>(null);
 
   if (!program) return null;
-  const crash = isCrashedCourse(program);
+  const intensive = isIntensiveShortCourse(program);
   const cost = costSummary(program, state.settings);
   const intake = state.settings.academicYear || "2027/2028";
   const meta = modeMeta(mode);
+  const category = programmeCategoryOf(program);
+  const award = awardTitle(program);
+  const today = new Date().toISOString().slice(0, 10);
+  const eligibleCohorts = mode === "self_paced"
+    ? []
+    : state.cohorts
+        .filter((c) => c.programId === program.id
+          && c.endDate >= today
+          && (!c.registrationDeadline || c.registrationDeadline >= today)
+          && (!c.learningMode || c.learningMode === mode))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const selectedCohort = eligibleCohorts.find((c) => c.id === cohortId) ?? null;
 
   const pair = ONLINE_PAIRS.find((p) => p.key === pairKey) ?? ONLINE_PAIRS[0];
   const sessionObj = ONLINE_SESSIONS.find((s) => s.value === session) ?? ONLINE_SESSIONS[0];
@@ -87,14 +101,16 @@ export default function StudyPlanDialog({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError("Enter a valid email address.");
     if (phone.replace(/\D/g, "").length < 7) return setError("Enter a valid phone number.");
     if (!level) return setError("Select your level of education.");
-    if (!crash && mode === "self_paced" && spDays.length !== 2) return setError("Self-Paced Learning needs exactly 2 training days (Monday to Saturday).");
-    if (mode === "self_paced" && !confirmed) return setError("Confirm your 2-hour daily study commitment to continue.");
+    if (mode !== "self_paced" && eligibleCohorts.length > 0 && !selectedCohort) return setError("Select an available cohort for this learning mode.");
+    if (!intensive && mode === "self_paced" && spDays.length !== 2) return setError("Self-Paced Learning needs exactly 2 training days (Monday to Saturday).");
+    if (!intensive && mode === "self_paced" && !confirmed) return setError("Confirm your 2-hour daily study commitment to continue.");
     setBusy(true);
+    const cohortText = selectedCohort ? ` Cohort: ${selectedCohort.name} (${formatCalendarDate(selectedCohort.startDate)}–${formatCalendarDate(selectedCohort.endDate)}).` : "";
     const prefix =
-      mode === "online" ? `Strictly Online Cohort-Based — ${pair.label}, ${sessionObj.label} ${sessionObj.time} (WAT). `
-      : mode === "blended" ? `Blended Online/On-Site Cohort-Based — ${DAY_NAMES[blendedDay]} online ${sessionObj.time} plus compulsory Friday 2:00–4:00 PM physical training. `
-      : mode === "onsite" ? `Strictly On-Site Cohort-Based — every Saturday 10:00 AM – 4:00 PM at ${site}. `
-      : `Self-Paced Learning — ${spDayText}, 2-hour daily study window ${sessionObj.time}; commitment confirmed. No mandatory live classes. `;
+      mode === "online" ? `${DELIVERY_META.online.label} — ${pair.label}, ${sessionObj.label} ${sessionObj.time} (WAT). `
+      : mode === "blended" ? `${DELIVERY_META.blended.label} — ${DAY_NAMES[blendedDay]} online ${sessionObj.time} plus compulsory Friday 2:00–4:00 PM physical training. `
+      : mode === "onsite" ? `${DELIVERY_META.onsite.label} — every Saturday 10:00 AM – 4:00 PM at ${site}. `
+      : `${SELF_PACED_META.label} — ${spDayText}, 2-hour daily study window ${sessionObj.time}; commitment confirmed. No mandatory live classes. `;
     // The legacy study_plans table only allows online/blended/onsite — self-paced is a strictly online arrangement.
     const storedMode: DeliveryMode = mode === "self_paced" ? "online" : mode;
     const result = await submitStudyPlan({
@@ -104,11 +120,14 @@ export default function StudyPlanDialog({
       programId: program.id,
       programTitle: program.title,
       mode: storedMode,
-      duration: `${durationLabel(program)} · ${meta.title} · ${scheduleSummary}`,
+      duration: `${durationLabel(program)} · ${category} · ${scheduleSummary}`,
       registrationFee: cost.registration,
       educationLevel: level,
-      intake,
-      notes: `${prefix}${notes.trim()}`.trim(),
+      intake: `${intake}${selectedCohort ? ` · ${selectedCohort.name}` : mode === "self_paced" ? " · Self-Paced" : ""}`,
+      cohortId: selectedCohort?.id,
+      programmeCategory: category,
+      awardTitle: award,
+      notes: `${prefix}${cohortText}${notes.trim()}`.trim(),
     });
     setBusy(false);
     setDone(true);
@@ -139,7 +158,7 @@ export default function StudyPlanDialog({
             <div className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                {program.title} · {meta.title} · {scheduleSummary} · {durationLabel(program)} · Registration {cost.registration} (tuition-free).
+                {program.title} · {category} · {mode === "self_paced" ? SELF_PACED_META.label : DELIVERY_META[mode].label}{selectedCohort ? ` (${selectedCohort.name})` : ""} · {scheduleSummary} · {durationLabel(program)} · Registration {cost.registration} · Award {award}.
               </span>
             </div>
             <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">
@@ -154,9 +173,12 @@ export default function StudyPlanDialog({
             <CurrencyConvertButton amount={cost.registrationAmount} currency={normalizeCurrencyCode(state.settings.currency)} />
             <div className="grid gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 sm:grid-cols-3">
               <span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5 text-emerald-700" /> {durationLabel(program)}</span>
-              <span className="inline-flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-emerald-700" /> {program.category}</span>
+              <span className="inline-flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-emerald-700" /> {category} · {award}</span>
               <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5 text-emerald-700" /> {cost.registration} registration</span>
             </div>
+            <p className="rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-900 ring-1 ring-emerald-900/10">
+              <strong>Entry requirements:</strong> {program.entryRequirements || "Open to high-school leavers and working adults in Liberia."}
+            </p>
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-slate-700">Learning arrangement</p>
@@ -175,18 +197,41 @@ export default function StudyPlanDialog({
                       )}
                     >
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-emerald-950">{card.title}</span>
+                        <span className="text-sm font-semibold text-emerald-950">{m === "self_paced" ? SELF_PACED_META.label : DELIVERY_META[m].label}</span>
                         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", card.chip)}>{card.badge}</span>
                       </span>
-                      <span className="mt-1 block text-xs font-semibold text-emerald-800">{card.days} · {card.hours}</span>
-                      <span className="mt-1 block text-xs text-slate-600">{card.delivery} {card.location}</span>
+                      <span className="mt-1 block text-xs font-semibold text-emerald-800">{m === "self_paced" ? SELF_PACED_META.schedule : DELIVERY_META[m].schedule}</span>
+                      <span className="mt-1 block text-xs text-slate-600">{m === "self_paced" ? SELF_PACED_META.description : DELIVERY_META[m].description}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {!crash && mode === "online" && (
+            {mode !== "self_paced" && eligibleCohorts.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-emerald-900/15 bg-white p-3">
+                <Label htmlFor="plan-cohort" className="flex items-center gap-1.5 text-sm font-medium text-emerald-950"><CalendarDays className="h-3.5 w-3.5 text-emerald-700" /> Choose an available cohort</Label>
+                <select
+                  id="plan-cohort"
+                  value={cohortId}
+                  onChange={(e) => setCohortId(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                >
+                  <option value="">Select an intake / cohort</option>
+                  {eligibleCohorts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.intakeName || c.name} · {formatCalendarDate(c.startDate)} – {formatCalendarDate(c.endDate)}{c.registrationDeadline ? ` · register by ${formatCalendarDate(c.registrationDeadline)}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] leading-4 text-slate-600">Cohort-based learning requires an available cohort. Each cohort has its own start date, instructor and schedule.</p>
+              </div>
+            )}
+            {mode !== "self_paced" && eligibleCohorts.length === 0 && (
+              <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">No open cohort is published for this programme in this mode yet. Submit your application and admissions will confirm the next intake. Self-paced applicants do not need a cohort.</p>
+            )}
+
+            {!intensive && mode === "online" && (
               <div className="space-y-3 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
                 <div>
                   <p className="text-sm font-medium text-emerald-950">Choose one approved day pair</p>
@@ -215,7 +260,7 @@ export default function StudyPlanDialog({
               </div>
             )}
 
-            {!crash && mode === "blended" && (
+            {!intensive && mode === "blended" && (
               <div className="space-y-3 rounded-xl border border-amber-900/15 bg-amber-50/70 p-3">
                 <p className="text-xs leading-5 text-amber-900">Available to students residing in Monrovia or BoysTown, Liberia. Your plan is checked for eligibility and approved by an administrator.</p>
                 <div>
@@ -247,7 +292,7 @@ export default function StudyPlanDialog({
               </div>
             )}
 
-            {!crash && mode === "onsite" && (
+            {!intensive && mode === "onsite" && (
               <div className="space-y-2 rounded-xl border border-slate-900/15 bg-slate-50 p-3">
                 <p className="text-sm font-medium text-slate-900">Choose your training site</p>
                 <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="On-site training site">
@@ -262,8 +307,9 @@ export default function StudyPlanDialog({
               </div>
             )}
 
-            {mode === "self_paced" && (
+            {mode === "self_paced" && !intensive && (
               <div className="space-y-3 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
+                <p className="rounded-lg bg-white/80 p-2 text-xs font-medium text-emerald-950 ring-1 ring-emerald-900/10">Self-Paced Learning does not require a cohort. Uploaded video lessons, audio, readings, assignments and weekly modules are released after your plan is approved.</p>
                 <div>
                   <p className="text-sm font-medium text-emerald-950">Choose any 2 training days (Monday to Saturday, not Sunday)</p>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Self-paced training days">
@@ -296,10 +342,10 @@ export default function StudyPlanDialog({
               </div>
             )}
 
-            {crash && (
-              <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">Crashed Courses run for a short fixed period (3–7 days). Admissions confirms the exact training days for your course.</p>
+            {intensive && (
+              <p className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-900/10">Intensive Short Courses run for 3–7 days and are assessed through attendance and practical tasks. Admissions confirms the exact training dates for your course.</p>
             )}
-            {mode !== "online" && mode !== "self_paced" && !crash && (
+            {mode !== "online" && mode !== "self_paced" && !intensive && (
               <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Cohort schedules follow the published term dates and your approved training plan.</p>
             )}
 
@@ -335,7 +381,7 @@ export default function StudyPlanDialog({
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {busy ? "Sending…" : "Send study plan to admissions"}
             </Button>
-            <p className="text-center text-[11px] text-slate-500">Tuition-free seat · pay only the registration package · receipt goes to your portal.</p>
+            <p className="text-center text-[11px] text-slate-500">Tuition is sponsored · pay only the registration package · receipt goes to your portal · award: {award}.</p>
           </form>
         )}
       </DialogContent>

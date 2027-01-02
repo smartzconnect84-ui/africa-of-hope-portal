@@ -8,7 +8,7 @@ import { Button } from "@/aoh/components/ui/button";
 import { Input } from "@/aoh/components/ui/input";
 import { Textarea } from "@/aoh/components/ui/textarea";
 import UserAvatar from "@/aoh/components/UserAvatar";
-import { durationLabel } from "@/aoh/lib/programDelivery";
+import { durationLabel, registrationFeeOf } from "@/aoh/lib/programDelivery";
 import { kvLoad, kvSave } from "@/aoh/lib/portalKv";
 import { useRealtimeRefresh } from "@/aoh/lib/useRealtimeRefresh";
 import { downloadPaymentReceiptPdf } from "@/aoh/lib/paymentReceiptPdf";
@@ -178,7 +178,7 @@ export default function FinanceDocuments() {
   );
   const cohorts = student ? state.cohorts.filter((c) => student.cohortIds.includes(c.id) || c.studentIds.includes(student.id)) : [];
 
-  const tuition = programs.reduce((t, p) => t + (p.tuition ?? 0), 0);
+  const tuition = programs.reduce((t, p) => t + registrationFeeOf(p), 0);
   const extraTotal = doc.extra.reduce((t, e) => t + (Number(e.amount) || 0), 0);
   const total = Math.max(tuition + extraTotal - (Number(doc.discount) || 0), 0);
   const paid = myFees.reduce((t, f) => t + f.amount, 0);
@@ -415,8 +415,8 @@ export default function FinanceDocuments() {
               <tbody className="divide-y divide-slate-200">
                 {programs.map((p) => (
                   <tr key={p.id}>
-                    <td className="px-3 py-2">{p.title} <span className="text-xs text-slate-500">tuition</span></td>
-                    <td className="px-3 py-2 text-right">{formatCurrency(p.tuition ?? 0)}</td>
+                    <td className="px-3 py-2">{p.title} <span className="text-xs text-slate-500">registration package</span></td>
+                    <td className="px-3 py-2 text-right">{formatCurrency(registrationFeeOf(p))}</td>
                   </tr>
                 ))}
                 {doc.extra.filter((e) => e.description || e.amount).map((e) => (
@@ -476,7 +476,7 @@ export default function FinanceDocuments() {
             {programs.map((p) => (
               <li key={p.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
                 <span className="font-medium">{p.title}</span>
-                <span className="text-slate-500">{durationLabel(p)} · {formatCurrency(p.tuition ?? 0)}</span>
+                <span className="text-slate-500">{durationLabel(p)} · {formatCurrency(registrationFeeOf(p))} registration</span>
               </li>
             ))}
             {cohorts.map((c) => (

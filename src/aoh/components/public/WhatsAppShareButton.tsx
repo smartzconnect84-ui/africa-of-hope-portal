@@ -1,7 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useApp } from "@/aoh/context/AppContext";
-import { DELIVERY_META, costSummary, durationLabel, programModes } from "@/aoh/lib/programDelivery";
+import { DELIVERY_META, costSummary, durationLabel, programModes, programmeCategoryOf } from "@/aoh/lib/programDelivery";
 import type { Program, SystemSettings } from "@/aoh/types";
 import { buttonMotionProps } from "./motionConstants";
 import { cn } from "@/aoh/lib/utils";
@@ -22,10 +22,10 @@ export function programShareMessage(program: Program, settings: SystemSettings):
     .map((mode) => DELIVERY_META[mode].label)
     .join(" / ");
   const lines = [
-    `Hello! AFRICA OF HOPE is offering ${program.title}${program.category ? ` (${program.category})` : ""}.`,
+    `Hello! AFRICA OF HOPE is offering ${program.title} (${programmeCategoryOf(program)}).`,
     `Duration: ${durationLabel(program)}.`,
     modes ? `How you study: ${modes}.` : "",
-    `Registration: ${cost.registration}; tuition is ${cost.tuition.toLowerCase()}.`,
+    `Registration: ${cost.registration}; ${cost.tuition.toLowerCase()}.`,
     `See the course and apply here: ${programmeShareUrl()}`,
   ];
   return lines.filter(Boolean).join("\n");
