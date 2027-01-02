@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, Clock3, Sparkles } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import { cn } from "@/aoh/lib/utils";
 import { listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { blogCoverSources } from "@/aoh/lib/blogCover";

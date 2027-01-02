@@ -58,7 +58,7 @@ import { DEFAULT_PRESENTATION } from '@/aoh/data/publicPresentation';
 import { LanguageSwitcher, useLocale } from "@/aoh/lib/locale";
 import { isPublicPageEnabled } from "@/aoh/lib/publicPages";
 import { cachedPublicContentAt } from "@/aoh/lib/publicContentCache";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import { applyPublicSeo } from "@/aoh/lib/publicSeo";
 import { useDevice } from "@/aoh/hooks/useDevice";
 

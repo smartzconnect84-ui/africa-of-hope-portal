@@ -8,7 +8,7 @@ import { supabase } from "@/aoh/integrations/supabase/client";
 import type { InstitutionalProfileVersionRow } from "@/aoh/lib/institutionalProfileTypes";
 import ProfileDocumentView from "@/aoh/components/institutional/ProfileDocumentView";
 import { downloadProfileDocx, downloadProfilePdf, printProfileElement } from "@/aoh/lib/institutionalProfileDownload";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 
 function niceDate(value?: string | null) {
   if (!value) return "";

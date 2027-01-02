@@ -3,6 +3,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { lucideDeepImports } from "./scripts/vite-plugin-lucide-deep.mjs";
 
 // Vite only SOFT-invalidates the importers of a deleted module: their cached
 // transform (including the already-resolved import URL) is kept and merely
@@ -82,14 +83,24 @@ export default defineConfig({
     // crawler used to fail the build on the first in-page link. Only "/" is
     // prerendered; every other path is served the same document by the Worker.
     tanstackStart({
-      prerender: { enabled: true, crawlLinks: false },
+      // scripts/build-sites.mjs disables the in-process prerender pass and
+      // fetches "/" from a fresh preview server afterward, so the build graph
+      // and the SSR renderer never hold memory at the same time.
+      prerender: { enabled: process.env.AOH_PRERENDER !== "0", crawlLinks: false },
     }),
     viteReact(),
     tailwindcss(),
+    lucideDeepImports(),
     reresolveImportersOnDelete(),
   ],
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    alias: {
+      "@": path.resolve(import.meta.dirname, "./src"),
+      // The source entry pulls in hundreds of lodash/underscore modules and
+      // its own bundling machinery. The published browser bundle is one file
+      // and keeps the hosted site build below its memory limit.
+      "mammoth": path.resolve(import.meta.dirname, "./node_modules/mammoth/mammoth.browser.min.js"),
+    },
     // ONE React instance across the app AND any externalized dep. Without this,
     // an SSR-rendered library that calls React hooks (e.g. motion) can bind to a
     // SECOND React copy whose hook dispatcher is null during the app's render →

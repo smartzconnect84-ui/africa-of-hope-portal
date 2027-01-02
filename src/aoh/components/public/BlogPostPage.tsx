@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Clock3, GraduationCap, Link2, Share2, User } from "lucide-react";
 import { getPublishedPost, listPublishedPosts, readingTimeMinutes, type BlogPost } from "@/aoh/lib/blogPublic";
 import { blogCoverSources } from "@/aoh/lib/blogCover";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import {
   AlertTriangle, ArrowDownToLine, CheckCircle2, Clock3, CloudUpload, Copy, Download, ExternalLink, Eye, FileText,
   Globe, History, Images, LayoutDashboard, ListTree, Loader2, Palette, PenTool, Plus, Printer, RefreshCw,
